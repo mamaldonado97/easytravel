@@ -68,7 +68,10 @@ const frameworkAndVendorImports = [
   { group: ['@tanstack/*'], message: 'domain/ y schema/ no dependen de TanStack Query.' },
   { group: ['dexie', 'dexie-*'], message: 'domain/ y schema/ no dependen de IndexedDB.' },
   { group: ['leaflet', 'react-leaflet'], message: 'domain/ y schema/ no dependen del mapa.' },
-  { group: ['*google*', '*gapi*'], message: 'domain/ y schema/ no dependen de Google.' },
+  {
+    group: ['googleapis', '@googleapis/*', 'gapi-script', '@react-oauth/*'],
+    message: 'domain/ y schema/ no dependen de Google.',
+  },
 ];
 
 export default tseslint.config(

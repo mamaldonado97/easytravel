@@ -1,0 +1,24 @@
+import type { Trip } from '../../../../domain/trip';
+import type { ValidationIssue } from '../validationIssue';
+import { validateAirportDeparture } from './airportRules';
+import { validateGuide } from './guideRules';
+import { buildItineraryTimelines } from './itineraryTimeline';
+import { validateItineraryTimes } from './itineraryTimeRules';
+import { validateLocations } from './locationRules';
+import { validateMeals } from './mealRules';
+import { validateOpeningHours } from './openingHoursRules';
+import { validateTripCalendar } from './tripCalendarRules';
+
+/** Layer 5. Rules of a feasible trip: dates, times, opening hours, airport, meals and guide. */
+export function validateBusinessRules(trip: Trip): ValidationIssue[] {
+  const timelines = buildItineraryTimelines(trip.itinerary);
+  return [
+    ...validateTripCalendar(trip),
+    ...validateItineraryTimes(trip, timelines),
+    ...validateOpeningHours(trip, timelines),
+    ...validateAirportDeparture(trip, timelines),
+    ...validateMeals(trip),
+    ...validateGuide(trip),
+    ...validateLocations(trip),
+  ];
+}

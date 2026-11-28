@@ -1,2 +1,5 @@
-// Public API of domain/routing.
-export {};
+export {
+  buildGoogleMapsPlaceUrl,
+  doesGoogleMapsUrlMatchCoordinates,
+  parseGoogleMapsPlaceUrl,
+} from './googleMapsUrls';

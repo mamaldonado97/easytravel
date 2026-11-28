@@ -58,6 +58,13 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación c
 - Comentarios solo para el **porqué**. JSDoc en las funciones públicas de `domain/` y `features/import/`.
 - `<button>` y `<a>` reales, `aria-label` en botones de solo icono, contraste AA, objetivos táctiles ≥ 44 px.
 
+### Formato v3 e importación
+
+- El formato v3 se define **solo** en `src/schema/sections/*.ts` con `defineSection`. El orden de las claves de `columns` es el orden de la cabecera CSV. Ver [docs/adr/0002-import-validation.md](docs/adr/0002-import-validation.md).
+- Cada columna es `required`, `optional` o `unverifiable` (puede ir vacía solo si está en `campos_sin_verificar`).
+- Los códigos de incidencia, su capa y su gravedad están en `ISSUE_CODE_DEFINITIONS` (`src/features/import/model/validationIssue.ts`). Un código nuevo necesita su fixture en `tests/fixtures/invalidFixtures.ts` (si no, no compila) y su mensaje en `es.ts`.
+- `validateImportText` (texto pegado) y `validateSectionTables` (pestañas del Sheet) comparten las capas 2b a 5: un Sheet se valida igual que una importación.
+
 ### Tests y proceso
 
 - Vitest + Testing Library; tests junto al código (`*.test.ts(x)`), fixtures en `tests/fixtures/`.

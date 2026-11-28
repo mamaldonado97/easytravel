@@ -1,0 +1,204 @@
+import type {
+  IsoDate,
+  LocalDateTime,
+  MinutesOfDay,
+  OpeningHoursByDate,
+  Weekday,
+} from '../schedule';
+
+export interface Coordinates {
+  readonly latitude: number;
+  readonly longitude: number;
+}
+
+export type LuggageKind = 'carryOnOnly' | 'checkedBag';
+export type TripPace = 'relaxed' | 'normal' | 'active';
+export type PlaceCategory =
+  | 'monument'
+  | 'viewpoint'
+  | 'neighborhood'
+  | 'square'
+  | 'museum'
+  | 'market'
+  | 'event'
+  | 'park'
+  | 'church'
+  | 'other';
+export type TicketRecommendation = 'pay' | 'exteriorOnly' | 'free';
+export type BestTimeOfDay = 'morning' | 'midday' | 'afternoon' | 'sunset' | 'night' | 'anytime';
+export type GuideSectionTopic = 'whatYouSee' | 'history' | 'lookCloser' | 'curiosity' | 'guideTip';
+export type MealMoment = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export type PriceRange = 'budget' | 'midRange' | 'upscale';
+export type ReservationPolicy = 'required' | 'recommended' | 'notNeeded';
+export type StopKind = 'arrival' | 'activity' | 'meal' | 'accommodation' | 'departure';
+export type TransferMode =
+  'walk' | 'metro' | 'tram' | 'bus' | 'train' | 'funicular' | 'ferry' | 'taxi' | 'none';
+export type TransportKind =
+  | 'airportToCenter'
+  | 'metro'
+  | 'tram'
+  | 'bus'
+  | 'train'
+  | 'taxi'
+  | 'ticket'
+  | 'travelCard'
+  | 'touristPass';
+export type PracticalInfoCategory =
+  'safety' | 'tipping' | 'plugs' | 'emergencies' | 'footwear' | 'transport' | 'other';
+export type NoticeKind = 'reserve' | 'contradiction' | 'unverified' | 'tip';
+
+/** Special `ref_id` values that point at the trip itself instead of a place or restaurant. */
+export type TripAnchorId = 'ALOJAMIENTO' | 'AEROPUERTO_LLEGADA' | 'AEROPUERTO_SALIDA';
+
+export interface TripMeta {
+  readonly schemaVersion: string;
+  readonly destination: string;
+  readonly startDate: IsoDate;
+  readonly endDate: IsoDate;
+  readonly generatedOn: IsoDate;
+}
+
+export interface FlightEndpoint {
+  readonly dateTime: LocalDateTime;
+  readonly airport: string;
+  readonly terminal: string | undefined;
+}
+
+export interface TripOverview {
+  readonly destination: string;
+  readonly country: string;
+  readonly startDate: IsoDate;
+  readonly endDate: IsoDate;
+  readonly travelerCount: number;
+  readonly luggage: LuggageKind;
+  readonly accommodationAddress: string;
+  readonly accommodationCoordinates: Coordinates;
+  readonly arrival: FlightEndpoint;
+  readonly departure: FlightEndpoint;
+  readonly airportBufferMinutes: number;
+  readonly pace: TripPace;
+  readonly currency: string;
+  readonly timeZone: string;
+  readonly language: string;
+  readonly notes: string | undefined;
+}
+
+export interface TripDay {
+  readonly date: IsoDate;
+  readonly weekday: Weekday;
+  readonly isHoliday: boolean;
+  readonly events: string | undefined;
+  readonly sunrise: MinutesOfDay;
+  readonly sunset: MinutesOfDay;
+  readonly notes: string | undefined;
+}
+
+/** Fields shared by places and restaurants, which carry their own verification trail. */
+export interface VerifiedLocation {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string | undefined;
+  readonly address: string | undefined;
+  readonly coordinates: Coordinates;
+  readonly googleMapsUrl: string;
+  readonly openingHours: OpeningHoursByDate | undefined;
+  readonly sourceUrl: string | undefined;
+  readonly verifiedOn: IsoDate;
+  /** Column names (as in the CSV) the AI could not verify and left empty. */
+  readonly unverifiedFields: readonly string[];
+}
+
+export interface Place extends VerifiedLocation {
+  readonly category: PlaceCategory;
+  readonly temporaryClosure: string | undefined;
+  readonly isIndoor: boolean;
+  readonly adultPrice: number | undefined;
+  readonly requiresReservation: boolean | undefined;
+  readonly ticketsUrl: string | undefined;
+  readonly recommendation: TicketRecommendation;
+  readonly recommendationReason: string | undefined;
+  readonly durationMinutes: number;
+  readonly bestTime: BestTimeOfDay | undefined;
+}
+
+export interface GuideSection {
+  readonly placeId: string;
+  readonly order: number;
+  readonly topic: GuideSectionTopic;
+  readonly text: string;
+}
+
+export interface Restaurant extends VerifiedLocation {
+  readonly mealMoment: MealMoment;
+  readonly cuisine: string | undefined;
+  readonly priceRange: PriceRange | undefined;
+  readonly recommendedDish: string | undefined;
+  readonly phone: string | undefined;
+  readonly minimumPricePerPerson: number | undefined;
+  readonly maximumPricePerPerson: number | undefined;
+  readonly reservation: ReservationPolicy | undefined;
+  readonly reservationUrl: string | undefined;
+}
+
+/** The leg from one stop to the next one. */
+export interface Transfer {
+  readonly mode: TransferMode;
+  readonly minutes: number;
+  readonly distanceMeters: number;
+  readonly costPerPerson: number;
+  readonly detail: string | undefined;
+}
+
+export interface ItineraryStop {
+  readonly dayNumber: number;
+  readonly date: IsoDate;
+  readonly order: number;
+  readonly startTime: MinutesOfDay;
+  readonly endTime: MinutesOfDay;
+  readonly durationMinutes: number;
+  readonly kind: StopKind;
+  /** A place id, a restaurant id (the main meal option) or a {@link TripAnchorId}. */
+  readonly refId: string;
+  readonly title: string;
+  readonly mealOptionIds: readonly string[];
+  readonly rainPlanPlaceId: string | undefined;
+  readonly transferToNext: Transfer;
+  readonly notes: string | undefined;
+}
+
+export interface TransportOption {
+  readonly id: string;
+  readonly kind: TransportKind;
+  readonly description: string;
+  readonly price: number | undefined;
+  readonly schedule: string | undefined;
+  readonly isRecommended: boolean;
+  readonly url: string | undefined;
+  readonly sourceUrl: string | undefined;
+}
+
+export interface PracticalInfo {
+  readonly category: PracticalInfoCategory;
+  readonly fact: string;
+  readonly sourceUrl: string | undefined;
+}
+
+export interface TripNotice {
+  readonly kind: NoticeKind;
+  readonly message: string;
+  readonly refId: string | undefined;
+}
+
+/** A complete trip, as produced by the v3 prompt. */
+export interface Trip {
+  readonly meta: TripMeta;
+  readonly overview: TripOverview;
+  readonly days: readonly TripDay[];
+  readonly places: readonly Place[];
+  readonly guideSections: readonly GuideSection[];
+  readonly restaurants: readonly Restaurant[];
+  readonly itinerary: readonly ItineraryStop[];
+  readonly transportOptions: readonly TransportOption[];
+  readonly practicalInfo: readonly PracticalInfo[];
+  readonly notices: readonly TripNotice[];
+}
