@@ -1,0 +1,22 @@
+:root {
+  --color-background: #f4f1ea;
+  --color-surface: #ffffff;
+  --color-text: #16202b;
+  --color-text-secondary: #5a6470;
+  --color-border: #d9d3c7;
+  --color-primary: #1d5ba8;
+  --color-next-card: #16202b;
+  --color-accent: #f2a541;
+
+  color: var(--color-text);
+  background-color: var(--color-background);
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+.app-shell {
+  padding: 16px;
+}

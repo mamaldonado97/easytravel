@@ -1,0 +1,66 @@
+# CLAUDE.md
+
+Guía para las sesiones de Claude Code en este repositorio. La especificación completa es [`INICIO-PROYECTO.md`](INICIO-PROYECTO.md); el formato de importación lo define [`docs/prompt-viaje-v3.md`](docs/prompt-viaje-v3.md) (fuente de verdad).
+
+## Cómo trabajar
+
+- Sigue el plan por fases (sección 12 de `INICIO-PROYECTO.md`) y **para al final de cada fase** con un resumen: qué se ha hecho, cómo probarlo, qué queda pendiente y qué decisiones se han tomado.
+- No cambies las decisiones de la sección 2 sin preguntar. Si algo es ambiguo, pregunta; si es menor, toma la opción más simple y anótala en el resumen.
+- **No añadas dependencias** fuera de la lista de la sección 3 sin explicar antes por qué y qué alternativas se han descartado.
+- No borres ni reescribas tests para que pasen: arregla el código o explica por qué el test estaba mal.
+- Nada de credenciales en el código ni en los commits (`.env.local` está ignorado).
+- Mantén este archivo al día cuando cambie una convención.
+
+## Comandos
+
+- `npm run lint` · `npm run typecheck` · `npm test` · `npm run test:coverage` · `npm run build` · `npm run format`
+- Antes de cada commit tienen que pasar `lint`, `typecheck` y `test` (lo hace el hook de Husky).
+
+## Normas de código (obligatorias)
+
+### Idioma
+
+- Identificadores, comentarios y commits en **inglés**.
+- Textos de la interfaz en **español**, siempre en `src/shared/i18n/es.ts`, nunca escritos dentro de los componentes.
+- Las columnas del CSV están en español (vienen del prompt) y se traducen a propiedades en inglés **solo** en `src/schema/` (`toDomain` / `fromDomain`).
+
+### Nombres
+
+- Descriptivos, sin abreviaturas: `calculateArrivalDeadline`, no `calcArr`; `itineraryStop`, no `it` ni `s`.
+- Funciones empiezan por verbo (`parseImportText`, `isOpenAt`).
+- Booleanos empiezan por `is`, `has`, `can` o `should`.
+- Componentes React: sustantivo en PascalCase, uno por archivo, archivo con el mismo nombre.
+- Nada de números ni cadenas mágicas: constantes con nombre (`AIRPORT_BUFFER_MINUTES_CARRY_ON = 90`).
+
+### Funciones y módulos
+
+- Funciones pequeñas con una responsabilidad; más de ~40 líneas → dividir.
+- Más de 3 parámetros → objeto de parámetros con tipo propio (ESLint lo exige).
+- Lógica de negocio en **funciones puras** en `domain/` o en `features/*/model/`. Los componentes solo presentan; la lógica va en hooks o en el dominio.
+- Prohibido `any`. En las fronteras (usuario, Google, IndexedDB) se recibe `unknown` y se valida con Zod.
+- Los fallos esperables devuelven `Result` (`src/shared/lib/result.ts`: `succeed` / `fail`) en lugar de lanzar excepciones. `assertNever` para switches exhaustivos.
+
+### Arquitectura (la hace cumplir `eslint-plugin-boundaries`)
+
+- `features/<x>` solo se importa desde fuera a través de `features/<x>/index.ts`. Lo mismo para `domain/<x>`, `schema/`, `infrastructure/<x>` y `shared/<x>`.
+- Dependencias permitidas:
+  - `app` → feature, domain, schema, infrastructure, shared
+  - `feature` → otras features (su `index.ts`), domain, schema, infrastructure, shared
+  - `infrastructure` → domain, schema, shared
+  - `schema` → domain, shared
+  - `domain` → domain, shared
+  - `shared` → shared
+- `domain/` y `schema/` no pueden importar React, TanStack, Dexie, Leaflet ni nada de Google.
+- Toda llamada a Google va detrás de una interfaz (`TripRepository`, `SpreadsheetGateway`, `DriveGateway`) para poder simularla.
+
+### Legibilidad y accesibilidad
+
+- Comentarios solo para el **porqué**. JSDoc en las funciones públicas de `domain/` y `features/import/`.
+- `<button>` y `<a>` reales, `aria-label` en botones de solo icono, contraste AA, objetivos táctiles ≥ 44 px.
+
+### Tests y proceso
+
+- Vitest + Testing Library; tests junto al código (`*.test.ts(x)`), fixtures en `tests/fixtures/`.
+- Cobertura mínima del 90 % en `src/domain/` y `src/features/import/` (configurada en `vite.config.ts`).
+- Commits pequeños con Conventional Commits: `feat(import): validate itinerary time chaining`.
+- Decisiones de arquitectura en `docs/adr/NNNN-titulo.md` (formato ADR corto).

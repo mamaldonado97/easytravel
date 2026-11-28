@@ -1,0 +1,56 @@
+# EasyTravel
+
+Aplicación web instalable (PWA), pensada para el móvil, para **llevar el itinerario de un viaje**.
+
+1. Fuera de la app, un asistente de IA con búsqueda web ejecuta [`docs/prompt-viaje-v3.md`](docs/prompt-viaje-v3.md) para un destino y devuelve 10 tablas CSV entre marcadores.
+2. Se pega ese texto en la app, que lo valida a fondo y crea un Google Sheet en el Drive del usuario.
+3. La app lee el Sheet y muestra el viaje día a día: paradas con explicación de guía, comidas, mapa y resumen.
+4. El viaje se comparte compartiendo el Sheet, y funciona sin conexión con la última copia descargada.
+
+No hay backend: el navegador habla directamente con las APIs de Google. La especificación completa está en [`INICIO-PROYECTO.md`](INICIO-PROYECTO.md).
+
+## Requisitos
+
+- Node.js 22 o superior (la CI usa la versión de [`.nvmrc`](.nvmrc)).
+- npm.
+
+## Arrancar
+
+```bash
+npm install
+cp .env.example .env.local   # credenciales de Google, necesarias a partir de la fase 3
+npm run dev                  # http://localhost:5173
+```
+
+## Scripts
+
+| Script                  | Qué hace                                                            |
+| ----------------------- | ------------------------------------------------------------------- |
+| `npm run dev`           | Servidor de desarrollo de Vite                                      |
+| `npm run build`         | Comprobación de tipos y build de producción en `dist/`              |
+| `npm run preview`       | Sirve el build de producción                                        |
+| `npm run lint`          | ESLint (estricto, con reglas de arquitectura), sin avisos           |
+| `npm run typecheck`     | TypeScript sin emitir                                               |
+| `npm test`              | Tests con Vitest                                                    |
+| `npm run test:watch`    | Tests en modo observación                                           |
+| `npm run test:coverage` | Tests con cobertura (mínimo 90 % en `domain/` y `features/import/`) |
+| `npm run format`        | Formatea con Prettier                                               |
+| `npm run format:check`  | Comprueba el formato sin cambiar archivos                           |
+
+El hook `pre-commit` de Husky ejecuta lint-staged, `typecheck` y `test`. La CI de GitHub Actions ejecuta formato, lint, tipos, tests con cobertura y build en cada push y PR.
+
+## Estructura
+
+```
+src/
+  app/             arranque, router, providers y layout
+  domain/          modelo y reglas de negocio puras (sin React ni Google)
+  schema/          fuente única del formato v3 de importación
+  features/        una carpeta por funcionalidad; solo se importa su index.ts
+  infrastructure/  Google (auth, Sheets, Drive, Picker) e IndexedDB
+  shared/          UI genérica, hooks, textos (i18n/es.ts) y utilidades
+tests/fixtures/    salidas del prompt válidas e inválidas
+docs/adr/          decisiones de arquitectura
+```
+
+Las normas de código están en [`CLAUDE.md`](CLAUDE.md).
