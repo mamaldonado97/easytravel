@@ -1,5 +1,5 @@
 import type { RouteObject } from 'react-router';
-import { ImportScreen } from '../features/import';
+import { ImportScreen, SheetReportScreen } from '../features/import';
 import { DayScreen, PlaceScreen } from '../features/itinerary';
 import { DayMapScreen } from '../features/map';
 import { MealScreen } from '../features/meals';
@@ -33,6 +33,7 @@ export const appRoutes: RouteObject[] = [
       { path: ROUTE_PATTERNS.meal, element: <MealScreen /> },
       { path: ROUTE_PATTERNS.map, element: <DayMapScreen /> },
       { path: ROUTE_PATTERNS.summary, element: <SummaryScreen /> },
+      { path: ROUTE_PATTERNS.sheetReport, element: <SheetReportScreen /> },
     ],
   },
   { path: '*', element: <NotFoundScreen /> },

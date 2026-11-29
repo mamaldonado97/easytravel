@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { ImportDraftStoreProvider } from '../features/import';
-import { TripRepositoryProvider } from '../features/trips';
+import { GoogleConnectionProvider, TripRepositoryProvider } from '../features/trips';
 import type { AppDependencies } from './appDependencies';
 
 /**
@@ -27,11 +27,13 @@ export function AppProviders({ dependencies, queryClient, children }: AppProvide
   const [client] = useState(() => queryClient ?? createQueryClient());
   return (
     <QueryClientProvider client={client}>
-      <TripRepositoryProvider repository={dependencies.tripRepository}>
-        <ImportDraftStoreProvider store={dependencies.importDraftStore}>
-          {children}
-        </ImportDraftStoreProvider>
-      </TripRepositoryProvider>
+      <GoogleConnectionProvider session={dependencies.googleAuth}>
+        <TripRepositoryProvider repository={dependencies.tripRepository}>
+          <ImportDraftStoreProvider store={dependencies.importDraftStore}>
+            {children}
+          </ImportDraftStoreProvider>
+        </TripRepositoryProvider>
+      </GoogleConnectionProvider>
     </QueryClientProvider>
   );
 }

@@ -74,6 +74,12 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación c
 - Los estilos van en CSS Modules junto a cada componente y usan las variables de `src/app/styles.css`.
 - La lógica de cada pantalla va en una función pura `build…View` dentro de `model/`, y el componente solo la pinta.
 
+### Google (ver [docs/adr/0004-google-sheets.md](docs/adr/0004-google-sheets.md))
+
+- Solo el permiso `drive.file`. Toda llamada a Google pasa por `SpreadsheetGateway`, `DriveGateway` o `GoogleAuthSession` (`src/infrastructure/google`), con respuestas validadas con Zod y fallos devueltos como `Result`.
+- El repositorio responde siempre desde IndexedDB. `syncTrip` y `discoverTrips` hablan con Google, y las pantallas los usan con `useTripSync` y `useTripDiscovery`.
+- Si falta `VITE_GOOGLE_CLIENT_ID`, la app funciona solo en el dispositivo. Los tests usan MSW para las llamadas HTTP y `tests/fakes/fakeGoogle.ts` para la app completa.
+
 ### Tests y proceso
 
 - Vitest + Testing Library; tests junto al código (`*.test.ts(x)`), fixtures en `tests/fixtures/`.

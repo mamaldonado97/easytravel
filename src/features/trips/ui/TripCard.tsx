@@ -24,7 +24,9 @@ export function TripCard({ card, onDelete }: TripCardProps) {
           {card.pendingReservationCount > 0 && (
             <Badge tone="paid">{es.home.pendingReservations(card.pendingReservationCount)}</Badge>
           )}
-          <Badge tone="neutral">{es.home.savedOnDevice}</Badge>
+          <Badge tone={card.isInGoogleSheet ? 'free' : 'neutral'}>
+            {card.isInGoogleSheet ? es.home.savedInSheet : es.home.savedOnDevice}
+          </Badge>
         </span>
         <span className={styles.tripChevron}>
           <Icon name="chevronRight" />
@@ -34,7 +36,11 @@ export function TripCard({ card, onDelete }: TripCardProps) {
         variant="danger"
         isIconOnly
         iconName="trash"
-        aria-label={es.home.deleteTrip(card.destination)}
+        aria-label={
+          card.isInGoogleSheet
+            ? es.home.removeTrip(card.destination)
+            : es.home.deleteTrip(card.destination)
+        }
         onClick={() => {
           onDelete(card);
         }}

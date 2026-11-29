@@ -33,6 +33,41 @@ export const es = {
       minimum === maximum ? minimum : `${minimum} – ${maximum}`,
   },
 
+  google: {
+    connect: 'Conectar con Google',
+    connecting: 'Conectando…',
+    connectFailed: 'No se ha podido conectar con Google. Vuelve a intentarlo.',
+    connectCancelled: 'No se ha completado la conexión con Google.',
+  },
+
+  sync: {
+    statusLabel: 'Estado del Google Sheet',
+    syncing: 'Sincronizando con el Google Sheet…',
+    lastSynced: (time: string) => `Google Sheet · sincronizado el ${time}`,
+    neverSynced: 'Google Sheet · sin sincronizar todavía',
+    openSheet: 'Abrir el Google Sheet',
+    notConnected: 'Conecta con Google para traer los últimos cambios del Sheet.',
+    pending: (count: number) =>
+      count === 1
+        ? '1 cambio pendiente de guardar en el Sheet.'
+        : `${String(count)} cambios pendientes de guardar en el Sheet.`,
+    invalidSheet: 'El Sheet tiene errores, así que se muestra la última versión válida.',
+    viewReport: 'Ver informe',
+    failures: {
+      googleUnavailable: 'Google no está configurado en esta versión de la app.',
+      notConnected: 'La conexión con Google ha caducado. Vuelve a conectar.',
+      offline: 'Sin conexión: se usa la copia de este dispositivo.',
+      notFound: 'El Sheet ya no existe o no tienes acceso a él.',
+      forbidden: 'No tienes permiso para abrir este Sheet.',
+      googleError: 'Google no ha respondido bien. Vuelve a intentarlo en un rato.',
+    },
+    retry: 'Reintentar',
+    reportTitle: 'Errores del Google Sheet',
+    reportIntro:
+      'Alguien ha editado el Sheet a mano y algo no cuadra. Mientras tanto la app muestra la última versión válida. Corrígelo en el Sheet; los cambios se verán al sincronizar.',
+    reportNoProblems: 'El Google Sheet está correcto.',
+  },
+
   nav: {
     label: 'Secciones del viaje',
     day: 'Día',
@@ -52,6 +87,12 @@ export const es = {
     pendingReservations: (count: number) =>
       pluralize(count, 'entrada por reservar', 'entradas por reservar'),
     savedOnDevice: 'En este dispositivo',
+    savedInSheet: 'En Google Sheets',
+    connectToFindTrips:
+      'Conecta con Google para ver aquí los viajes que guardaste en Google Sheets desde otro dispositivo.',
+    removeTrip: (destination: string) => `Quitar el viaje a ${destination} de este dispositivo`,
+    removeConfirmation: (destination: string) =>
+      `¿Quitar el viaje a ${destination} de este dispositivo? El Google Sheet sigue en tu Drive.`,
     shared: 'Compartido',
     countdown: (daysUntilTrip: number, tripDayCount: number) => {
       if (daysUntilTrip > 1) {
@@ -109,8 +150,12 @@ export const es = {
     correctionCopied: 'Copiado. Pégalo en el mismo chat donde ejecutaste el prompt.',
     copyFailed: 'No se ha podido copiar. Selecciona el texto y cópialo a mano:',
     saveTrip: 'Guardar viaje',
-    saveTripHint:
-      'Se guarda en este dispositivo. Crear el Google Sheet llegará con la integración de Google.',
+    saveTripHint: 'Se guarda solo en este dispositivo.',
+    createSheet: 'Crear Google Sheet',
+    creatingSheet: 'Creando el Google Sheet…',
+    createSheetHint:
+      'Se crea en tu Google Drive, con una pestaña por tabla. Desde ahí podrás compartirlo.',
+    saveOnDeviceOnly: 'Guardar solo en este dispositivo',
     saveFailed: 'No se ha podido guardar el viaje.',
     correctionDetected:
       'Has pegado una corrección: solo trae algunas secciones. Aplícala al borrador para validar el viaje completo.',

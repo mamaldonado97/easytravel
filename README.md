@@ -18,7 +18,7 @@ No hay backend: el navegador habla directamente con las APIs de Google. La espec
 
 ```bash
 npm install
-cp .env.example .env.local   # credenciales de Google, necesarias a partir de la fase 3
+cp .env.example .env.local   # credenciales de Google: ver docs/google-setup.md
 npm run dev                  # http://localhost:5173
 ```
 

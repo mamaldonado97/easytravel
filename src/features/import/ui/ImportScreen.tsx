@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router';
-import { useSaveTrip } from '../../trips';
 import { useCopyToClipboard } from '../../../shared/hooks';
 import { es } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
@@ -7,6 +6,7 @@ import { Button, EmptyState, LoadingState, ScreenHeader } from '../../../shared/
 import type { ImportDraftRecord } from '../../../infrastructure/storage';
 import { useImportDraft } from '../model/ImportDraftStoreContext';
 import { useImportScreen } from '../model/useImportScreen';
+import { SaveTripActions } from './SaveTripActions';
 import { ValidationReport } from './ValidationReport';
 import styles from './import.module.css';
 
@@ -22,22 +22,10 @@ export function ImportScreen() {
 
 function ImportEditor({ initialDraft }: { readonly initialDraft: ImportDraftRecord | undefined }) {
   const screen = useImportScreen(initialDraft);
-  const saveTrip = useSaveTrip();
   const clipboard = useCopyToClipboard();
   const navigate = useNavigate();
   const { report } = screen;
   const hasErrors = report?.issues.some((issue) => issue.severity === 'error') === true;
-
-  function save() {
-    saveTrip.mutate(screen.text, {
-      onSuccess: (result) => {
-        if (result.ok) {
-          screen.discardDraft();
-          void navigate(routes.trip(result.value.tripId));
-        }
-      },
-    });
-  }
 
   return (
     <main className={styles.page}>
@@ -102,21 +90,14 @@ function ImportEditor({ initialDraft }: { readonly initialDraft: ImportDraftReco
             <textarea className={styles.fallbackText} readOnly value={screen.correctionMessage} />
           </div>
         )}
-        <Button
-          iconName="check"
-          isFullWidth
-          disabled={report?.canCreateSheet !== true || saveTrip.isPending}
-          onClick={save}
-          aria-describedby="save-hint"
-        >
-          {es.importScreen.saveTrip}
-        </Button>
-        <p id="save-hint" className={styles.hint}>
-          {es.importScreen.saveTripHint}
-        </p>
-        {(saveTrip.isError || saveTrip.data?.ok === false) && (
-          <p role="alert">{es.importScreen.saveFailed}</p>
-        )}
+        <SaveTripActions
+          sourceText={screen.text}
+          canSave={report?.canCreateSheet === true}
+          onSaved={(tripId) => {
+            screen.discardDraft();
+            void navigate(routes.trip(tripId));
+          }}
+        />
         {screen.hasDraft && (
           <Button variant="danger" iconName="trash" onClick={screen.discardDraft}>
             {es.importScreen.discardDraft}

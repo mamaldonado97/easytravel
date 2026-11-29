@@ -2,18 +2,42 @@ import type { Result } from '../../shared/lib';
 import type { MealSelections } from './itineraryQueries';
 import type { Trip } from './trip';
 
+/** Where a trip lives besides this device's cache. */
+export type TripStorage =
+  | { readonly kind: 'device' }
+  | {
+      readonly kind: 'googleSheet';
+      readonly spreadsheetId: string;
+      readonly spreadsheetUrl: string;
+      /** ISO timestamp of the last successful read of the Sheet. */
+      readonly lastSyncedAt: string | undefined;
+      /** Meal choices made on this device that the Sheet has not received yet. */
+      readonly pendingChangeCount: number;
+      /**
+       * The Sheet as last read, when it no longer validates (someone broke it
+       * by hand). The trip shown is still the last valid version.
+       */
+      readonly invalidSheetText: string | undefined;
+    };
+
 /** A trip as the app keeps it: the parsed data plus what the traveller chose. */
 export interface StoredTrip {
   readonly tripId: string;
   readonly trip: Trip;
   readonly mealSelections: MealSelections;
-  /** Stops the traveller ticked off as visited, by `paradaId`. */
+  /** Stops the traveller ticked off as visited, by `paradaId`. Kept on this device only. */
   readonly visitedStopIds: readonly string[];
   /** ISO timestamp of the last time this copy was saved or synchronised. */
   readonly savedAt: string;
+  readonly storage: TripStorage;
 }
 
-export type SaveTripFailure = 'invalidTrip';
+export type TripDestination = 'device' | 'googleSheet';
+
+export type TripSyncFailure =
+  'googleUnavailable' | 'notConnected' | 'offline' | 'notFound' | 'forbidden' | 'googleError';
+
+export type SaveTripFailure = 'invalidTrip' | TripSyncFailure;
 
 export interface MealSelectionChange {
   readonly tripId: string;
@@ -28,15 +52,24 @@ export interface StopVisitChange {
 }
 
 /**
- * Where trips live. Phase 2 keeps them on the device; phase 3 adds a Google
- * Sheets implementation behind the same interface.
+ * Where trips live. Reads always answer from this device straight away;
+ * `syncTrip` and `discoverTrips` talk to Google when there is a connection.
  */
 export interface TripRepository {
   listTrips(): Promise<StoredTrip[]>;
   getTrip(tripId: string): Promise<StoredTrip | undefined>;
-  /** Saves a validated prompt output as a new trip. */
-  saveTrip(sourceText: string): Promise<Result<StoredTrip, SaveTripFailure>>;
+  /** Saves a validated prompt output as a new trip, on this device or as a new Google Sheet. */
+  saveTrip(
+    sourceText: string,
+    destination: TripDestination,
+  ): Promise<Result<StoredTrip, SaveTripFailure>>;
+  /** Forgets the trip on this device. A Google Sheet is left untouched in Drive. */
   deleteTrip(tripId: string): Promise<void>;
+  /** Saved on the device at once; for a Sheet trip it is sent on the next sync. */
   selectMealOption(change: MealSelectionChange): Promise<void>;
   setStopVisited(change: StopVisitChange): Promise<void>;
+  /** Sends pending changes to the trip's Sheet and reads it back. Device trips succeed untouched. */
+  syncTrip(tripId: string): Promise<Result<StoredTrip, TripSyncFailure>>;
+  /** Finds trip Sheets in Drive that this device does not have yet, and caches them. */
+  discoverTrips(): Promise<Result<StoredTrip[], TripSyncFailure>>;
 }

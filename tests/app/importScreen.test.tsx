@@ -70,11 +70,11 @@ describe('import screen', () => {
 
   it('keeps the draft on the device and restores it later', async () => {
     const database = createTestDatabase();
-    renderApp('/importar', database);
+    renderApp('/importar', { database });
     await pasteText(brokenText);
     expect(await screen.findByText('Borrador guardado en este dispositivo')).toBeInTheDocument();
     cleanup();
-    renderApp('/importar', database);
+    renderApp('/importar', { database });
     await waitFor(() => {
       expect(screen.getByLabelText('Respuesta de la IA')).toHaveValue(brokenText);
     });

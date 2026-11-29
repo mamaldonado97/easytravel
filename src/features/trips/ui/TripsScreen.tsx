@@ -10,7 +10,8 @@ import {
   ScreenHeader,
 } from '../../../shared/ui';
 import { buildTripCardModel, type TripCardModel } from '../model/tripCard';
-import { useDeleteTrip, useTripList } from '../model/tripQueries';
+import { useGoogleConnection } from '../model/GoogleConnectionContext';
+import { useDeleteTrip, useTripDiscovery, useTripList } from '../model/tripQueries';
 import { TripCard } from './TripCard';
 import styles from './trips.module.css';
 
@@ -19,9 +20,14 @@ export function TripsScreen() {
   const tripsQuery = useTripList();
   const deleteTrip = useDeleteTrip();
   const now = useNow();
+  const connection = useGoogleConnection();
+  useTripDiscovery();
 
   function confirmAndDelete(card: TripCardModel) {
-    if (window.confirm(es.home.deleteConfirmation(card.destination))) {
+    const question = card.isInGoogleSheet
+      ? es.home.removeConfirmation(card.destination)
+      : es.home.deleteConfirmation(card.destination);
+    if (window.confirm(question)) {
       deleteTrip.mutate(card.tripId);
     }
   }
@@ -46,6 +52,14 @@ export function TripsScreen() {
           {es.home.openSharedUnavailable}
         </p>
       </div>
+      {connection.isAvailable && !connection.isConnected && (
+        <div className={styles.connectPrompt}>
+          <p>{es.home.connectToFindTrips}</p>
+          <Button variant="secondary" onClick={() => void connection.connect()}>
+            {es.google.connect}
+          </Button>
+        </div>
+      )}
       {tripsQuery.isPending && <LoadingState />}
       {tripsQuery.isError && <ErrorState onRetry={() => void tripsQuery.refetch()} />}
       {tripsQuery.isSuccess && tripsQuery.data.length === 0 && (

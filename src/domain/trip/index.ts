@@ -54,8 +54,11 @@ export type {
 } from './trip';
 export type {
   MealSelectionChange,
-  StopVisitChange,
   SaveTripFailure,
+  StopVisitChange,
   StoredTrip,
+  TripDestination,
   TripRepository,
+  TripStorage,
+  TripSyncFailure,
 } from './tripRepository';
