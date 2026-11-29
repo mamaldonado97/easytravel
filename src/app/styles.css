@@ -1,3 +1,4 @@
+/* Visual system (INICIO-PROYECTO.md §9). Components read these variables only. */
 :root {
   --color-background: #f4f1ea;
   --color-surface: #ffffff;
@@ -5,18 +6,74 @@
   --color-text-secondary: #5a6470;
   --color-border: #d9d3c7;
   --color-primary: #1d5ba8;
+  --color-primary-hover: #174a8a;
+  --color-on-primary: #ffffff;
   --color-next-card: #16202b;
+  --color-on-dark: #ffffff;
   --color-accent: #f2a541;
+  --color-focus: #f2a541;
+
+  --tag-free-background: #e3ecf8;
+  --tag-free-text: #1d4f91;
+  --tag-exterior-background: #ece8df;
+  --tag-exterior-text: #4a4436;
+  --tag-paid-background: #fbe7cf;
+  --tag-paid-text: #8a4b0b;
+  --tag-meal-background: #e6f1ea;
+  --tag-meal-text: #245c3b;
+  --tag-error-background: #fdecea;
+  --tag-error-text: #8c1d18;
+  --color-error-text: #8c1d18;
+
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+
+  --radius-medium: 12px;
+  --radius-large: 18px;
+  --touch-target: 44px;
+  --content-width: 560px;
 
   color: var(--color-text);
   background-color: var(--color-background);
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
 }
 
-.app-shell {
-  padding: 16px;
+#root {
+  max-width: var(--content-width);
+  min-height: 100dvh;
+  margin: 0 auto;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+}
+
+/* The bare trip layout wraps every nested screen. */
+main {
+  display: block;
 }

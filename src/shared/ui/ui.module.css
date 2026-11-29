@@ -1,0 +1,248 @@
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.badge-free {
+  background: var(--tag-free-background);
+  color: var(--tag-free-text);
+}
+
+.badge-exterior {
+  background: var(--tag-exterior-background);
+  color: var(--tag-exterior-text);
+}
+
+.badge-paid {
+  background: var(--tag-paid-background);
+  color: var(--tag-paid-text);
+}
+
+.badge-meal {
+  background: var(--tag-meal-background);
+  color: var(--tag-meal-text);
+}
+
+.badge-error {
+  background: var(--tag-error-background);
+  color: var(--tag-error-text);
+}
+
+.badge-neutral {
+  background: var(--color-background);
+  color: var(--color-text-secondary);
+}
+
+/* Cards */
+.card {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.cardDark {
+  border-color: var(--color-next-card);
+  background: var(--color-next-card);
+  color: var(--color-on-dark);
+}
+
+.cardTitle {
+  margin: 0 0 12px;
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+}
+
+/* Status views */
+.status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 16px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.statusTitle {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+}
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.offlineBanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 16px;
+  background: var(--color-next-card);
+  color: var(--color-on-dark);
+  font-size: 0.875rem;
+}
+
+/* Screen header */
+.screenHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 0 8px;
+}
+
+.screenHeaderText {
+  flex: 1;
+  min-width: 0;
+}
+
+.screenTitle {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.625rem;
+  line-height: 1.2;
+}
+
+.screenSubtitle {
+  margin: 2px 0 0;
+  color: var(--color-text-secondary);
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0 8px;
+  scrollbar-width: none;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 88px;
+  min-height: var(--touch-target);
+  padding: 6px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.tabActive {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.tabLabel {
+  font-weight: 600;
+}
+
+.tabDetail {
+  font-size: 0.8125rem;
+  opacity: 0.85;
+}
+
+/* Bottom navigation */
+.bottomNav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1000;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.bottomNavItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 60px;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bottomNavItemActive {
+  color: var(--color-primary);
+}
+
+/* Facts */
+.factTiles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.factTiles .fact {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+}
+
+.factTable {
+  margin: 0;
+}
+
+.factTable .fact {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.factTable .fact:last-child {
+  border-bottom: none;
+}
+
+.fact dt {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.fact dd {
+  margin: 0;
+  font-weight: 600;
+}

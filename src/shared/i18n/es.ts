@@ -14,9 +14,288 @@ function pluralize(count: number, singular: string, plural: string): string {
 
 export const es = {
   appName: 'EasyTravel',
+
+  common: {
+    loading: 'Cargando…',
+    retry: 'Reintentar',
+    back: 'Volver',
+    errorTitle: 'Algo ha fallado',
+    errorDescription: 'No se ha podido cargar. Vuelve a intentarlo.',
+    offline: (savedAt: string) => `Sin conexión · datos del ${savedAt}`,
+    openInGoogleMaps: 'Abrir en Google Maps',
+    notFoundTitle: 'No encontrado',
+    tripNotFound: 'Este viaje no está en este dispositivo.',
+    goHome: 'Ir a Mis viajes',
+    minutes: (minutes: number) => `${String(minutes)} min`,
+    hoursAndMinutes: (hours: number, minutes: number) =>
+      minutes === 0 ? `${String(hours)} h` : `${String(hours)} h ${String(minutes)} min`,
+    priceRange: (minimum: string, maximum: string) =>
+      minimum === maximum ? minimum : `${minimum} – ${maximum}`,
+  },
+
+  nav: {
+    label: 'Secciones del viaje',
+    day: 'Día',
+    map: 'Mapa',
+    summary: 'Resumen',
+  },
+
   home: {
     title: 'Mis viajes',
     emptyState: 'Todavía no tienes viajes. Importa el primero para empezar.',
+    importNew: 'Importar viaje nuevo',
+    openShared: 'Abrir viaje compartido conmigo',
+    openSharedUnavailable: 'Necesita conectar con Google; llegará con la integración de Sheets.',
+    continueDraft: 'Tienes una importación sin terminar',
+    continueDraftAction: 'Seguir importando',
+    stopCount: (count: number) => pluralize(count, 'parada', 'paradas'),
+    pendingReservations: (count: number) =>
+      pluralize(count, 'entrada por reservar', 'entradas por reservar'),
+    savedOnDevice: 'En este dispositivo',
+    shared: 'Compartido',
+    countdown: (daysUntilTrip: number, tripDayCount: number) => {
+      if (daysUntilTrip > 1) {
+        return `En ${String(daysUntilTrip)} días`;
+      }
+      if (daysUntilTrip === 1) {
+        return 'Mañana';
+      }
+      if (daysUntilTrip === 0) {
+        return 'Empieza hoy';
+      }
+      return -daysUntilTrip < tripDayCount ? 'En curso' : 'Terminado';
+    },
+    deleteTrip: (destination: string) => `Borrar el viaje a ${destination}`,
+    deleteConfirmation: (destination: string) =>
+      `¿Borrar el viaje a ${destination} de este dispositivo?`,
+  },
+
+  importScreen: {
+    title: 'Importar viaje',
+    instructions:
+      'Ejecuta prompt-viaje-v3 en tu asistente de IA y pega aquí su respuesta. Si llegó en varias partes, pégalas todas seguidas.',
+    textareaLabel: 'Respuesta de la IA',
+    placeholder: '===INICIO_SALIDA v3===\n===TABLA:meta===\n…',
+    emptyState: 'Cuando pegues la respuesta, la validación aparecerá aquí.',
+    validating: 'Validando…',
+    draftSaved: 'Borrador guardado en este dispositivo',
+    layersTitle: 'Validación por capas',
+    layerStatus: {
+      passed: 'Correcto',
+      passedWithWarnings: 'Con avisos',
+      failed: 'Con errores',
+      skipped: 'Sin comprobar',
+    },
+    layerCounts: (errorCount: number, warningCount: number) =>
+      [
+        errorCount > 0 ? pluralize(errorCount, 'error', 'errores') : '',
+        warningCount > 0 ? pluralize(warningCount, 'aviso', 'avisos') : '',
+      ]
+        .filter((part) => part !== '')
+        .join(' · '),
+    issuesTitle: 'Incidencias',
+    noIssues: 'Todo correcto: el viaje está listo.',
+    severity: { error: 'Error', warning: 'Aviso' },
+    location: {
+      section: 'Sección',
+      row: 'Fila',
+      column: 'Columna',
+      line: 'Línea',
+    },
+    received: 'Recibido',
+    expected: 'Esperado',
+    emptyValue: '(vacío)',
+    copyCorrection: 'Copiar corrección para la IA',
+    correctionCopied: 'Copiado. Pégalo en el mismo chat donde ejecutaste el prompt.',
+    copyFailed: 'No se ha podido copiar. Selecciona el texto y cópialo a mano:',
+    saveTrip: 'Guardar viaje',
+    saveTripHint:
+      'Se guarda en este dispositivo. Crear el Google Sheet llegará con la integración de Google.',
+    saveFailed: 'No se ha podido guardar el viaje.',
+    correctionDetected:
+      'Has pegado una corrección: solo trae algunas secciones. Aplícala al borrador para validar el viaje completo.',
+    applyCorrection: 'Aplicar corrección al borrador',
+    correctionApplied: (sectionNames: readonly string[]) =>
+      `Corrección aplicada: ${joinWithCommas(sectionNames)}.`,
+    noDraftForCorrection:
+      'No hay un borrador al que aplicar la corrección. Pega primero la respuesta completa.',
+    discardDraft: 'Descartar borrador',
+  },
+
+  day: {
+    tabsLabel: 'Días del viaje',
+    tabLabel: (dayNumber: number) => `Día ${String(dayNumber)}`,
+    facts: {
+      schedule: 'Horario',
+      stops: 'Paradas',
+      sunset: 'Atardecer',
+      tickets: 'Entradas',
+    },
+    noSchedule: '—',
+    nextTitle: 'Siguiente',
+    nextAt: (time: string, date: string) => `${time} · ${date}`,
+    timelineLabel: 'Paradas del día',
+    markVisited: (title: string) => `Marcar ${title} como visitada`,
+    visited: 'Visitada',
+    noStops: 'Este día no tiene paradas.',
+    transfer: (mode: string, duration: string, distance: string) =>
+      [mode, duration, distance].filter((part) => part !== '').join(' · '),
+    mealChosen: (restaurantName: string) => `Elegido: ${restaurantName}`,
+  },
+
+  stopKinds: {
+    arrival: 'Llegada',
+    activity: 'Visita',
+    meal: 'Comida',
+    accommodation: 'Alojamiento',
+    departure: 'Salida',
+  },
+
+  tags: {
+    free: 'Gratis',
+    exteriorOnly: 'Exterior',
+    pay: 'De pago',
+    meal: 'Comida',
+    indoor: 'Cubierto',
+  },
+
+  transferModes: {
+    walk: 'A pie',
+    metro: 'Metro',
+    tram: 'Tranvía',
+    bus: 'Autobús',
+    train: 'Tren',
+    funicular: 'Funicular',
+    ferry: 'Ferry',
+    taxi: 'Taxi/VTC',
+    none: 'Sin traslado',
+  },
+
+  place: {
+    photoPlaceholder: 'Sin foto',
+    openToday: (hours: string) => `Abierto hoy ${hours}`,
+    closedNow: (hours: string) => `Cerrado ahora · hoy ${hours}`,
+    closedToday: 'Cerrado hoy',
+    hoursOnDate: (date: string, hours: string) => `${date}: ${hours}`,
+    openingHoursLabels: {
+      closed: 'cerrado',
+      openAllDay: 'abierto 24 h',
+      unknown: 'horario sin verificar',
+    },
+    guideTitle: 'Te lo cuenta el guía',
+    readMore: 'Leer la explicación completa',
+    readLess: 'Ver menos',
+    listen: 'Escuchar',
+    pause: 'Pausar',
+    resume: 'Continuar',
+    stopListening: 'Parar',
+    worthPayingTitle: '¿Merece la pena pagar?',
+    recommendation: {
+      pay: 'Sí, merece la pena pagar',
+      exteriorOnly: 'Mejor verlo por fuera',
+      free: 'Es gratis',
+    },
+    adultPrice: (price: string) => `Entrada de adulto: ${price}`,
+    detailsTitle: 'Datos',
+    bestTime: 'Mejor momento',
+    address: 'Dirección',
+    otherDays: 'Otros días',
+    rainPlan: 'Plan B si llueve',
+    temporaryClosure: 'Cierre temporal',
+    tickets: 'Entradas',
+    buyTickets: 'Comprar entradas',
+    nextLegTitle: 'Siguiente tramo',
+    nextLegTo: (title: string) => `Hasta ${title}`,
+    howToGetThere: 'Cómo llegar',
+    source: 'Fuente',
+    verifiedOn: (date: string) => `Verificado el ${date}`,
+    unverified: (columns: readonly string[]) => `Sin verificar: ${joinWithCommas(columns)}`,
+    notFound: 'Este lugar no está en el viaje.',
+  },
+
+  bestTimes: {
+    morning: 'Por la mañana',
+    midday: 'A mediodía',
+    afternoon: 'Por la tarde',
+    sunset: 'Al atardecer',
+    night: 'De noche',
+    anytime: 'Cualquier momento',
+  },
+
+  meals: {
+    optionsLabel: (mealTitle: string) => `Opciones para ${mealTitle}`,
+    notFound: 'Esta comida no está en el viaje.',
+    pricePerPerson: (range: string) => `${range} por persona`,
+    hoursToday: (hours: string) => `Ese día: ${hours}`,
+    priceRanges: { budget: 'Económica', midRange: 'Media', upscale: 'Alta' },
+    reservations: {
+      required: 'Reserva obligatoria',
+      recommended: 'Reserva recomendada',
+      notNeeded: 'Sin reserva',
+    },
+    recommendedDish: (dish: string) => `Pide: ${dish}`,
+    call: 'Llamar',
+    callLabel: (name: string) => `Llamar a ${name}`,
+    map: 'Mapa',
+    mapLabel: (name: string) => `Ver ${name} en Google Maps`,
+    choose: 'Elegir',
+    chooseLabel: (name: string) => `Elegir ${name}`,
+    chosen: 'Elegida',
+    reserveOnline: 'Reservar',
+  },
+
+  map: {
+    title: 'Mapa del día',
+    stopListLabel: 'Paradas en el mapa',
+    routesTitle: 'Abrir en Google Maps',
+    routes: {
+      morning: 'Itinerario de mañana',
+      afternoon: 'Itinerario de tarde',
+      fullDay: 'Itinerario completo',
+    },
+    routeStops: (firstTitle: string, lastTitle: string, stopCount: number) =>
+      `${firstTitle} → ${lastTitle} · ${pluralize(stopCount, 'parada', 'paradas')}`,
+    routeTooLong: (maximumStops: number) =>
+      `Tiene más de ${String(maximumStops)} paradas, el máximo que acepta Google Maps en un enlace: abre la mañana y la tarde por separado.`,
+    mobileBrowserNote:
+      'Si el enlace se abre en el navegador en lugar de la app de Google Maps, puede que solo muestre algunas paradas intermedias.',
+    noLocations: 'Este día no tiene paradas con ubicación.',
+    markerLabel: (order: number, title: string) => `${String(order)}. ${title}`,
+  },
+
+  summary: {
+    title: 'Resumen',
+    budgetTitle: 'Presupuesto por persona',
+    meals: 'Comidas (opciones elegidas)',
+    transfers: 'Traslados',
+    tickets: 'Entradas de pago',
+    total: 'Total',
+    excludes: 'Sin vuelos ni alojamiento.',
+    unknownMealPrices: 'Algún restaurante no tiene precio: el total de comidas puede ser mayor.',
+    noticesTitle: 'Avisos',
+    noNotices: 'No hay avisos.',
+    noticeKinds: {
+      reserve: 'Reservar',
+      contradiction: 'Contradicción',
+      unverified: 'Sin verificar',
+      tip: 'Consejo',
+    },
+    daysTitle: 'Días',
+    dayStops: (count: number) => pluralize(count, 'parada', 'paradas'),
+    daySunset: (time: string) => `Atardecer ${time}`,
+    holiday: 'Festivo',
+    practicalTitle: 'Información práctica',
+    practicalCategories: {
+      safety: 'Seguridad',
+      tipping: 'Propinas',
+      plugs: 'Enchufes',
+      emergencies: 'Emergencias',
+      footwear: 'Calzado',
+      transport: 'Transporte',
+      other: 'Otros',
+    },
+    transportTitle: 'Transporte',
+    recommended: 'Recomendado',
   },
 
   /** Descriptions of what a CSV cell must contain, shown as "expected" in validation issues. */

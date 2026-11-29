@@ -65,6 +65,15 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación c
 - Los códigos de incidencia, su capa y su gravedad están en `ISSUE_CODE_DEFINITIONS` (`src/features/import/model/validationIssue.ts`). Un código nuevo necesita su fixture en `tests/fixtures/invalidFixtures.ts` (si no, no compila) y su mensaje en `es.ts`.
 - `validateImportText` (texto pegado) y `validateSectionTables` (pestañas del Sheet) comparten las capas 2b a 5: un Sheet se valida igual que una importación.
 
+### Pantallas y datos (ver [docs/adr/0003-local-trips-and-screens.md](docs/adr/0003-local-trips-and-screens.md))
+
+- Las pantallas leen y guardan viajes solo a través de `TripRepository` (`useTripRepository` y los hooks de `features/trips`). Nunca acceden a Dexie ni a Google directamente.
+- Las dependencias reales se montan en `src/app/appDependencies.ts`. En los tests se monta la app con `tests/app/renderApp.tsx`, que usa un router en memoria y una base de datos IndexedDB falsa nueva en cada test.
+- Las URLs se construyen con `routes` (`src/shared/lib/routes.ts`), nunca a mano.
+- Las fechas, el dinero, las duraciones y las distancias se formatean con `src/shared/i18n/formatters.ts`.
+- Los estilos van en CSS Modules junto a cada componente y usan las variables de `src/app/styles.css`.
+- La lógica de cada pantalla va en una función pura `build…View` dentro de `model/`, y el componente solo la pinta.
+
 ### Tests y proceso
 
 - Vitest + Testing Library; tests junto al código (`*.test.ts(x)`), fixtures en `tests/fixtures/`.

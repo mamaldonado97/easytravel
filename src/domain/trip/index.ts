@@ -3,6 +3,23 @@ export {
   AIRPORT_BUFFER_MINUTES_CHECKED_BAG,
   getRequiredAirportBufferMinutes,
 } from './airportBuffer';
+export {
+  countPendingReservations,
+  findPlace,
+  findRestaurant,
+  findStopById,
+  getDaysUntilTrip,
+  getFocusDate,
+  getNextStop,
+  getNextStopMatching,
+  getTripToday,
+  getSelectedMealOptionId,
+  getStopCoordinates,
+  getStopId,
+  getStopPlaceQuery,
+  getStopsOfDate,
+  type MealSelections,
+} from './itineraryQueries';
 export type {
   BestTimeOfDay,
   Coordinates,
@@ -35,3 +52,10 @@ export type {
   TripPace,
   VerifiedLocation,
 } from './trip';
+export type {
+  MealSelectionChange,
+  StopVisitChange,
+  SaveTripFailure,
+  StoredTrip,
+  TripRepository,
+} from './tripRepository';

@@ -1,0 +1,75 @@
+.screen {
+  display: grid;
+  gap: 12px;
+}
+
+.options {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.option {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.option p {
+  margin: 0;
+}
+
+.optionChosen {
+  border: 2px solid var(--tag-meal-text);
+}
+
+.optionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.optionName {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+}
+
+.optionBadges,
+.optionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.price {
+  font-weight: 700;
+}
+
+.optionMeta {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.dish {
+  font-style: italic;
+}
+
+.actionLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 0 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}

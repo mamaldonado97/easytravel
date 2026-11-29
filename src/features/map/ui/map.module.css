@@ -1,0 +1,106 @@
+.screen {
+  display: grid;
+  gap: 12px;
+}
+
+.map {
+  height: 52vh;
+  min-height: 280px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+}
+
+.marker {
+  display: grid;
+  place-items: center;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
+  font-weight: 700;
+}
+
+.marker-free {
+  background: var(--tag-free-text);
+  color: #ffffff;
+}
+
+.marker-exterior {
+  background: var(--tag-exterior-text);
+  color: #ffffff;
+}
+
+.marker-paid {
+  background: var(--tag-paid-text);
+  color: #ffffff;
+}
+
+.marker-meal {
+  background: var(--tag-meal-text);
+  color: #ffffff;
+}
+
+.marker-accommodation {
+  background: var(--color-next-card);
+  color: #ffffff;
+}
+
+.pointList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pointItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch-target);
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+}
+
+.pointItem a {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.pointNumber {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.pointTime {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.routes {
+  display: grid;
+  gap: 12px;
+}
+
+.routesTitle {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+}
+
+.route {
+  display: grid;
+  gap: 4px;
+}

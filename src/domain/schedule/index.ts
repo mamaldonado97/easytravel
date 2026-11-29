@@ -18,6 +18,12 @@ export {
   type VisitInterval,
   type VisitOpeningStatus,
 } from './openingHours';
+export { getLocalDateTimeInZone } from './zonedNow';
+export {
+  formatDayOpeningHours,
+  formatOpeningHoursOnDate,
+  type OpeningHoursLabels,
+} from './openingHoursText';
 export {
   formatTimeOfDay,
   getMinutesSinceDate,

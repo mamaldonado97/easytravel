@@ -1,2 +1,11 @@
-// Public API of shared/ui. Export reusable pieces here as they are added.
-export {};
+// Generic presentational components, free of business logic.
+export { Badge, type BadgeTone } from './Badge';
+export { BottomNav, type BottomNavItem } from './BottomNav';
+export { Button } from './Button';
+export { ButtonLink } from './ButtonLink';
+export { Card } from './Card';
+export { FactList, type Fact } from './FactList';
+export { Icon, type IconName } from './Icon';
+export { ScreenHeader } from './ScreenHeader';
+export { EmptyState, ErrorState, LoadingState, OfflineBanner } from './StatusViews';
+export { TabLinks, type TabLink } from './TabLinks';

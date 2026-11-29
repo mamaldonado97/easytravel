@@ -19,7 +19,7 @@ La fase 0 monta la base: Vite + React + TypeScript estricto, ESLint con reglas d
 - **Reglas de arquitectura** con `eslint-plugin-boundaries` v7 (`boundaries/dependencies` con `default: disallow`): cada carpeta de `features/*`, `domain/*`, `infrastructure/*` y `shared/*`, más `schema/`, es un elemento, y desde fuera solo se puede importar su `index.ts`. Además, `no-restricted-imports` impide usar React, TanStack, Dexie, Leaflet o Google en `domain/` y `schema/`.
 - **Punto de entrada** en `src/app/main.tsx` (en lugar de `src/main.tsx`) para que todos los archivos de `src/` pertenezcan a un elemento conocido y `boundaries/no-unknown-files` pueda estar activo.
 - **ESLint con config en JS** (`eslint.config.js`, comprobado con `// @ts-check`) para no depender de un cargador de TypeScript.
-- **TypeScript**: además de `strict`, `noUncheckedIndexedAccess` y `exactOptionalPropertyTypes`, se activan `noPropertyAccessFromIndexSignature`, `noImplicitOverride`, `noImplicitReturns`, `verbatimModuleSyntax` y `erasableSyntaxOnly` (sin `enum` ni `namespace`: usaremos uniones de literales).
+- **TypeScript**: además de `strict`, `noUncheckedIndexedAccess` y `exactOptionalPropertyTypes`, se activan `noImplicitOverride`, `noImplicitReturns`, `verbatimModuleSyntax` y `erasableSyntaxOnly` (sin `enum` ni `namespace`: usaremos uniones de literales).
 - **Hook pre-commit**: `lint-staged` (ESLint + Prettier sobre lo modificado), `typecheck` y `test`.
 - **CI**: formato, lint, tipos, tests con cobertura y build, con la versión de Node de `.nvmrc`.
 
@@ -27,3 +27,7 @@ La fase 0 monta la base: Vite + React + TypeScript estricto, ESLint con reglas d
 
 - Romper la separación por funcionalidades es un error de lint, no una convención.
 - Cualquier dependencia nueva se justifica en un ADR o en el resumen de fase.
+
+## Revisión (fase 2)
+
+Se quita `noPropertyAccessFromIndexSignature`: obliga a escribir `styles['card']` en vez de `styles.card` con los CSS Modules de Vite, y `noUncheckedIndexedAccess` ya cubre el riesgo de leer claves que no existen.

@@ -1,0 +1,85 @@
+.page {
+  padding: 0 16px 32px;
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.tripList {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tripCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 4px 4px 4px 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.tripCardLink {
+  position: relative;
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  padding: 14px 36px 14px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.tripCountdown {
+  color: var(--color-primary);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tripDestination {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.375rem;
+}
+
+.tripMeta {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.tripBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.tripChevron {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  color: var(--color-text-secondary);
+  transform: translateY(-50%);
+}
+
+.tripLayout {
+  min-height: 100dvh;
+}
+
+.tripContent {
+  padding: 0 16px calc(84px + env(safe-area-inset-bottom));
+}

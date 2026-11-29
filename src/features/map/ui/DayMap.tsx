@@ -1,0 +1,78 @@
+import 'leaflet/dist/leaflet.css';
+import { divIcon, latLngBounds } from 'leaflet';
+import { MapContainer, Marker, Polyline, TileLayer, Tooltip } from 'react-leaflet';
+import { es } from '../../../shared/i18n';
+import type { MapPoint } from '../model/dayMapView';
+import styles from './map.module.css';
+
+// OpenStreetMap's tile usage policy asks for its attribution and forbids bulk downloads;
+// tiles are only fetched as the map is viewed.
+const OPEN_STREET_MAP_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OPEN_STREET_MAP_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const MAXIMUM_ZOOM = 19;
+const SINGLE_POINT_ZOOM = 16;
+const BOUNDS_PADDING_PIXELS = 32;
+const MARKER_SIZE_PIXELS = 30;
+// Leaflet draws the route outside React's styling, so it takes the colour directly: --color-primary.
+const ROUTE_COLOR = '#1D5BA8';
+const ROUTE_WEIGHT_PIXELS = 4;
+// Only used if called without points, which the screen never does.
+const FALLBACK_CENTER: [number, number] = [0, 0];
+
+function createNumberedIcon(point: MapPoint) {
+  return divIcon({
+    className: `${styles.marker ?? ''} ${styles[`marker-${point.tone}`] ?? ''}`,
+    html: String(point.order),
+    iconSize: [MARKER_SIZE_PIXELS, MARKER_SIZE_PIXELS],
+  });
+}
+
+interface DayMapProps {
+  readonly points: readonly MapPoint[];
+}
+
+/** Leaflet map with numbered markers coloured by type and the day's route as a line. */
+export default function DayMap({ points }: DayMapProps) {
+  const positions = points.map(
+    (point) => [point.coordinates.latitude, point.coordinates.longitude] as [number, number],
+  );
+  const [firstPosition] = positions;
+  const hasSeveralPoints = positions.length > 1;
+  const viewport = hasSeveralPoints
+    ? {
+        bounds: latLngBounds(positions),
+        boundsOptions: {
+          padding: [BOUNDS_PADDING_PIXELS, BOUNDS_PADDING_PIXELS] as [number, number],
+        },
+      }
+    : { center: firstPosition ?? FALLBACK_CENTER, zoom: SINGLE_POINT_ZOOM };
+  return (
+    <MapContainer className={styles.map ?? ''} {...viewport} scrollWheelZoom={false}>
+      <TileLayer
+        url={OPEN_STREET_MAP_TILES}
+        attribution={OPEN_STREET_MAP_ATTRIBUTION}
+        maxZoom={MAXIMUM_ZOOM}
+      />
+      {hasSeveralPoints && (
+        <Polyline
+          positions={positions}
+          pathOptions={{ color: ROUTE_COLOR, weight: ROUTE_WEIGHT_PIXELS }}
+        />
+      )}
+      {points.map((point, index) => {
+        const position = positions[index];
+        return position === undefined ? null : (
+          <Marker
+            key={point.stopId}
+            position={position}
+            icon={createNumberedIcon(point)}
+            title={es.map.markerLabel(point.order, point.title)}
+          >
+            <Tooltip>{es.map.markerLabel(point.order, point.title)}</Tooltip>
+          </Marker>
+        );
+      })}
+    </MapContainer>
+  );
+}
