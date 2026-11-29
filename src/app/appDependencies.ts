@@ -12,6 +12,11 @@ import {
   type SpreadsheetPicker,
 } from '../infrastructure/google';
 import {
+  createAccountServices,
+  readFirebaseConfig,
+  type AccountServices,
+} from '../infrastructure/firebase';
+import {
   createImportDraftStore,
   createTripRepository,
   EasyTravelDatabase,
@@ -27,6 +32,8 @@ export interface AppDependencies {
   readonly googleAuth: GoogleAuthSession | undefined;
   /** Absent without an API key and project number: shared trips cannot be opened. */
   readonly googlePicker: SpreadsheetPicker | undefined;
+  /** v2 accounts (Firebase). Absent when `VITE_FIREBASE_*` is not configured. */
+  readonly accountServices: AccountServices | undefined;
 }
 
 export interface AppDependencyOverrides {
@@ -35,6 +42,12 @@ export interface AppDependencyOverrides {
   readonly googleGateways?: GoogleGateways;
   readonly googleConfig?: GoogleConfig | undefined;
   readonly googlePicker?: SpreadsheetPicker;
+  readonly accountServices?: AccountServices | undefined;
+}
+
+function createAccounts(): AccountServices | undefined {
+  const firebaseConfig = readFirebaseConfig(import.meta.env);
+  return firebaseConfig === undefined ? undefined : createAccountServices(firebaseConfig);
 }
 
 function createPicker(
@@ -84,5 +97,6 @@ export function createAppDependencies(overrides: AppDependencyOverrides = {}): A
     importDraftStore: createImportDraftStore(database),
     googleAuth,
     googlePicker: overrides.googlePicker ?? createPicker(config, googleAuth),
+    accountServices: 'accountServices' in overrides ? overrides.accountServices : createAccounts(),
   };
 }

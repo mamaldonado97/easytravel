@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { AccountProvider } from '../features/account';
 import { ImportDraftStoreProvider } from '../features/import';
 import { SpreadsheetPickerProvider } from '../features/sharing';
 import { GoogleConnectionProvider, TripRepositoryProvider } from '../features/trips';
@@ -28,15 +29,17 @@ export function AppProviders({ dependencies, queryClient, children }: AppProvide
   const [client] = useState(() => queryClient ?? createQueryClient());
   return (
     <QueryClientProvider client={client}>
-      <GoogleConnectionProvider session={dependencies.googleAuth}>
-        <TripRepositoryProvider repository={dependencies.tripRepository}>
-          <SpreadsheetPickerProvider picker={dependencies.googlePicker}>
-            <ImportDraftStoreProvider store={dependencies.importDraftStore}>
-              {children}
-            </ImportDraftStoreProvider>
-          </SpreadsheetPickerProvider>
-        </TripRepositoryProvider>
-      </GoogleConnectionProvider>
+      <AccountProvider services={dependencies.accountServices}>
+        <GoogleConnectionProvider session={dependencies.googleAuth}>
+          <TripRepositoryProvider repository={dependencies.tripRepository}>
+            <SpreadsheetPickerProvider picker={dependencies.googlePicker}>
+              <ImportDraftStoreProvider store={dependencies.importDraftStore}>
+                {children}
+              </ImportDraftStoreProvider>
+            </SpreadsheetPickerProvider>
+          </TripRepositoryProvider>
+        </GoogleConnectionProvider>
+      </AccountProvider>
     </QueryClientProvider>
   );
 }

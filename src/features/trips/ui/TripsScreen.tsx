@@ -13,6 +13,7 @@ import {
 import { buildTripCardModel, type TripCardModel } from '../model/tripCard';
 import { useGoogleConnection } from '../model/GoogleConnectionContext';
 import { useDeleteTrip, useTripDiscovery, useTripList } from '../model/tripQueries';
+import { AccountMenu } from '../../account';
 import { InstallBanner } from './InstallBanner';
 import { TripCard } from './TripCard';
 import styles from './trips.module.css';
@@ -42,6 +43,7 @@ export function TripsScreen({ openSharedTripAction }: TripsScreenProps) {
   return (
     <main className={styles.page}>
       <ScreenHeader title={es.home.title} />
+      <AccountMenu />
       <InstallBanner />
       <div className={styles.actions}>
         <ButtonLink to={routes.importTrip()} iconName="plus" isFullWidth>

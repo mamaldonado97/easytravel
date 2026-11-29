@@ -13,7 +13,7 @@ function pluralize(count: number, singular: string, plural: string): string {
 }
 
 export const es = {
-  appName: 'EasyTravel',
+  appName: 'Wayze',
 
   common: {
     loading: 'Cargando…',
@@ -33,9 +33,28 @@ export const es = {
       minimum === maximum ? minimum : `${minimum} – ${maximum}`,
   },
 
+  account: {
+    label: 'Tu cuenta',
+    tagline: 'El itinerario de tu viaje, día a día, también sin conexión.',
+    benefits: ['Tus viajes, en todos tus dispositivos.', 'Compártelos con quien viaja contigo.'],
+    signInWithGoogle: 'Entrar con Google',
+    signingIn: 'Entrando…',
+    continueWithoutAccount: 'Continuar sin cuenta',
+    withoutAccountNote:
+      'Sin cuenta, los viajes se guardan solo en este dispositivo. Podrás entrar con Google más tarde.',
+    deviceOnlyStatus: 'Sin cuenta: tus viajes están solo en este dispositivo.',
+    signOut: 'Cerrar sesión',
+    failures: {
+      blocked:
+        'El navegador ha bloqueado la ventana de Google. Permite las ventanas emergentes e inténtalo de nuevo.',
+      network: 'Sin conexión: no se puede entrar ahora. Inténtalo cuando tengas red.',
+      unavailable: 'No se ha podido entrar con Google. Vuelve a intentarlo.',
+    },
+  },
+
   install: {
     label: 'Instalar la app',
-    title: 'Instala EasyTravel',
+    title: 'Instala Wayze',
     description:
       'Ábrela desde la pantalla de inicio como una app y úsala sin conexión durante el viaje.',
     iosInstructions:
@@ -84,7 +103,7 @@ export const es = {
     title: 'Compartir viaje',
     openAction: 'Compartir',
     intro:
-      'Da acceso al Google Sheet del viaje. La otra persona recibirá un correo de Google y podrá abrir el viaje en su EasyTravel con «Abrir viaje compartido conmigo».',
+      'Da acceso al Google Sheet del viaje. La otra persona recibirá un correo de Google y podrá abrir el viaje en su Wayze con «Abrir viaje compartido conmigo».',
     deviceOnly:
       'Este viaje solo está en este dispositivo. Para compartirlo, impórtalo de nuevo con «Crear Google Sheet».',
     emailLabel: 'Correo de Google de la otra persona',
@@ -119,7 +138,7 @@ export const es = {
       unavailable:
         'Para abrir viajes compartidos falta configurar la clave de API de Google (ver docs/google-setup.md).',
       notTrip:
-        'Ese Sheet no es un viaje de EasyTravel o tiene errores. Pide a quien te lo compartió que lo revise.',
+        'Ese Sheet no es un viaje de Wayze o tiene errores. Pide a quien te lo compartió que lo revise.',
       pickerFailed: 'No se ha podido abrir el selector de Google. Vuelve a intentarlo.',
     },
   },

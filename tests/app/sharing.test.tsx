@@ -143,7 +143,7 @@ describe('opening a trip shared with me', () => {
       picker.nextPick = { fileId: created.value.spreadsheetId };
     }
     fireEvent.click(button);
-    expect(await screen.findByText(/Ese Sheet no es un viaje de EasyTravel/)).toBeInTheDocument();
+    expect(await screen.findByText(/Ese Sheet no es un viaje de Wayze/)).toBeInTheDocument();
   });
 
   it('explains when the Picker is not configured', async () => {

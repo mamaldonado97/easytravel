@@ -88,6 +88,11 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación c
 - Los tests de Playwright están en `e2e/` y se ejecutan sobre el build con `npm run test:e2e`.
 - Cada push a `main` despliega en GitHub Pages con base `/<repositorio>/`. Las URLs se construyen siempre con `routes` y respetando `import.meta.env.BASE_URL`.
 
+### Cuentas (v2, ver [docs/adr/0008-sign-in.md](docs/adr/0008-sign-in.md))
+
+- El login va detrás de `AccountSession` y `GoogleAccountPicker` (`src/infrastructure/firebase`). La UI usa `useAccount` (`features/account`) y nunca importa `firebase/*`.
+- Sin variables `VITE_FIREBASE_*` no hay pantalla de bienvenida: la app funciona solo en el dispositivo. Los tests montan cuentas con `tests/fakes/fakeAccount.ts` (`renderApp(…, { accountServices })`).
+
 ### Tests y proceso
 
 - Vitest + Testing Library; tests junto al código (`*.test.ts(x)`), fixtures en `tests/fixtures/`.

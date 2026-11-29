@@ -7,7 +7,7 @@ Esto lo hace **solo el propietario de la app, una vez**. Quien use la app despu�
 ## 1. Crear el proyecto
 
 1. Entra en <https://console.firebase.google.com/> con tu cuenta de Google.
-2. **Crear un proyecto** (o **Añadir proyecto**). Nombre: `EasyTravel`.
+2. **Crear un proyecto** (o **Añadir proyecto**). Nombre: `Wayze`.
 3. Google Analytics: desactívalo; la app no lo usa.
 4. Cuando termine, pulsa **Continuar**.
 
@@ -17,7 +17,7 @@ Usa un proyecto **nuevo**, no el de Google Cloud de la v1: aquel tiene la pantal
 
 1. Menú **Compilación → Authentication → Comenzar**.
 2. Pestaña **Método de inicio de sesión** → **Google** → **Habilitar**.
-3. **Nombre público del proyecto:** `EasyTravel`. Es lo que verán los usuarios al entrar.
+3. **Nombre público del proyecto:** `Wayze`. Es lo que verán los usuarios al entrar.
 4. **Correo electrónico de asistencia:** tu correo. Pulsa **Guardar**.
 
 Firebase crea y publica solo la pantalla de consentimiento de Google, con permisos básicos (nombre, correo y foto). No hay que añadir usuarios de prueba ni pedir verificación.
@@ -32,7 +32,7 @@ Firebase crea y publica solo la pantalla de consentimiento de Google, con permis
 ## 4. Registrar la app web y copiar su configuración
 
 1. **Configuración del proyecto** (rueda dentada) → **General** → **Tus apps** → icono web `</>`.
-2. **Apodo:** `EasyTravel web`. Marca **"Configurar también Firebase Hosting"**.
+2. **Apodo:** `Wayze web`. Marca **"Configurar también Firebase Hosting"**.
 3. Firebase muestra un bloque `const firebaseConfig = { … }`. Copia estos valores a `.env.local`:
 
 ```bash
@@ -44,11 +44,29 @@ VITE_FIREBASE_APP_ID=1:123:web:abc       # appId
 
 Estos valores **no son secretos**: identifican el proyecto y acaban dentro de la app publicada. La seguridad está en las reglas de Firestore y en los dominios autorizados.
 
-## 5. Dominios autorizados
+## 5. Usar las cuentas de Google del móvil
+
+Para que en Android aparezcan directamente las cuentas de Google del dispositivo (sin abrir una página de Google), la app necesita el ID del cliente web que Firebase creó para el login:
+
+1. **Authentication → Método de inicio de sesión → Google** → despliega **Configuración del SDK web** → copia el **ID de cliente web**. Termina en `.apps.googleusercontent.com`.
+2. Añádelo a `.env.local`:
+
+```bash
+VITE_FIREBASE_GOOGLE_CLIENT_ID=123-abc.apps.googleusercontent.com
+```
+
+3. Ese cliente tiene que permitir los orígenes desde los que se abre la app. En <https://console.cloud.google.com/>, con el proyecto de Firebase seleccionado: **APIs y servicios → Credenciales → Web client (auto created by Google Service)** → **Orígenes de JavaScript autorizados**. Añade:
+   - `http://localhost` y `http://localhost:5173` (desarrollo).
+   - `http://localhost:4173` (`npm run preview`).
+   - `https://tu-proyecto.web.app` y `https://tu-proyecto.firebaseapp.com` (publicada).
+
+Sin este paso la app funciona igual, pero "Entrar con Google" abre la página de Google en lugar del selector de cuentas del móvil.
+
+## 6. Dominios autorizados
 
 En **Authentication → Configuración → Dominios autorizados** ya aparecen `localhost`, `tu-proyecto.firebaseapp.com` y `tu-proyecto.web.app`, que es donde se publicará la app. No hace falta tocar nada salvo que uses un dominio propio.
 
-## 6. Pásame el ID del proyecto
+## 7. Pásame el ID del proyecto
 
 Con el **ID del proyecto** (`projectId`) dejo el repositorio apuntando a él (`.firebaserc`) y te preparo la subida de las reglas de seguridad. Para subirlas desde tu ordenador:
 

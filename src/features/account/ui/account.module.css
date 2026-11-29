@@ -1,0 +1,97 @@
+.welcome {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  min-height: 100dvh;
+  padding: 48px 24px calc(32px + env(safe-area-inset-bottom));
+  align-content: center;
+  text-align: center;
+}
+
+.logo {
+  border-radius: 22px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 2rem;
+}
+
+.tagline {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 1.0625rem;
+}
+
+.benefits {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-secondary);
+}
+
+.signIn {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+}
+
+.googleButton {
+  display: flex;
+  justify-content: center;
+  min-height: var(--touch-target);
+}
+
+.note {
+  max-width: 340px;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-error-text);
+}
+
+.accountBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--tag-free-background);
+  color: var(--tag-free-text);
+  font-weight: 700;
+  object-fit: cover;
+}
+
+.accountText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.accountText span {
+  color: var(--color-text-secondary);
+}

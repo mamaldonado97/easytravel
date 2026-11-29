@@ -1,4 +1,4 @@
-# EasyTravel
+# Wayze
 
 Aplicación web instalable (PWA), pensada para el móvil, para **llevar el itinerario de un viaje**.
 

@@ -21,8 +21,8 @@ function createPwaPlugin(): PluginOption {
     injectRegister: false,
     includeAssets: ['icon.svg', 'apple-touch-icon.png'],
     manifest: {
-      name: 'EasyTravel',
-      short_name: 'EasyTravel',
+      name: 'Wayze',
+      short_name: 'Wayze',
       description: 'El itinerario de tu viaje, día a día, también sin conexión.',
       lang: 'es',
       start_url: basePath,

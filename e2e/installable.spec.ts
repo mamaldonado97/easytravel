@@ -16,7 +16,7 @@ test('is installable: web manifest with icons, and a registered service worker',
     start_url: string;
     icons: { src: string; sizes: string; purpose?: string }[];
   };
-  expect(manifest).toMatchObject({ name: 'EasyTravel', display: 'standalone', start_url: '/' });
+  expect(manifest).toMatchObject({ name: 'Wayze', display: 'standalone', start_url: '/' });
   expect(manifest.icons.map((icon) => icon.sizes)).toEqual(
     expect.arrayContaining(['192x192', '512x512']),
   );

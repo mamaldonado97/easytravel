@@ -7,7 +7,7 @@ const SERVER_START_TIMEOUT_MILLISECONDS = 180_000;
 /**
  * End-to-end tests against the production build (with its service worker),
  * on a phone-sized Chromium. Google is switched off so the runs do not depend
- * on credentials or the network.
+ * on credentials or the network (Google and Firebase are switched off).
  */
 export default defineConfig({
   testDir: './e2e',
@@ -29,6 +29,11 @@ export default defineConfig({
       VITE_GOOGLE_CLIENT_ID: '',
       VITE_GOOGLE_API_KEY: '',
       VITE_GOOGLE_PROJECT_NUMBER: '',
+      VITE_FIREBASE_API_KEY: '',
+      VITE_FIREBASE_AUTH_DOMAIN: '',
+      VITE_FIREBASE_PROJECT_ID: '',
+      VITE_FIREBASE_APP_ID: '',
+      VITE_FIREBASE_GOOGLE_CLIENT_ID: '',
       VITE_BASE_PATH: '/',
     },
   },
