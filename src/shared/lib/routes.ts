@@ -11,6 +11,7 @@ export const routes = {
   map: (tripId: string, date: string) => `/viaje/${encodeURIComponent(tripId)}/mapa/${date}`,
   summary: (tripId: string) => `/viaje/${encodeURIComponent(tripId)}/resumen`,
   sheetReport: (tripId: string) => `/viaje/${encodeURIComponent(tripId)}/informe`,
+  share: (tripId: string) => `/viaje/${encodeURIComponent(tripId)}/compartir`,
 } as const;
 
 /** Route patterns for the router, matching {@link routes}. */
@@ -24,4 +25,5 @@ export const ROUTE_PATTERNS = {
   map: 'mapa/:date',
   summary: 'resumen',
   sheetReport: 'informe',
+  share: 'compartir',
 } as const;

@@ -16,6 +16,7 @@ export interface TripCardModel {
   readonly countdown: string;
   readonly pendingReservationCount: number;
   readonly isInGoogleSheet: boolean;
+  readonly isShared: boolean;
 }
 
 /** What a trip card on "Mis viajes" shows. */
@@ -33,5 +34,6 @@ export function buildTripCardModel(storedTrip: StoredTrip, now: Date): TripCardM
     countdown: es.home.countdown(daysUntilTrip, tripDayCount),
     pendingReservationCount: countPendingReservations(trip),
     isInGoogleSheet: storedTrip.storage.kind === 'googleSheet',
+    isShared: storedTrip.storage.kind === 'googleSheet' && storedTrip.storage.isShared,
   };
 }

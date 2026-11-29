@@ -27,6 +27,7 @@ export function TripCard({ card, onDelete }: TripCardProps) {
           <Badge tone={card.isInGoogleSheet ? 'free' : 'neutral'}>
             {card.isInGoogleSheet ? es.home.savedInSheet : es.home.savedOnDevice}
           </Badge>
+          {card.isShared && <Badge tone="meal">{es.home.shared}</Badge>}
         </span>
         <span className={styles.tripChevron}>
           <Icon name="chevronRight" />

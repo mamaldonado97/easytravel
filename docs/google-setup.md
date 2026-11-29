@@ -98,6 +98,16 @@ Reinicia `npm run dev` después de cambiar el archivo.
 5. **Comprueba la sincronización:** abre el Sheet, cambia por ejemplo un `titulo` en la pestaña `itinerario` y vuelve a la app. El cambio aparece al volver a la pestaña de la app (o en menos de un minuto).
 6. **Comprueba el modo sin conexión:** en DevTools → Network → **Offline**, recarga la app. El viaje sigue ahí con el aviso "Sin conexión · datos del …".
 
+## 9. Compartir un viaje con otra cuenta
+
+1. La otra persona tiene que estar en **Usuarios de prueba** (paso 3.7).
+2. En tu viaje: **Resumen → Compartir** → escribe su correo de Google → elige "Ver el viaje" o "Ver y editar" → **Compartir**. Google le envía un correo con el enlace al Sheet.
+3. En su dispositivo (o en otra ventana de incógnito con su cuenta), en EasyTravel:
+   1. **Mis viajes → Abrir viaje compartido conmigo**.
+   2. Conecta con su cuenta.
+   3. En el selector de Google, pestaña **Compartidos conmigo**, elige `Viaje · Lisboa · 2026-12-11`.
+4. El viaje se abre completo. Si tiene permiso de edición, sus elecciones de comida se guardan en el mismo Sheet y las verás al sincronizar.
+
 ## Problemas habituales
 
 | Síntoma                                                                          | Causa probable y solución                                                                                                                                    |

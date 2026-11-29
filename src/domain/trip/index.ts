@@ -52,8 +52,14 @@ export type {
   TripPace,
   VerifiedLocation,
 } from './trip';
+export { isValidEmailAddress } from './emailAddress';
 export type {
   MealSelectionChange,
+  OpenSharedTripFailure,
+  ShareRole,
+  ShareTripFailure,
+  ShareTripRequest,
+  TripShare,
   SaveTripFailure,
   StopVisitChange,
   StoredTrip,

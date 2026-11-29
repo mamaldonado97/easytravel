@@ -4,10 +4,12 @@ import {
   createDriveGateway,
   createGoogleApiClient,
   createGoogleAuthSession,
+  createGooglePicker,
   createSheetsGateway,
   readGoogleConfig,
   type GoogleAuthSession,
   type GoogleConfig,
+  type SpreadsheetPicker,
 } from '../infrastructure/google';
 import {
   createImportDraftStore,
@@ -23,6 +25,8 @@ export interface AppDependencies {
   readonly importDraftStore: ImportDraftStore;
   /** Absent when Google is not configured (no `VITE_GOOGLE_CLIENT_ID`): the app is device-only. */
   readonly googleAuth: GoogleAuthSession | undefined;
+  /** Absent without an API key and project number: shared trips cannot be opened. */
+  readonly googlePicker: SpreadsheetPicker | undefined;
 }
 
 export interface AppDependencyOverrides {
@@ -30,6 +34,25 @@ export interface AppDependencyOverrides {
   readonly googleAuth?: GoogleAuthSession;
   readonly googleGateways?: GoogleGateways;
   readonly googleConfig?: GoogleConfig | undefined;
+  readonly googlePicker?: SpreadsheetPicker;
+}
+
+function createPicker(
+  config: GoogleConfig | undefined,
+  googleAuth: GoogleAuthSession | undefined,
+): SpreadsheetPicker | undefined {
+  if (
+    config?.apiKey === undefined ||
+    config.projectNumber === undefined ||
+    googleAuth === undefined
+  ) {
+    return undefined;
+  }
+  return createGooglePicker({
+    apiKey: config.apiKey,
+    appId: config.projectNumber,
+    getAccessToken: () => googleAuth.getAccessToken(),
+  });
 }
 
 function createGoogleGateways(googleAuth: GoogleAuthSession): GoogleGateways {
@@ -60,5 +83,6 @@ export function createAppDependencies(overrides: AppDependencyOverrides = {}): A
     }),
     importDraftStore: createImportDraftStore(database),
     googleAuth,
+    googlePicker: overrides.googlePicker ?? createPicker(config, googleAuth),
   };
 }

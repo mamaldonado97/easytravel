@@ -4,8 +4,16 @@ export {
   TRIP_APP_PROPERTIES,
   createDriveGateway,
   type DriveGateway,
+  type FilePermission,
+  type FilePermissionRole,
   type TripFile,
 } from './driveGateway';
+export {
+  createGooglePicker,
+  type GooglePickerConfig,
+  type PickFailure,
+  type SpreadsheetPicker,
+} from './googlePicker';
 export {
   createGoogleApiClient,
   type AccessTokenSource,

@@ -18,6 +18,8 @@ export type TripStorage =
        * by hand). The trip shown is still the last valid version.
        */
       readonly invalidSheetText: string | undefined;
+      /** Whether anyone besides the owner has access to the Sheet. */
+      readonly isShared: boolean;
     };
 
 /** A trip as the app keeps it: the parsed data plus what the traveller chose. */
@@ -38,6 +40,25 @@ export type TripSyncFailure =
   'googleUnavailable' | 'notConnected' | 'offline' | 'notFound' | 'forbidden' | 'googleError';
 
 export type SaveTripFailure = 'invalidTrip' | TripSyncFailure;
+
+export type OpenSharedTripFailure = 'invalidTrip' | TripSyncFailure;
+
+/** Reader can only look; writer can also change the trip (e.g. choose meals). */
+export type ShareRole = 'reader' | 'writer';
+
+export interface TripShare {
+  readonly emailAddress: string;
+  readonly displayName: string | undefined;
+  readonly role: 'owner' | ShareRole | 'other';
+}
+
+export type ShareTripFailure = 'invalidEmail' | 'notInGoogleSheet' | TripSyncFailure;
+
+export interface ShareTripRequest {
+  readonly tripId: string;
+  readonly emailAddress: string;
+  readonly role: ShareRole;
+}
 
 export interface MealSelectionChange {
   readonly tripId: string;
@@ -72,4 +93,9 @@ export interface TripRepository {
   syncTrip(tripId: string): Promise<Result<StoredTrip, TripSyncFailure>>;
   /** Finds trip Sheets in Drive that this device does not have yet, and caches them. */
   discoverTrips(): Promise<Result<StoredTrip[], TripSyncFailure>>;
+  /** Reads and caches a Sheet the user has just chosen in Google Picker. */
+  openSharedTrip(spreadsheetId: string): Promise<Result<StoredTrip, OpenSharedTripFailure>>;
+  /** Gives someone access to the trip's Sheet; Google emails them the link. */
+  shareTrip(request: ShareTripRequest): Promise<Result<void, ShareTripFailure>>;
+  listTripShares(tripId: string): Promise<Result<TripShare[], ShareTripFailure>>;
 }

@@ -1,9 +1,12 @@
-import type {
-  StoredTrip,
-  Trip,
-  TripRepository,
-  TripStorage,
-  TripSyncFailure,
+import {
+  isValidEmailAddress,
+  type OpenSharedTripFailure,
+  type ShareTripFailure,
+  type StoredTrip,
+  type Trip,
+  type TripRepository,
+  type TripStorage,
+  type TripSyncFailure,
 } from '../../domain/trip';
 import { fail, succeed, type Result } from '../../shared/lib';
 import { storedTripRecordSchema, type EasyTravelDatabase, type StoredTripRecord } from './database';
@@ -11,6 +14,7 @@ import {
   buildSpreadsheetUrl,
   createTripSpreadsheet,
   readSpreadsheetAsText,
+  toSyncFailure,
   writeMealChoices,
   type GoogleGateways,
 } from './sheetTripSync';
@@ -41,6 +45,7 @@ function toStorage(record: StoredTripRecord): TripStorage {
     lastSyncedAt: storage.lastSyncedAt,
     pendingChangeCount: Object.keys(record.mealSelections).length,
     invalidSheetText: storage.invalidSheetText,
+    isShared: storage.isShared,
   };
 }
 
@@ -114,6 +119,7 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
           spreadsheetId: created.value.spreadsheetId,
           spreadsheetUrl: created.value.spreadsheetUrl,
           lastSyncedAt: now,
+          isShared: false,
         },
       }),
     );
@@ -130,6 +136,8 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
     }
     const now = timestamp();
     const isValid = parseTrip(sheetText.value) !== undefined;
+    // Sharing can change in Drive at any time; if asking fails, the last known answer stays.
+    const shared = await gateways.drive.isFileShared(record.storage.spreadsheetId);
     return succeed(
       await putRecord({
         ...record,
@@ -141,6 +149,7 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
           spreadsheetId: record.storage.spreadsheetId,
           spreadsheetUrl: record.storage.spreadsheetUrl,
           lastSyncedAt: now,
+          isShared: shared.ok ? shared.value : record.storage.isShared,
           ...(isValid ? {} : { invalidSheetText: sheetText.value }),
         },
       }),
@@ -169,29 +178,57 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
     return refreshFromSheet(gateways.value, { ...record, storage });
   }
 
-  /** Caches a trip Sheet found in Drive. Sheets that do not validate are skipped: nothing to show. */
+  /** Reads a trip Sheet that this device does not have yet and caches it. */
   async function adoptSheet(
     gateways: GoogleGateways,
-    file: { fileId: string; webViewLink: string | undefined },
-  ) {
+    file: { fileId: string; webViewLink: string | undefined; isShared: boolean },
+  ): Promise<Result<StoredTrip, OpenSharedTripFailure>> {
     const sheetText = await readSpreadsheetAsText(gateways, file.fileId);
-    if (!sheetText.ok || parseTrip(sheetText.value) === undefined) {
-      return;
+    if (!sheetText.ok) {
+      return sheetText;
+    }
+    if (parseTrip(sheetText.value) === undefined) {
+      return fail('invalidTrip');
     }
     const now = timestamp();
-    await database.trips.put({
-      tripId: file.fileId,
-      sourceText: sheetText.value,
-      mealSelections: {},
-      visitedStopIds: [],
-      savedAt: now,
-      storage: {
-        kind: 'googleSheet',
-        spreadsheetId: file.fileId,
-        spreadsheetUrl: file.webViewLink ?? buildSpreadsheetUrl(file.fileId),
-        lastSyncedAt: now,
-      },
-    } satisfies StoredTripRecord);
+    return succeed(
+      await putRecord({
+        tripId: file.fileId,
+        sourceText: sheetText.value,
+        mealSelections: {},
+        visitedStopIds: [],
+        savedAt: now,
+        storage: {
+          kind: 'googleSheet',
+          spreadsheetId: file.fileId,
+          spreadsheetUrl: file.webViewLink ?? buildSpreadsheetUrl(file.fileId),
+          lastSyncedAt: now,
+          isShared: file.isShared,
+        },
+      }),
+    );
+  }
+
+  /** The Sheet behind a trip, ready to be shared; device-only trips cannot be. */
+  async function getSharedSheet(
+    tripId: string,
+  ): Promise<
+    Result<
+      { gateways: GoogleGateways; record: StoredTripRecord; spreadsheetId: string },
+      ShareTripFailure
+    >
+  > {
+    const record = await readRecord(tripId);
+    if (record === undefined) {
+      return fail('notFound');
+    }
+    if (record.storage.kind !== 'googleSheet') {
+      return fail('notInGoogleSheet');
+    }
+    const gateways = getGoogle();
+    return gateways.ok
+      ? succeed({ gateways: gateways.value, record, spreadsheetId: record.storage.spreadsheetId })
+      : gateways;
   }
 
   async function listTrips(): Promise<StoredTrip[]> {
@@ -267,10 +304,58 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
           (row) => storedTripRecordSchema.safeParse(row).data?.tripId,
         ),
       );
+      // A Sheet that does not validate has nothing to show, so it is skipped here.
       for (const file of files.value.filter((candidate) => !knownIds.has(candidate.fileId))) {
         await adoptSheet(gateways.value, file);
       }
       return succeed(await listTrips());
+    },
+    openSharedTrip: async (spreadsheetId) => {
+      const gateways = getGoogle();
+      if (!gateways.ok) {
+        return gateways;
+      }
+      const existing = await readRecord(spreadsheetId);
+      if (existing !== undefined) {
+        return syncRecord(existing);
+      }
+      return adoptSheet(gateways.value, {
+        fileId: spreadsheetId,
+        webViewLink: undefined,
+        isShared: true,
+      });
+    },
+    shareTrip: async ({ tripId, emailAddress, role }) => {
+      if (!isValidEmailAddress(emailAddress)) {
+        return fail('invalidEmail');
+      }
+      const sheet = await getSharedSheet(tripId);
+      if (!sheet.ok) {
+        return sheet;
+      }
+      const shared = await sheet.value.gateways.drive.shareFile({
+        fileId: sheet.value.spreadsheetId,
+        emailAddress: emailAddress.trim(),
+        role,
+      });
+      if (!shared.ok) {
+        return fail(shared.error === 'badRequest' ? 'invalidEmail' : toSyncFailure(shared.error));
+      }
+      const { record } = sheet.value;
+      if (record.storage.kind === 'googleSheet') {
+        await database.trips.put({ ...record, storage: { ...record.storage, isShared: true } });
+      }
+      return succeed(undefined);
+    },
+    listTripShares: async (tripId) => {
+      const sheet = await getSharedSheet(tripId);
+      if (!sheet.ok) {
+        return sheet;
+      }
+      const permissions = await sheet.value.gateways.drive.listPermissions(
+        sheet.value.spreadsheetId,
+      );
+      return permissions.ok ? permissions : fail(toSyncFailure(permissions.error));
     },
   };
 }

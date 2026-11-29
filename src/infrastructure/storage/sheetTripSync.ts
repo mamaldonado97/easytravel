@@ -35,6 +35,7 @@ export function toSyncFailure(failure: GoogleApiFailure): TripSyncFailure {
       return 'forbidden';
     case 'notFound':
       return 'notFound';
+    case 'badRequest':
     case 'serverError':
     case 'invalidResponse':
       return 'googleError';

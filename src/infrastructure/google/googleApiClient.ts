@@ -5,6 +5,7 @@ import { fail, succeed, type Result } from '../../shared/lib';
 export type GoogleApiFailure =
   | 'notConnected'
   | 'offline'
+  | 'badRequest'
   | 'unauthorized'
   | 'forbidden'
   | 'notFound'
@@ -24,11 +25,15 @@ export interface GoogleApiClient {
   send<Response>(request: GoogleRequest<Response>): Promise<Result<Response, GoogleApiFailure>>;
 }
 
+const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 
 function toFailure(status: number): GoogleApiFailure {
+  if (status === HTTP_BAD_REQUEST) {
+    return 'badRequest';
+  }
   if (status === HTTP_UNAUTHORIZED) {
     return 'unauthorized';
   }

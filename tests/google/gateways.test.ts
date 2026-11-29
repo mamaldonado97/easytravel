@@ -204,6 +204,7 @@ describe('Drive gateway', () => {
           name: 'Viaje · Lisboa',
           modifiedTime: '2026-11-29T10:00:00Z',
           webViewLink: undefined,
+          isShared: false,
         },
       ],
     });

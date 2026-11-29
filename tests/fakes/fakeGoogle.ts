@@ -1,6 +1,10 @@
 import type {
   CellUpdate,
   DriveGateway,
+  FilePermission,
+  FilePermissionRole,
+  PickFailure,
+  SpreadsheetPicker,
   GoogleAuthSession,
   GoogleApiFailure,
   SheetTab,
@@ -14,6 +18,7 @@ interface FakeSpreadsheet {
   title: string;
   tabs: Map<string, string[][]>;
   isTrip: boolean;
+  permissions: FilePermission[];
 }
 
 /**
@@ -41,6 +46,7 @@ export class FakeGoogle implements SpreadsheetGateway, DriveGateway {
         this.spreadsheets.set(spreadsheetId, {
           title,
           isTrip: false,
+          permissions: [{ emailAddress: 'yo@example.com', displayName: 'Yo', role: 'owner' }],
           tabs: new Map(tabs.map((tab) => [tab.title, tab.rows.map((row) => [...row])])),
         });
         return {
@@ -98,8 +104,42 @@ export class FakeGoogle implements SpreadsheetGateway, DriveGateway {
             name: spreadsheet.title,
             modifiedTime: '2026-11-29T10:00:00Z',
             webViewLink: undefined,
+            isShared: spreadsheet.permissions.length > 1,
           })),
       ),
+    );
+  }
+
+  isFileShared(fileId: string) {
+    return Promise.resolve(
+      this.check(() => (this.spreadsheets.get(fileId)?.permissions.length ?? 0) > 1),
+    );
+  }
+
+  shareFile({
+    fileId,
+    emailAddress,
+    role,
+  }: {
+    fileId: string;
+    emailAddress: string;
+    role: FilePermissionRole;
+  }) {
+    if (!emailAddress.endsWith('.com')) {
+      return Promise.resolve(fail<GoogleApiFailure>('badRequest'));
+    }
+    return Promise.resolve(
+      this.check(() => {
+        this.spreadsheets
+          .get(fileId)
+          ?.permissions.push({ emailAddress, displayName: undefined, role });
+      }),
+    );
+  }
+
+  listPermissions(fileId: string) {
+    return Promise.resolve(
+      this.check(() => [...(this.spreadsheets.get(fileId)?.permissions ?? [])]),
     );
   }
 
@@ -163,5 +203,19 @@ export class FakeGoogleAuth implements GoogleAuthSession {
     this.listeners.forEach((listener) => {
       listener();
     });
+  }
+}
+
+/** Google Picker that "chooses" whatever the test says. */
+export class FakePicker implements SpreadsheetPicker {
+  nextPick: { readonly fileId: string } | { readonly failure: PickFailure } = {
+    failure: 'cancelled',
+  };
+  pickCalls = 0;
+
+  pickSpreadsheet() {
+    this.pickCalls += 1;
+    const pick = this.nextPick;
+    return Promise.resolve('fileId' in pick ? succeed(pick.fileId) : fail(pick.failure));
   }
 }

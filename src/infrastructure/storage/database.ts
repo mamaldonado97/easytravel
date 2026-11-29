@@ -11,6 +11,7 @@ const storageRecordSchema = z.discriminatedUnion('kind', [
     spreadsheetUrl: z.string(),
     lastSyncedAt: z.string().optional(),
     invalidSheetText: z.string().optional(),
+    isShared: z.boolean().default(false),
   }),
 ]);
 export type StorageRecord = z.infer<typeof storageRecordSchema>;

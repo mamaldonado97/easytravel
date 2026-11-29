@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useNow } from '../../../shared/hooks';
 import { es } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
@@ -15,8 +16,13 @@ import { useDeleteTrip, useTripDiscovery, useTripList } from '../model/tripQueri
 import { TripCard } from './TripCard';
 import styles from './trips.module.css';
 
+interface TripsScreenProps {
+  /** "Abrir viaje compartido conmigo", supplied by the sharing feature. */
+  readonly openSharedTripAction?: ReactNode;
+}
+
 /** "Mis viajes": every trip on this device, plus the ways to add one. */
-export function TripsScreen() {
+export function TripsScreen({ openSharedTripAction }: TripsScreenProps) {
   const tripsQuery = useTripList();
   const deleteTrip = useDeleteTrip();
   const now = useNow();
@@ -39,18 +45,7 @@ export function TripsScreen() {
         <ButtonLink to={routes.importTrip()} iconName="plus" isFullWidth>
           {es.home.importNew}
         </ButtonLink>
-        <Button
-          variant="secondary"
-          iconName="share"
-          isFullWidth
-          disabled
-          aria-describedby="shared-hint"
-        >
-          {es.home.openShared}
-        </Button>
-        <p id="shared-hint" className={styles.hint}>
-          {es.home.openSharedUnavailable}
-        </p>
+        {openSharedTripAction}
       </div>
       {connection.isAvailable && !connection.isConnected && (
         <div className={styles.connectPrompt}>

@@ -2,13 +2,13 @@ import { Link } from 'react-router';
 import { useCurrentTrip } from '../../trips';
 import { es, formatDateRange, formatMoney } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
-import { Badge, Card, FactList, ScreenHeader } from '../../../shared/ui';
+import { Badge, ButtonLink, Card, FactList, ScreenHeader } from '../../../shared/ui';
 import { buildSummaryView } from '../model/summaryView';
 import styles from './summary.module.css';
 
 /** Budget per person, notices, a card per day and the practical information. */
 export function SummaryScreen() {
-  const { tripId, trip, mealSelections } = useCurrentTrip();
+  const { tripId, trip, mealSelections, storage } = useCurrentTrip();
   const view = buildSummaryView({ trip, tripId, selections: mealSelections });
   return (
     <div className={styles.screen}>
@@ -16,6 +16,13 @@ export function SummaryScreen() {
         title={es.summary.title}
         subtitle={`${trip.overview.destination} · ${formatDateRange(trip.overview.startDate, trip.overview.endDate)}`}
         backTo={routes.home()}
+        actions={
+          storage.kind === 'googleSheet' ? (
+            <ButtonLink to={routes.share(tripId)} variant="secondary" iconName="share">
+              {es.sharing.openAction}
+            </ButtonLink>
+          ) : undefined
+        }
       />
       <Card title={es.summary.budgetTitle}>
         <FactList layout="table" facts={view.budgetFacts} />

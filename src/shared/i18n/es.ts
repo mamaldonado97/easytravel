@@ -68,6 +68,50 @@ export const es = {
     reportNoProblems: 'El Google Sheet está correcto.',
   },
 
+  sharing: {
+    title: 'Compartir viaje',
+    openAction: 'Compartir',
+    intro:
+      'Da acceso al Google Sheet del viaje. La otra persona recibirá un correo de Google y podrá abrir el viaje en su EasyTravel con «Abrir viaje compartido conmigo».',
+    deviceOnly:
+      'Este viaje solo está en este dispositivo. Para compartirlo, impórtalo de nuevo con «Crear Google Sheet».',
+    emailLabel: 'Correo de Google de la otra persona',
+    emailPlaceholder: 'nombre@gmail.com',
+    roleLegend: 'Qué puede hacer',
+    roles: {
+      reader: 'Ver el viaje',
+      writer: 'Ver y editar (por ejemplo, elegir comidas)',
+    },
+    submit: 'Compartir',
+    sharing: 'Compartiendo…',
+    shared: (emailAddress: string) =>
+      `Listo: ${emailAddress} ya tiene acceso. Google le ha enviado un correo con el enlace.`,
+    peopleTitle: 'Con acceso',
+    peopleEmpty: 'Todavía no lo has compartido con nadie.',
+    peopleRoles: {
+      owner: 'Propietario',
+      reader: 'Puede ver',
+      writer: 'Puede editar',
+      other: 'Otro acceso',
+    },
+    failures: {
+      invalidEmail: 'Ese correo no parece válido. Revísalo.',
+      notInGoogleSheet: 'Este viaje solo está en este dispositivo y no se puede compartir.',
+    },
+    connectFirst: 'Conecta con Google para compartir el viaje.',
+    openShared: {
+      action: 'Abrir viaje compartido conmigo',
+      opening: 'Abriendo…',
+      pickerTitle: 'Elige el Google Sheet del viaje',
+      sharedWithMeTab: 'Compartidos conmigo',
+      unavailable:
+        'Para abrir viajes compartidos falta configurar la clave de API de Google (ver docs/google-setup.md).',
+      notTrip:
+        'Ese Sheet no es un viaje de EasyTravel o tiene errores. Pide a quien te lo compartió que lo revise.',
+      pickerFailed: 'No se ha podido abrir el selector de Google. Vuelve a intentarlo.',
+    },
+  },
+
   nav: {
     label: 'Secciones del viaje',
     day: 'Día',
@@ -80,7 +124,6 @@ export const es = {
     emptyState: 'Todavía no tienes viajes. Importa el primero para empezar.',
     importNew: 'Importar viaje nuevo',
     openShared: 'Abrir viaje compartido conmigo',
-    openSharedUnavailable: 'Necesita conectar con Google; llegará con la integración de Sheets.',
     continueDraft: 'Tienes una importación sin terminar',
     continueDraftAction: 'Seguir importando',
     stopCount: (count: number) => pluralize(count, 'parada', 'paradas'),
