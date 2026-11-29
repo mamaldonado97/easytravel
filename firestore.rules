@@ -1,0 +1,134 @@
+rules_version = '2';
+
+// Who can see and change what (docs/adr/0007-firebase-backend.md).
+//
+// trips/{tripId}                       a trip: owner, the validated prompt output, shared meal choices
+// trips/{tripId}/members/{email}       a person the trip is shared with, keyed by lowercase email
+// trips/{tripId}/userState/{userId}    one person's private state (visited stops)
+// invites/{code}                       a share link: knowing the code lets a signed-in user join
+//
+// Everything is denied unless a rule below allows it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Google sign-in always gives a verified email; requiring it keeps unverified
+    // addresses (other providers) from claiming someone else's invitation.
+    function myEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    function tripPath(tripId) {
+      return /databases/$(database)/documents/trips/$(tripId);
+    }
+
+    function memberPath(tripId, email) {
+      return /databases/$(database)/documents/trips/$(tripId)/members/$(email);
+    }
+
+    function isOwner(tripId) {
+      return isSignedIn() && get(tripPath(tripId)).data.ownerId == request.auth.uid;
+    }
+
+    function isMember(tripId) {
+      return myEmail() != '' && exists(memberPath(tripId, myEmail()));
+    }
+
+    function isWriter(tripId) {
+      return isMember(tripId) && get(memberPath(tripId, myEmail())).data.role == 'writer';
+    }
+
+    function canRead(tripId) {
+      return isOwner(tripId) || isMember(tripId);
+    }
+
+    function isValidRole(role) {
+      return role in ['reader', 'writer'];
+    }
+
+    function changesOnly(allowedKeys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedKeys);
+    }
+
+    function isValidTrip(data) {
+      return data.keys().hasAll(['ownerId', 'ownerEmail', 'title', 'sourceText', 'mealSelections', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'ownerEmail', 'title', 'destination', 'startDate', 'endDate', 'schemaVersion', 'sourceText', 'mealSelections', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() <= 200
+        && data.sourceText is string && data.sourceText.size() <= 900000
+        && data.mealSelections is map;
+    }
+
+    match /trips/{tripId} {
+      // Direct reads, and the "my own trips" query (which must filter by ownerId).
+      allow get: if canRead(tripId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerEmail == myEmail()
+        && isValidTrip(request.resource.data);
+
+      // The owner may replace the trip (e.g. a corrected import); writers may only choose meals.
+      allow update: if isValidTrip(request.resource.data) && (
+        (isOwner(tripId)
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.ownerEmail == resource.data.ownerEmail
+          && request.resource.data.createdAt == resource.data.createdAt)
+        || (isWriter(tripId) && changesOnly(['mealSelections', 'updatedAt']))
+      );
+
+      allow delete: if isOwner(tripId);
+
+      match /members/{email} {
+        allow read: if canRead(tripId);
+
+        // The owner shares by email. The document id is the email, so one person is listed once.
+        allow create, update: if isOwner(tripId)
+          && email == email.lower()
+          && request.resource.data.email == email
+          && request.resource.data.tripId == tripId
+          && isValidRole(request.resource.data.role)
+          && email != get(tripPath(tripId)).data.ownerEmail;
+
+        // Someone with a share link adds themself, with the role the link gives.
+        allow create: if myEmail() != ''
+          && email == myEmail()
+          && request.resource.data.email == email
+          && request.resource.data.tripId == tripId
+          && request.resource.data.keys().hasAll(['inviteCode'])
+          && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.tripId == tripId
+          && request.resource.data.role == get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.role;
+
+        // The owner removes people; anyone can leave a trip shared with them.
+        allow delete: if isOwner(tripId) || email == myEmail();
+      }
+
+      // Private to each person: nobody else, not even the owner, can read it.
+      match /userState/{userId} {
+        allow read, write: if isSignedIn() && userId == request.auth.uid && canRead(tripId);
+      }
+    }
+
+    // "Trips shared with me": a collection group query on the members filtered by my email.
+    match /{path=**}/members/{email} {
+      allow read: if myEmail() != '' && resource.data.email == myEmail();
+    }
+
+    match /invites/{code} {
+      // Knowing the code is the permission: one document can be read, none can be listed.
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isSignedIn()
+        && request.resource.data.createdBy == request.auth.uid
+        && isOwner(request.resource.data.tripId)
+        && isValidRole(request.resource.data.role)
+        && code.size() >= 20;
+      allow delete: if isSignedIn() && isOwner(resource.data.tripId);
+    }
+  }
+}

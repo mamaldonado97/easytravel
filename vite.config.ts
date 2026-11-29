@@ -67,6 +67,8 @@ export default defineConfig(({ mode }) => ({
     environment: 'jsdom',
     setupFiles: ['./tests/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
+    // Security rules tests need the Firestore emulator: `npm run test:rules`.
+    exclude: ['tests/firestore/**', 'node_modules/**'],
     restoreMocks: true,
     coverage: {
       provider: 'v8',
