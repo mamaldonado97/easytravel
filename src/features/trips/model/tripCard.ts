@@ -6,6 +6,7 @@ import {
   type StoredTrip,
 } from '../../../domain/trip';
 import { es, formatDateRange } from '../../../shared/i18n';
+import { assertNever } from '../../../shared/lib';
 
 export interface TripCardModel {
   readonly tripId: string;
@@ -15,8 +16,26 @@ export interface TripCardModel {
   readonly stopCount: number;
   readonly countdown: string;
   readonly pendingReservationCount: number;
-  readonly isInGoogleSheet: boolean;
+  /** Where the trip is kept, which also decides what deleting it means. */
+  readonly location: TripCardLocation;
   readonly isShared: boolean;
+}
+
+/** `sharedWithMe`: someone else's account trip; deleting it only leaves it. */
+export type TripCardLocation = 'device' | 'googleSheet' | 'account' | 'sharedWithMe';
+
+function getTripCardLocation(storedTrip: StoredTrip): TripCardLocation {
+  const { storage } = storedTrip;
+  switch (storage.kind) {
+    case 'device':
+      return 'device';
+    case 'googleSheet':
+      return 'googleSheet';
+    case 'cloud':
+      return storage.role === 'owner' ? 'account' : 'sharedWithMe';
+    default:
+      return assertNever(storage);
+  }
 }
 
 /** What a trip card on "Mis viajes" shows. */
@@ -33,7 +52,51 @@ export function buildTripCardModel(storedTrip: StoredTrip, now: Date): TripCardM
       .length,
     countdown: es.home.countdown(daysUntilTrip, tripDayCount),
     pendingReservationCount: countPendingReservations(trip),
-    isInGoogleSheet: storedTrip.storage.kind === 'googleSheet',
+    location: getTripCardLocation(storedTrip),
     isShared: storedTrip.storage.kind === 'googleSheet' && storedTrip.storage.isShared,
   };
+}
+
+const LOCATION_BADGES: Record<
+  TripCardLocation,
+  { label: string; tone: 'free' | 'neutral' | 'meal' }
+> = {
+  device: { label: es.home.savedOnDevice, tone: 'neutral' },
+  googleSheet: { label: es.home.savedInSheet, tone: 'free' },
+  account: { label: es.home.savedInAccount, tone: 'free' },
+  sharedWithMe: { label: es.home.sharedWithMe, tone: 'meal' },
+};
+
+/** The badge that says where a trip is kept. */
+export function getTripLocationBadge(card: TripCardModel) {
+  return LOCATION_BADGES[card.location];
+}
+
+/** The delete button's label and the question it asks first, by where the trip is kept. */
+export function describeTripDeletion(card: TripCardModel): { label: string; question: string } {
+  const { destination } = card;
+  switch (card.location) {
+    case 'device':
+      return {
+        label: es.home.deleteTrip(destination),
+        question: es.home.deleteConfirmation(destination),
+      };
+    case 'googleSheet':
+      return {
+        label: es.home.removeTrip(destination),
+        question: es.home.removeConfirmation(destination),
+      };
+    case 'account':
+      return {
+        label: es.home.deleteTrip(destination),
+        question: es.home.deleteAccountTripConfirmation(destination),
+      };
+    case 'sharedWithMe':
+      return {
+        label: es.home.leaveTrip(destination),
+        question: es.home.leaveConfirmation(destination),
+      };
+    default:
+      return assertNever(card.location);
+  }
 }

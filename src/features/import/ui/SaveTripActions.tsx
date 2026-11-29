@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { SaveTripFailure, TripDestination } from '../../../domain/trip';
-import { useGoogleConnection, useSaveTrip } from '../../trips';
+import { useGoogleConnection, useIsSavingToAccount, useSaveTrip } from '../../trips';
 import { es } from '../../../shared/i18n';
 import { Button } from '../../../shared/ui';
 import styles from './import.module.css';
@@ -19,12 +19,14 @@ function describeFailure(failure: SaveTripFailure | 'connectFailed'): string {
 }
 
 /**
- * The final step of an import. With Google configured, the trip becomes a new
+ * The final step of an import. Signed in, the trip goes to the account
+ * (whatever the destination says). Otherwise, with Google configured, the trip becomes a new
  * Google Sheet (connecting first if needed); it can also stay on this device.
  */
 export function SaveTripActions({ sourceText, canSave, onSaved }: SaveTripActionsProps) {
   const connection = useGoogleConnection();
   const saveTrip = useSaveTrip();
+  const isSavingToAccount = useIsSavingToAccount();
   const [failure, setFailure] = useState<SaveTripFailure | 'connectFailed' | undefined>();
 
   async function save(destination: TripDestination) {
@@ -46,7 +48,7 @@ export function SaveTripActions({ sourceText, canSave, onSaved }: SaveTripAction
   }
 
   const isBusy = saveTrip.isPending;
-  if (!connection.isAvailable) {
+  if (isSavingToAccount || !connection.isAvailable) {
     return (
       <>
         <Button
@@ -59,7 +61,7 @@ export function SaveTripActions({ sourceText, canSave, onSaved }: SaveTripAction
           {es.importScreen.saveTrip}
         </Button>
         <p id="save-hint" className={styles.hint}>
-          {es.importScreen.saveTripHint}
+          {isSavingToAccount ? es.importScreen.saveToAccountHint : es.importScreen.saveTripHint}
         </p>
         {failure !== undefined && <p role="alert">{describeFailure(failure)}</p>}
       </>

@@ -1,0 +1,151 @@
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getStopId } from '../../src/domain/trip';
+import { validateImportText } from '../../src/features/import';
+import { createTripRepository, type EasyTravelDatabase } from '../../src/infrastructure/storage';
+import { ANA, createFakeAccountServices, FakeAccountSession, LUIS } from '../fakes/fakeAccount';
+import { FakeCloud, newCloudTrip } from '../fakes/fakeCloud';
+import { lisbonText, loadLisbonTrip } from '../fixtures/lisbonTrip';
+import { createTestDatabase, renderApp } from './renderApp';
+
+const parseTrip = (sourceText: string) => validateImportText(sourceText).trip;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-28T10:00:00Z') });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+function signedInAs(user: typeof ANA, cloud = new FakeCloud()) {
+  const session = new FakeAccountSession({ status: 'signedIn', user });
+  return { ...createFakeAccountServices({ session, cloud }), session };
+}
+
+function findBreakfastStopId(): string {
+  const breakfast = loadLisbonTrip().itinerary.find(
+    (stop) => stop.title === 'Desayuno en Martim Moniz',
+  );
+  if (breakfast === undefined) {
+    throw new Error('The Lisbon fixture has no breakfast in Martim Moniz');
+  }
+  return getStopId(breakfast);
+}
+
+async function saveDeviceTrip(database: EasyTravelDatabase) {
+  const device = createTripRepository({ database, parseTrip });
+  const saved = await device.saveTrip(lisbonText, 'device');
+  if (!saved.ok) {
+    throw new Error(saved.error);
+  }
+  return { device, tripId: saved.value.tripId };
+}
+
+describe('trips in the account', () => {
+  it('saves an imported trip in the account', async () => {
+    const { services, cloud } = signedInAs(ANA);
+    renderApp('/importar', { accountServices: services });
+    fireEvent.change(await screen.findByLabelText('Respuesta de la IA'), {
+      target: { value: lisbonText },
+    });
+    expect(await screen.findByText(/Se guarda en tu cuenta/)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Guardar viaje' }));
+    await screen.findByRole('heading', { name: 'Lisboa' });
+
+    expect([...cloud.trips.values()].map((trip) => trip.ownerEmail)).toEqual([ANA.email]);
+    fireEvent.click(screen.getAllByRole('link', { name: 'Volver' })[0] as HTMLElement);
+    expect(await screen.findByText('En tu cuenta')).toBeInTheDocument();
+  });
+
+  it('shows each account only its own trips and those shared with it', async () => {
+    const cloud = new FakeCloud();
+    cloud.addTrip('ana-trip', newCloudTrip(ANA, lisbonText));
+    const { services, session } = signedInAs(LUIS, cloud);
+    renderApp('/', { accountServices: services });
+    expect(
+      await screen.findByText('Todavía no tienes viajes. Importa el primero para empezar.'),
+    ).toBeInTheDocument();
+
+    cloud.changeElsewhere('ana-trip', (trip) => trip.members.set(LUIS.email, 'reader'));
+    act(() => {
+      session.setState({ status: 'signedIn', user: ANA });
+    });
+    expect(await screen.findByText('En tu cuenta')).toBeInTheDocument();
+    act(() => {
+      session.setState({ status: 'signedIn', user: LUIS });
+    });
+    expect(await screen.findByText('Compartido contigo')).toBeInTheDocument();
+    expect(screen.queryByText('En tu cuenta')).not.toBeInTheDocument();
+  });
+
+  it('lets someone leave a trip shared with them, which stays with its owner', async () => {
+    const cloud = new FakeCloud();
+    cloud.addTrip('ana-trip', newCloudTrip(ANA, lisbonText));
+    cloud.changeElsewhere('ana-trip', (trip) => trip.members.set(LUIS.email, 'writer'));
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { services } = signedInAs(LUIS, cloud);
+    renderApp('/', { accountServices: services });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Dejar el viaje a Lisboa' }));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('quien lo compartió'));
+    expect(await screen.findByText(/Todavía no tienes viajes/)).toBeInTheDocument();
+    expect(cloud.trips.has('ana-trip')).toBe(true);
+    expect(cloud.trips.get('ana-trip')?.members.has(LUIS.email)).toBe(false);
+  });
+
+  it('shows changes made elsewhere while the trip is open', async () => {
+    const cloud = new FakeCloud();
+    cloud.addTrip('ana-trip', newCloudTrip(ANA, lisbonText));
+    const { services } = signedInAs(ANA, cloud);
+    renderApp('/viaje/ana-trip/dia/2026-12-12', { accountServices: services });
+    const breakfast = await screen.findByRole('link', { name: /Desayuno en Martim Moniz/ });
+    expect(within(breakfast).getByText('Elegido: Continental')).toBeInTheDocument();
+
+    act(() => {
+      cloud.changeElsewhere('ana-trip', (trip) => {
+        trip.mealSelections[findBreakfastStopId()] = 'R02';
+      });
+    });
+    await waitFor(() => {
+      expect(
+        within(screen.getByRole('link', { name: /Desayuno en Martim Moniz/ })).getByText(
+          'Elegido: Doce Mila',
+        ),
+      ).toBeInTheDocument();
+    });
+  });
+});
+
+describe('uploading device trips to the account', () => {
+  it('moves them with their meal choices and visited stops', async () => {
+    const database = createTestDatabase();
+    const { device, tripId } = await saveDeviceTrip(database);
+    const stopId = findBreakfastStopId();
+    await device.selectMealOption({ tripId, stopId, restaurantId: 'R02' });
+    await device.setStopVisited({ tripId, stopId, isVisited: true });
+    const { services, cloud } = signedInAs(ANA);
+    renderApp('/', { database, accountServices: services });
+
+    const banner = await screen.findByRole('complementary', {
+      name: 'Tienes 1 viaje solo en este dispositivo',
+    });
+    fireEvent.click(within(banner).getByRole('button', { name: 'Subir a mi cuenta' }));
+
+    expect(await screen.findByText('Se ha subido 1 viaje a tu cuenta.')).toBeInTheDocument();
+    expect(await screen.findByText('En tu cuenta')).toBeInTheDocument();
+    expect(await device.listTrips()).toEqual([]);
+    const [uploaded] = [...cloud.trips.values()];
+    expect(uploaded?.mealSelections).toEqual({ [stopId]: 'R02' });
+    expect(uploaded?.visitedStopIds.get(ANA.uid)).toEqual([stopId]);
+  });
+
+  it('is not offered without an account', async () => {
+    const database = createTestDatabase();
+    await saveDeviceTrip(database);
+    renderApp('/', { database });
+    expect(await screen.findByText('En este dispositivo')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Subir a mi cuenta' })).not.toBeInTheDocument();
+  });
+});

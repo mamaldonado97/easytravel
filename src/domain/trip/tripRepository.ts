@@ -6,6 +6,13 @@ import type { Trip } from './trip';
 export type TripStorage =
   | { readonly kind: 'device' }
   | {
+      /** In the user's Wayze account (Firestore), possibly shared with others. */
+      readonly kind: 'cloud';
+      /** What the signed-in user can do with it. */
+      readonly role: 'owner' | ShareRole;
+      readonly ownerEmail: string;
+    }
+  | {
       readonly kind: 'googleSheet';
       readonly spreadsheetId: string;
       readonly spreadsheetUrl: string;
@@ -26,8 +33,10 @@ export type TripStorage =
 export interface StoredTrip {
   readonly tripId: string;
   readonly trip: Trip;
+  /** The prompt output the trip was read from, as validated. */
+  readonly sourceText: string;
   readonly mealSelections: MealSelections;
-  /** Stops the traveller ticked off as visited, by `paradaId`. Kept on this device only. */
+  /** Stops the traveller ticked off as visited, by `paradaId`. Private to each person. */
   readonly visitedStopIds: readonly string[];
   /** ISO timestamp of the last time this copy was saved or synchronised. */
   readonly savedAt: string;
@@ -95,6 +104,15 @@ export interface TripRepository {
   discoverTrips(): Promise<Result<StoredTrip[], TripSyncFailure>>;
   /** Reads and caches a Sheet the user has just chosen in Google Picker. */
   openSharedTrip(spreadsheetId: string): Promise<Result<StoredTrip, OpenSharedTripFailure>>;
+  /**
+   * Calls `onChange` whenever the trip changes elsewhere (another device, a
+   * member of the trip), with `undefined` if it stops being available.
+   * Only repositories with live data offer it.
+   */
+  subscribeToTrip?(
+    tripId: string,
+    onChange: (storedTrip: StoredTrip | undefined) => void,
+  ): () => void;
   /** Gives someone access to the trip's Sheet; Google emails them the link. */
   shareTrip(request: ShareTripRequest): Promise<Result<void, ShareTripFailure>>;
   listTripShares(tripId: string): Promise<Result<TripShare[], ShareTripFailure>>;

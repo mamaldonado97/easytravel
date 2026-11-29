@@ -10,10 +10,11 @@ import {
   LoadingState,
   ScreenHeader,
 } from '../../../shared/ui';
-import { buildTripCardModel, type TripCardModel } from '../model/tripCard';
+import { buildTripCardModel, describeTripDeletion, type TripCardModel } from '../model/tripCard';
 import { useGoogleConnection } from '../model/GoogleConnectionContext';
 import { useDeleteTrip, useTripDiscovery, useTripList } from '../model/tripQueries';
 import { AccountMenu } from '../../account';
+import { DeviceTripsUpload } from './DeviceTripsUpload';
 import { InstallBanner } from './InstallBanner';
 import { TripCard } from './TripCard';
 import styles from './trips.module.css';
@@ -32,10 +33,7 @@ export function TripsScreen({ openSharedTripAction }: TripsScreenProps) {
   useTripDiscovery();
 
   function confirmAndDelete(card: TripCardModel) {
-    const question = card.isInGoogleSheet
-      ? es.home.removeConfirmation(card.destination)
-      : es.home.deleteConfirmation(card.destination);
-    if (window.confirm(question)) {
+    if (window.confirm(describeTripDeletion(card).question)) {
       deleteTrip.mutate(card.tripId);
     }
   }
@@ -45,6 +43,7 @@ export function TripsScreen({ openSharedTripAction }: TripsScreenProps) {
       <ScreenHeader title={es.home.title} />
       <AccountMenu />
       <InstallBanner />
+      <DeviceTripsUpload />
       <div className={styles.actions}>
         <ButtonLink to={routes.importTrip()} iconName="plus" isFullWidth>
           {es.home.importNew}

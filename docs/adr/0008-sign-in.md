@@ -26,4 +26,4 @@ Quien abra la app tiene que poder entrar con su cuenta de Google y no volver a h
 
 - En iPhone no hay cuentas "del dispositivo" para la web: se entra con la cuenta de Google que haya en Safari o escribiéndola una vez. Después la sesión queda abierta.
 - El SDK de Firebase Auth añade unos 45 kB comprimidos al bundle principal. Se puede cargar en diferido más adelante si hace falta.
-- La separación de los viajes por cuenta en el dispositivo llega en el paso 3, con el repositorio de Firestore.
+- La separación de los viajes por cuenta en el dispositivo llega en el paso 3, con el repositorio de Firestore (ADR 0009).

@@ -1,0 +1,82 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import type { StoredTrip, TripRepository } from '../../../domain/trip';
+import { tripQueryKeys } from './tripQueries';
+import { useDeviceTripRepository, useTripRepository } from './TripRepositoryContext';
+
+const deviceTripsQueryKey = ['deviceTrips'] as const;
+
+/**
+ * Shows changes made elsewhere (another device, someone the trip is shared
+ * with) as soon as they arrive, for repositories with live data.
+ */
+export function useTripLiveUpdates(tripId: string): void {
+  const repository = useTripRepository();
+  const queryClient = useQueryClient();
+  useEffect(
+    () =>
+      repository.subscribeToTrip?.(tripId, (storedTrip) => {
+        queryClient.setQueryData(tripQueryKeys.detail(tripId), storedTrip ?? null);
+      }),
+    [repository, queryClient, tripId],
+  );
+}
+
+/** Copies one device trip, with its meal choices and visited stops, into the account. */
+async function uploadDeviceTrip(params: {
+  readonly storedTrip: StoredTrip;
+  readonly account: TripRepository;
+  readonly device: TripRepository;
+}): Promise<boolean> {
+  const { storedTrip, account, device } = params;
+  const saved = await account.saveTrip(storedTrip.sourceText, 'device');
+  if (!saved.ok) {
+    return false;
+  }
+  const { tripId } = saved.value;
+  await Promise.all([
+    ...Object.entries(storedTrip.mealSelections).map(([stopId, restaurantId]) =>
+      account.selectMealOption({ tripId, stopId, restaurantId }),
+    ),
+    ...storedTrip.visitedStopIds.map((stopId) =>
+      account.setStopVisited({ tripId, stopId, isVisited: true }),
+    ),
+  ]);
+  await device.deleteTrip(storedTrip.tripId);
+  return true;
+}
+
+/**
+ * Trips saved on this device before signing in (or without an account), and
+ * a way to move them all into the account. Empty when not signed in.
+ */
+export function useDeviceTripUpload() {
+  const account = useTripRepository();
+  const device = useDeviceTripRepository();
+  const queryClient = useQueryClient();
+  const deviceTrips = useQuery({
+    queryKey: deviceTripsQueryKey,
+    queryFn: () => device?.listTrips() ?? Promise.resolve([]),
+    enabled: device !== undefined,
+  });
+  const upload = useMutation({
+    mutationFn: async (storedTrips: readonly StoredTrip[]) => {
+      if (device === undefined) {
+        return 0;
+      }
+      let uploadedCount = 0;
+      // One after another: each upload reads and deletes from the same device store.
+      for (const storedTrip of storedTrips) {
+        if (await uploadDeviceTrip({ storedTrip, account, device })) {
+          uploadedCount += 1;
+        }
+      }
+      return uploadedCount;
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: deviceTripsQueryKey });
+      await queryClient.invalidateQueries({ queryKey: tripQueryKeys.all });
+    },
+  });
+  return { deviceTrips: deviceTrips.data ?? [], upload };
+}

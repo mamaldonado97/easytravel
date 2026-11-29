@@ -1,15 +1,75 @@
-import { initializeApp } from 'firebase/app';
-import type { AccountSession } from './accountSession';
+import { initializeApp, type FirebaseApp } from 'firebase/app';
+import {
+  clearIndexedDbPersistence,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  terminate,
+  type Firestore,
+} from 'firebase/firestore';
+import type { Trip, TripRepository } from '../../domain/trip';
+import type { AccountSession, AccountUser } from './accountSession';
+import { createCloudTripRepository } from './cloudTripRepository';
 import { createFirebaseAccountSession } from './firebaseAccountSession';
 import type { FirebaseConfig } from './firebaseConfig';
 import { createGoogleAccountPicker, type GoogleAccountPicker } from './googleAccountPicker';
 
+export interface AccountTripRepositoryRequest {
+  readonly user: AccountUser;
+  readonly parseTrip: (sourceText: string) => Trip | undefined;
+}
+
 /** Everything the app needs for accounts, built from the Firebase settings. */
 export interface AccountServices {
+  /** Signing out also erases the account's trips from this device. */
   readonly session: AccountSession;
   /** Absent without `VITE_FIREBASE_GOOGLE_CLIENT_ID`: then only the Google page sign-in is offered. */
   readonly createAccountPicker:
     ((onIdToken: (idToken: string) => void) => GoogleAccountPicker) | undefined;
+  /** The signed-in user's trips, kept on this device too so they open offline. */
+  readonly createTripRepository: (request: AccountTripRepositoryRequest) => TripRepository;
+}
+
+/**
+ * Firestore with a copy of the data in IndexedDB, shared by all open tabs.
+ * Created on first use and again after a sign-out, which terminates it.
+ */
+function createFirestoreHolder(app: FirebaseApp) {
+  let firestore: Firestore | undefined;
+  return {
+    get: (): Firestore => {
+      firestore ??= initializeFirestore(app, {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      });
+      return firestore;
+    },
+    erase: async (): Promise<void> => {
+      if (firestore === undefined) {
+        return;
+      }
+      const current = firestore;
+      firestore = undefined;
+      await terminate(current);
+      // Another tab may still hold the cache open; it is then erased on its own sign-out.
+      await clearIndexedDbPersistence(current).catch(() => undefined);
+    },
+  };
+}
+
+function withLocalDataErasedOnSignOut(
+  session: AccountSession,
+  eraseLocalData: () => Promise<void>,
+): AccountSession {
+  return {
+    getState: () => session.getState(),
+    subscribe: (listener) => session.subscribe(listener),
+    signInWithGoogleIdToken: (idToken) => session.signInWithGoogleIdToken(idToken),
+    signInWithGooglePage: () => session.signInWithGooglePage(),
+    signOut: async () => {
+      await eraseLocalData();
+      await session.signOut();
+    },
+  };
 }
 
 export function createAccountServices(config: FirebaseConfig): AccountServices {
@@ -19,12 +79,22 @@ export function createAccountServices(config: FirebaseConfig): AccountServices {
     projectId: config.projectId,
     appId: config.appId,
   });
+  const firestore = createFirestoreHolder(app);
   const { googleClientId } = config;
   return {
-    session: createFirebaseAccountSession(app),
+    session: withLocalDataErasedOnSignOut(createFirebaseAccountSession(app), firestore.erase),
     createAccountPicker:
       googleClientId === undefined
         ? undefined
         : (onIdToken) => createGoogleAccountPicker({ clientId: googleClientId, onIdToken }),
+    createTripRepository: ({ user, parseTrip }) =>
+      createCloudTripRepository({
+        firestore: firestore.get(),
+        user,
+        parseTrip,
+        onWriteError: (error: unknown) => {
+          console.error('A change could not be saved in the account', error);
+        },
+      }),
   };
 }

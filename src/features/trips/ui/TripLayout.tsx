@@ -11,6 +11,7 @@ import {
   OfflineBanner,
   type BottomNavItem,
 } from '../../../shared/ui';
+import { useTripLiveUpdates } from '../model/accountTripQueries';
 import { useStoredTrip } from '../model/tripQueries';
 import type { TripOutletContext } from '../model/useCurrentTrip';
 import { SyncStatus } from './SyncStatus';
@@ -28,6 +29,7 @@ export function TripLayout() {
   const now = useNow();
   const isOnline = useOnlineStatus();
   const tripQuery = useStoredTrip(tripId);
+  useTripLiveUpdates(tripId);
 
   if (tripQuery.isPending) {
     return <LoadingState />;

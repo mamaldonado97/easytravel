@@ -7,11 +7,19 @@ import type {
   SignInFailure,
 } from '../../src/infrastructure/firebase';
 import { fail, succeed, type Result } from '../../src/shared/lib';
+import { FakeCloud } from './fakeCloud';
 
 export const ANA: AccountUser = {
   uid: 'uid-ana',
   email: 'ana@example.com',
   displayName: 'Ana García',
+  photoUrl: undefined,
+};
+
+export const LUIS: AccountUser = {
+  uid: 'uid-luis',
+  email: 'luis@example.com',
+  displayName: 'Luis Pérez',
   photoUrl: undefined,
 };
 
@@ -101,9 +109,12 @@ export function createFakeAccountServices(
     /** Without it there is no device account picker, only the Google page sign-in. */
     withAccountPicker?: boolean;
     isPickerAvailable?: boolean;
+    /** The account data every signed-in user reaches; a new empty one by default. */
+    cloud?: FakeCloud;
   } = {},
 ) {
   const session = options.session ?? new FakeAccountSession();
+  const cloud = options.cloud ?? new FakeCloud();
   const pickers: FakeAccountPicker[] = [];
   const services: AccountServices = {
     session,
@@ -116,8 +127,9 @@ export function createFakeAccountServices(
             return picker;
           }
         : undefined,
+    createTripRepository: ({ user, parseTrip }) => cloud.createRepository(user, parseTrip),
   };
-  return { services, session, pickers };
+  return { services, session, pickers, cloud };
 }
 
 export function failedSignIn(failure: SignInFailure): Result<void, SignInFailure> {

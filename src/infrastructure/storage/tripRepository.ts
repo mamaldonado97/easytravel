@@ -69,6 +69,7 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
     return {
       tripId: record.data.tripId,
       trip,
+      sourceText: record.data.sourceText,
       mealSelections: record.data.mealSelections,
       visitedStopIds: record.data.visitedStopIds,
       savedAt: record.data.savedAt,

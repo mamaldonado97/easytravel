@@ -1,0 +1,176 @@
+import { readFileSync } from 'node:fs';
+import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
+import { doc, setDoc, waitForPendingWrites, type Firestore } from 'firebase/firestore';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { TripRepository } from '../../src/domain/trip';
+import { validateImportText } from '../../src/features/import';
+import { createCloudTripRepository, type AccountUser } from '../../src/infrastructure/firebase';
+import { lisbonText } from '../fixtures/lisbonTrip';
+
+const PROJECT_ID = 'demo-easytravel';
+const NOW = new Date('2026-11-29T10:00:00Z');
+
+const ana: AccountUser = {
+  uid: 'uid-ana',
+  email: 'ana@example.com',
+  displayName: undefined,
+  photoUrl: undefined,
+};
+const luis: AccountUser = {
+  uid: 'uid-luis',
+  email: 'luis@example.com',
+  displayName: undefined,
+  photoUrl: undefined,
+};
+
+let testEnvironment: RulesTestEnvironment;
+
+function firestoreFor(user: AccountUser): Firestore {
+  return testEnvironment
+    .authenticatedContext(user.uid, { email: user.email, email_verified: true })
+    .firestore() as unknown as Firestore;
+}
+
+function repositoryFor(user: AccountUser): {
+  repository: TripRepository;
+  firestore: Firestore;
+  errors: unknown[];
+} {
+  const firestore = firestoreFor(user);
+  const errors: unknown[] = [];
+  const repository = createCloudTripRepository({
+    firestore,
+    user,
+    parseTrip: (sourceText) => validateImportText(sourceText).trip,
+    now: () => NOW,
+    onWriteError: (error) => errors.push(error),
+  });
+  return { repository, firestore, errors };
+}
+
+async function saveAnasTrip() {
+  const owner = repositoryFor(ana);
+  const saved = await owner.repository.saveTrip(lisbonText, 'device');
+  if (!saved.ok) {
+    throw new Error(saved.error);
+  }
+  await waitForPendingWrites(owner.firestore);
+  return { ...owner, tripId: saved.value.tripId };
+}
+
+async function shareWith(tripId: string, member: AccountUser, role: 'reader' | 'writer') {
+  await testEnvironment.withSecurityRulesDisabled(async (context) => {
+    const firestore = context.firestore() as unknown as Firestore;
+    await setDoc(doc(firestore, 'trips', tripId, 'members', member.email), {
+      email: member.email,
+      role,
+      tripId,
+      addedBy: ana.email,
+      createdAt: NOW.toISOString(),
+    });
+  });
+}
+
+beforeAll(async () => {
+  testEnvironment = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: { rules: readFileSync('firestore.rules', 'utf8') },
+  });
+});
+
+beforeEach(async () => {
+  await testEnvironment.clearFirestore();
+});
+
+afterAll(async () => {
+  await testEnvironment.cleanup();
+});
+
+describe('the account trip repository against firestore.rules', () => {
+  it('saves a trip that only its owner lists', async () => {
+    const { repository, tripId, errors } = await saveAnasTrip();
+    const trips = await repository.listTrips();
+    expect(trips.map((storedTrip) => storedTrip.tripId)).toEqual([tripId]);
+    expect(trips[0]?.storage).toEqual({ kind: 'cloud', role: 'owner', ownerEmail: ana.email });
+    expect(errors).toEqual([]);
+
+    expect(await repositoryFor(luis).repository.listTrips()).toEqual([]);
+    expect(await repositoryFor(luis).repository.getTrip(tripId)).toBeUndefined();
+  });
+
+  it('keeps meal choices shared and visited stops private', async () => {
+    const owner = await saveAnasTrip();
+    await shareWith(owner.tripId, luis, 'writer');
+    const member = repositoryFor(luis);
+
+    await member.repository.selectMealOption({
+      tripId: owner.tripId,
+      stopId: '2-1',
+      restaurantId: 'R02',
+    });
+    await member.repository.setStopVisited({
+      tripId: owner.tripId,
+      stopId: '2-1',
+      isVisited: true,
+    });
+    await waitForPendingWrites(member.firestore);
+    expect(member.errors).toEqual([]);
+
+    const seenByLuis = await member.repository.getTrip(owner.tripId);
+    expect(seenByLuis?.storage).toMatchObject({ role: 'writer', ownerEmail: ana.email });
+    expect(seenByLuis?.visitedStopIds).toEqual(['2-1']);
+    expect((await member.repository.listTrips()).map((storedTrip) => storedTrip.tripId)).toEqual([
+      owner.tripId,
+    ]);
+
+    const seenByAna = await repositoryFor(ana).repository.getTrip(owner.tripId);
+    expect(seenByAna?.mealSelections).toEqual({ '2-1': 'R02' });
+    expect(seenByAna?.visitedStopIds).toEqual([]);
+  });
+
+  it('does not let a reader choose meals', async () => {
+    const owner = await saveAnasTrip();
+    await shareWith(owner.tripId, luis, 'reader');
+    const reader = repositoryFor(luis);
+    await reader.repository.selectMealOption({
+      tripId: owner.tripId,
+      stopId: '2-1',
+      restaurantId: 'R02',
+    });
+    await expect(waitForPendingWrites(reader.firestore)).resolves.toBeUndefined();
+    await expect.poll(() => reader.errors.length).toBe(1);
+  });
+
+  it('lets a member leave the trip and its owner delete it', async () => {
+    const owner = await saveAnasTrip();
+    await shareWith(owner.tripId, luis, 'reader');
+    const member = repositoryFor(luis);
+
+    await member.repository.deleteTrip(owner.tripId);
+    await waitForPendingWrites(member.firestore);
+    expect(await member.repository.listTrips()).toEqual([]);
+    expect(await owner.repository.getTrip(owner.tripId)).toBeDefined();
+
+    await owner.repository.deleteTrip(owner.tripId);
+    await waitForPendingWrites(owner.firestore);
+    expect(await owner.repository.listTrips()).toEqual([]);
+    expect(owner.errors).toEqual([]);
+  });
+
+  it('tells an open trip about changes made by someone else', async () => {
+    const owner = await saveAnasTrip();
+    await shareWith(owner.tripId, luis, 'writer');
+    const received: (string | undefined)[] = [];
+    const stop = owner.repository.subscribeToTrip?.(owner.tripId, (storedTrip) => {
+      received.push(storedTrip?.mealSelections['2-1']);
+    });
+
+    await repositoryFor(luis).repository.selectMealOption({
+      tripId: owner.tripId,
+      stopId: '2-1',
+      restaurantId: 'R03',
+    });
+    await expect.poll(() => received.at(-1)).toBe('R03');
+    stop?.();
+  });
+});

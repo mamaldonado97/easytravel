@@ -92,6 +92,8 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación c
 
 - El login va detrás de `AccountSession` y `GoogleAccountPicker` (`src/infrastructure/firebase`). La UI usa `useAccount` (`features/account`) y nunca importa `firebase/*`.
 - Sin variables `VITE_FIREBASE_*` no hay pantalla de bienvenida: la app funciona solo en el dispositivo. Los tests montan cuentas con `tests/fakes/fakeAccount.ts` (`renderApp(…, { accountServices })`).
+- Con sesión, los viajes van a Firestore con `createCloudTripRepository` (ADR 0009). `AccountTripRepositoryProvider` (`src/app`) elige el repositorio y da a cada cuenta su propia caché de TanStack Query. Las escrituras en Firestore no se esperan (se encolan sin conexión).
+- Los tests de pantalla con cuenta usan `tests/fakes/fakeCloud.ts`. El repositorio real y `firestore.rules` se prueban con el emulador en `tests/firestore/` (`npm run test:rules`, necesita Java 21).
 
 ### Tests y proceso
 

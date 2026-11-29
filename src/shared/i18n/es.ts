@@ -162,6 +162,28 @@ export const es = {
       pluralize(count, 'entrada por reservar', 'entradas por reservar'),
     savedOnDevice: 'En este dispositivo',
     savedInSheet: 'En Google Sheets',
+    savedInAccount: 'En tu cuenta',
+    sharedWithMe: 'Compartido contigo',
+    deleteAccountTripConfirmation: (destination: string) =>
+      `¿Borrar el viaje a ${destination}? Se borra de tu cuenta y de todos tus dispositivos.`,
+    leaveTrip: (destination: string) => `Dejar el viaje a ${destination}`,
+    leaveConfirmation: (destination: string) =>
+      `¿Dejar el viaje a ${destination}? Dejarás de verlo, pero quien lo compartió lo conserva.`,
+    deviceTrips: {
+      title: (count: number) =>
+        count === 1
+          ? 'Tienes 1 viaje solo en este dispositivo'
+          : `Tienes ${String(count)} viajes solo en este dispositivo`,
+      description:
+        'Súbelos a tu cuenta para verlos en tus otros dispositivos. Se conservan las comidas elegidas y las paradas visitadas.',
+      upload: 'Subir a mi cuenta',
+      uploading: 'Subiendo…',
+      uploaded: (count: number) =>
+        count === 1
+          ? 'Se ha subido 1 viaje a tu cuenta.'
+          : `Se han subido ${String(count)} viajes a tu cuenta.`,
+      failed: 'No se han podido subir todos los viajes. Inténtalo de nuevo.',
+    },
     connectToFindTrips:
       'Conecta con Google para ver aquí los viajes que guardaste en Google Sheets desde otro dispositivo.',
     removeTrip: (destination: string) => `Quitar el viaje a ${destination} de este dispositivo`,
@@ -225,6 +247,8 @@ export const es = {
     copyFailed: 'No se ha podido copiar. Selecciona el texto y cópialo a mano:',
     saveTrip: 'Guardar viaje',
     saveTripHint: 'Se guarda solo en este dispositivo.',
+    saveToAccountHint:
+      'Se guarda en tu cuenta: lo verás en tus otros dispositivos y también sin conexión.',
     createSheet: 'Crear Google Sheet',
     creatingSheet: 'Creando el Google Sheet…',
     createSheetHint:
