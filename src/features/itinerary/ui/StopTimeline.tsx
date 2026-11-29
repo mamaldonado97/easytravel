@@ -1,8 +1,21 @@
 import { Link } from 'react-router';
 import { es } from '../../../shared/i18n';
-import { Badge, Icon } from '../../../shared/ui';
+import type { TransferMode } from '../../../domain/trip';
+import { Badge, Icon, type IconName } from '../../../shared/ui';
 import type { StopView } from '../model/dayView';
 import styles from './itinerary.module.css';
+
+const TRANSFER_ICONS: Readonly<Record<TransferMode, IconName>> = {
+  walk: 'walk',
+  metro: 'metro',
+  train: 'metro',
+  tram: 'tram',
+  funicular: 'tram',
+  bus: 'bus',
+  ferry: 'ferry',
+  taxi: 'car',
+  none: 'walk',
+};
 
 interface StopTimelineProps {
   readonly stops: readonly StopView[];
@@ -81,7 +94,7 @@ export function StopTimeline({ stops, onToggleVisited }: StopTimelineProps) {
           </div>
           {stop.transferToNext !== undefined && index < stops.length - 1 && (
             <p className={styles.transfer}>
-              <Icon name="walk" size={16} />
+              <Icon name={TRANSFER_ICONS[stop.transferMode]} size={16} />
               {stop.transferToNext}
             </p>
           )}

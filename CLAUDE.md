@@ -81,6 +81,13 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación c
 - Compartir y abrir viajes compartidos (Google Picker) está en `features/sharing` (ADR 0005). `TripsScreen` recibe su botón como propiedad para evitar una dependencia circular entre features.
 - Si falta `VITE_GOOGLE_CLIENT_ID`, la app funciona solo en el dispositivo. Los tests usan MSW para las llamadas HTTP y `tests/fakes/fakeGoogle.ts` para la app completa.
 
+### PWA y despliegue (ver [docs/adr/0006-pwa-and-deployment.md](docs/adr/0006-pwa-and-deployment.md))
+
+- El service worker lo genera `vite-plugin-pwa` (`vite.config.ts`). No cachees las API de Google ni descargues teselas por adelantado (política de OpenStreetMap).
+- Los iconos se regeneran con `npm run icons` desde `public/icon.svg`.
+- Los tests de Playwright están en `e2e/` y se ejecutan sobre el build con `npm run test:e2e`.
+- Cada push a `main` despliega en GitHub Pages con base `/<repositorio>/`. Las URLs se construyen siempre con `routes` y respetando `import.meta.env.BASE_URL`.
+
 ### Tests y proceso
 
 - Vitest + Testing Library; tests junto al código (`*.test.ts(x)`), fixtures en `tests/fixtures/`.

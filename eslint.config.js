@@ -89,8 +89,11 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/*.js'],
+    files: ['**/*.{js,mjs}'],
     extends: [tseslint.configs.disableTypeChecked],
+    // Plain JS here are Node config files and scripts; without the `globals` package ESLint does
+    // not know Node's globals, so undefined names are left to the runtime.
+    rules: { 'no-undef': 'off' },
   },
   {
     files: ['src/**/*.{ts,tsx}', 'tests/**/*.{ts,tsx}'],

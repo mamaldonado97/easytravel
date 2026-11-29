@@ -5,6 +5,7 @@ import {
   getStopsOfDate,
   type ItineraryStop,
   type MealSelections,
+  type TransferMode,
   type Trip,
 } from '../../../domain/trip';
 import { es, formatDuration, formatMoney, formatShortDate } from '../../../shared/i18n';
@@ -23,6 +24,7 @@ export interface StopView {
   /** Where tapping the stop leads: a visit opens its place, a meal its options. */
   readonly link: string | undefined;
   readonly transferToNext: string | undefined;
+  readonly transferMode: TransferMode;
   /** Visits and meals can be ticked off; arrivals, departures and the accommodation cannot. */
   readonly canBeVisited: boolean;
   readonly isVisited: boolean;
@@ -65,6 +67,7 @@ function buildStopView(params: DayViewParams, stop: ItineraryStop): StopView {
     tag: getStopTag(trip, stop),
     link: getStopLink(tripId, stop),
     transferToNext: describeTransfer(stop.transferToNext),
+    transferMode: stop.transferToNext.mode,
     canBeVisited,
     isVisited: canBeVisited && visitedStopIds.includes(getStopId(stop)),
   };

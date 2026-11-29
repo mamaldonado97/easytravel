@@ -24,18 +24,20 @@ npm run dev                  # http://localhost:5173
 
 ## Scripts
 
-| Script                  | Qué hace                                                            |
-| ----------------------- | ------------------------------------------------------------------- |
-| `npm run dev`           | Servidor de desarrollo de Vite                                      |
-| `npm run build`         | Comprobación de tipos y build de producción en `dist/`              |
-| `npm run preview`       | Sirve el build de producción                                        |
-| `npm run lint`          | ESLint (estricto, con reglas de arquitectura), sin avisos           |
-| `npm run typecheck`     | TypeScript sin emitir                                               |
-| `npm test`              | Tests con Vitest                                                    |
-| `npm run test:watch`    | Tests en modo observación                                           |
-| `npm run test:coverage` | Tests con cobertura (mínimo 90 % en `domain/` y `features/import/`) |
-| `npm run format`        | Formatea con Prettier                                               |
-| `npm run format:check`  | Comprueba el formato sin cambiar archivos                           |
+| Script                  | Qué hace                                                                               |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| `npm run dev`           | Servidor de desarrollo de Vite                                                         |
+| `npm run build`         | Comprobación de tipos y build de producción en `dist/`                                 |
+| `npm run preview`       | Sirve el build de producción                                                           |
+| `npm run lint`          | ESLint (estricto, con reglas de arquitectura), sin avisos                              |
+| `npm run typecheck`     | TypeScript sin emitir                                                                  |
+| `npm test`              | Tests con Vitest                                                                       |
+| `npm run test:watch`    | Tests en modo observación                                                              |
+| `npm run test:coverage` | Tests con cobertura (mínimo 90 % en `domain/` y `features/import/`)                    |
+| `npm run format`        | Formatea con Prettier                                                                  |
+| `npm run test:e2e`      | Tests de Playwright sobre el build (la primera vez: `npx playwright install chromium`) |
+| `npm run icons`         | Regenera los iconos PNG a partir de `public/icon.svg`                                  |
+| `npm run format:check`  | Comprueba el formato sin cambiar archivos                                              |
 
 El hook `pre-commit` de Husky ejecuta lint-staged, `typecheck` y `test`. La CI de GitHub Actions ejecuta formato, lint, tipos, tests con cobertura y build en cada push y PR.
 
@@ -52,5 +54,9 @@ src/
 tests/fixtures/    salidas del prompt válidas e inválidas
 docs/adr/          decisiones de arquitectura
 ```
+
+## Publicación e instalación
+
+Cada push a `main` publica la app en GitHub Pages (`.github/workflows/deploy.yml`). Es una PWA: se instala en Android desde el aviso de "Mis viajes" y en iPhone con Safari → Compartir → "Añadir a pantalla de inicio", y funciona sin conexión. Los pasos de configuración, incluidas las credenciales de Google, están en [`docs/google-setup.md`](docs/google-setup.md).
 
 Las normas de código están en [`CLAUDE.md`](CLAUDE.md).

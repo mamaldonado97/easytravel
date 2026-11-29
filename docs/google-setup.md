@@ -108,6 +108,23 @@ Reinicia `npm run dev` después de cambiar el archivo.
    3. En el selector de Google, pestaña **Compartidos conmigo**, elige `Viaje · Lisboa · 2026-12-11`.
 4. El viaje se abre completo. Si tiene permiso de edición, sus elecciones de comida se guardan en el mismo Sheet y las verás al sincronizar.
 
+## 10. Publicar la app (GitHub Pages)
+
+La app se publica sola con cada push a `main`, en `https://<tu-usuario>.github.io/easytravel/`.
+
+1. En GitHub, en el repositorio: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. **Settings → Secrets and variables → Actions → pestaña Variables → New repository variable**. Crea las tres variables con los mismos valores que `.env.local`: `VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_API_KEY` y `VITE_GOOGLE_PROJECT_NUMBER`. Van como variables y no como secretos porque acaban dentro de la app publicada igualmente.
+3. En Google Cloud, añade el dominio de Pages:
+   - En el **ID de cliente OAuth** (paso 4), en _Orígenes de JavaScript autorizados_: `https://<tu-usuario>.github.io`. Solo el dominio, sin `/easytravel`.
+   - En la **clave de API** (paso 5), en _Sitios web_: `https://<tu-usuario>.github.io/*`.
+4. Haz push a `main` (o lanza **Actions → Deploy to GitHub Pages → Run workflow**). Cuando termine, la URL aparece en el resumen del job `deploy`.
+
+### Instalarla en el móvil
+
+- **Android (Chrome):** abre la URL; en "Mis viajes" aparece **Instala EasyTravel → Instalar**. También funciona desde el menú ⋮ → **Instalar aplicación**.
+- **iPhone (Safari):** abre la URL → botón **Compartir** → **Añadir a pantalla de inicio**.
+- Abre la app instalada una vez **con conexión** y entra en tu viaje y su mapa. A partir de ahí funciona sin conexión: el viaje, la guía y las teselas del mapa que hayas visto.
+
 ## Problemas habituales
 
 | Síntoma                                                                          | Causa probable y solución                                                                                                                                    |
@@ -118,3 +135,8 @@ Reinicia `npm run dev` después de cambiar el archivo.
 | La ventana de Google no se abre                                                  | El navegador bloqueó la ventana emergente: permite las ventanas emergentes de `localhost`.                                                                   |
 | "No se ha podido conectar con Google" al cabo de un rato                         | El acceso de Google dura una hora; pulsa **Conectar con Google** otra vez. Es una limitación de las apps sin servidor.                                       |
 | "Google no ha respondido bien"                                                   | Comprueba que **Google Sheets API** y **Google Drive API** están habilitadas.                                                                                |
+| "Abrir viaje compartido conmigo" aparece desactivado                             | Faltan `VITE_GOOGLE_API_KEY` o `VITE_GOOGLE_PROJECT_NUMBER` en `.env.local`.                                                                                 |
+| El selector de Google da error o aparece vacío                                   | La clave de API no tiene habilitada la **Google Picker API** o no incluye tu origen (`http://localhost:5173/*`) en las restricciones de sitios web.          |
+| Al elegir el Sheet: "No tienes permiso para abrir este Sheet"                    | El número de proyecto no es el de este proyecto: Picker concede el acceso a la app de ese número.                                                            |
+| En la versión publicada, "Crear Google Sheet" no aparece                         | Faltan las variables del repositorio (paso 10.2) o se añadieron después del último despliegue: vuelve a lanzar el workflow.                                  |
+| En la versión publicada, Google da `origin_mismatch`                             | Falta `https://<tu-usuario>.github.io` en los orígenes autorizados del ID de cliente (paso 10.3).                                                            |

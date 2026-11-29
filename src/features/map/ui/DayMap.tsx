@@ -50,6 +50,8 @@ export default function DayMap({ points }: DayMapProps) {
   return (
     <MapContainer className={styles.map ?? ''} {...viewport} scrollWheelZoom={false}>
       <TileLayer
+        // CORS requests let the service worker keep the tiles already seen for offline use.
+        crossOrigin
         url={OPEN_STREET_MAP_TILES}
         attribution={OPEN_STREET_MAP_ATTRIBUTION}
         maxZoom={MAXIMUM_ZOOM}

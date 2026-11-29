@@ -33,6 +33,18 @@ export const es = {
       minimum === maximum ? minimum : `${minimum} – ${maximum}`,
   },
 
+  install: {
+    label: 'Instalar la app',
+    title: 'Instala EasyTravel',
+    description:
+      'Ábrela desde la pantalla de inicio como una app y úsala sin conexión durante el viaje.',
+    iosInstructions:
+      'En Safari, pulsa el botón Compartir y elige «Añadir a pantalla de inicio». Así se abre como una app y funciona sin conexión.',
+    action: 'Instalar',
+    notNow: 'Ahora no',
+    understood: 'Entendido',
+  },
+
   google: {
     connect: 'Conectar con Google',
     connecting: 'Conectando…',
