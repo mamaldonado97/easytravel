@@ -1,4 +1,11 @@
-import type { StoredTrip, Trip, TripRepository } from '../../domain/trip';
+import {
+  applyBookingChange,
+  applyStopVisitChange,
+  readStoredBookings,
+  type StoredTrip,
+  type Trip,
+  type TripRepository,
+} from '../../domain/trip';
 import { fail, succeed } from '../../shared/lib';
 import { storedTripRecordSchema, type EasyTravelDatabase, type StoredTripRecord } from './database';
 
@@ -33,6 +40,7 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
       trip,
       sourceText: record.data.sourceText,
       mealSelections: record.data.mealSelections,
+      bookings: readStoredBookings(record.data.bookings),
       visitedStopIds: record.data.visitedStopIds,
       savedAt: record.data.savedAt,
       storage: { kind: 'device' },
@@ -64,6 +72,7 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
         sourceText,
         mealSelections: {},
         visitedStopIds: [],
+        bookings: {},
         savedAt: timestamp(),
       };
       await database.trips.put(record);
@@ -82,16 +91,23 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
         });
       }
     },
-    setStopVisited: async ({ tripId, stopId, isVisited }) => {
+    setBooking: async ({ tripId, reservationId, booking }) => {
       const record = await readRecord(tripId);
-      if (record === undefined) {
-        return;
+      if (record !== undefined) {
+        await database.trips.put({
+          ...record,
+          bookings: applyBookingChange(record.bookings, { reservationId, booking }),
+        });
       }
-      const otherStopIds = record.visitedStopIds.filter((visitedId) => visitedId !== stopId);
-      await database.trips.put({
-        ...record,
-        visitedStopIds: isVisited ? [...otherStopIds, stopId] : otherStopIds,
-      });
+    },
+    setStopVisited: async (change) => {
+      const record = await readRecord(change.tripId);
+      if (record !== undefined) {
+        await database.trips.put({
+          ...record,
+          visitedStopIds: applyStopVisitChange(record.visitedStopIds, change),
+        });
+      }
     },
   };
 }

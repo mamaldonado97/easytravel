@@ -5,6 +5,7 @@ export {
   useDeleteTrip,
   useSaveTrip,
   useSelectMealOption,
+  useSetBooking,
   useSetStopVisited,
   useStoredTrip,
   useTripList,

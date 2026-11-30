@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import styles from './ui.module.css';
 
-export type BadgeTone = 'free' | 'exterior' | 'paid' | 'meal' | 'error' | 'neutral';
+export type BadgeTone = 'free' | 'exterior' | 'paid' | 'meal' | 'done' | 'error' | 'neutral';
 
 interface BadgeProps {
   readonly tone: BadgeTone;

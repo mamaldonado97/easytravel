@@ -1,5 +1,5 @@
 import { Navigate, useParams } from 'react-router';
-import { getFocusDate } from '../../../domain/trip';
+import { getFocusDate, listStopsChangedByVisit } from '../../../domain/trip';
 import { useCurrentTrip, useSetStopVisited } from '../../trips';
 import { useNow } from '../../../shared/hooks';
 import { es, formatLongDate } from '../../../shared/i18n';
@@ -12,14 +12,21 @@ import styles from './itinerary.module.css';
 
 /** One day of the trip: day tabs, key facts, the next stop and the timeline. */
 export function DayScreen() {
-  const { tripId, trip, visitedStopIds, mealSelections } = useCurrentTrip();
+  const { tripId, trip, visitedStopIds, mealSelections, bookings } = useCurrentTrip();
   const { date = '' } = useParams();
   const now = useNow();
   const setStopVisited = useSetStopVisited();
   if (!isTripDate(trip, date)) {
     return <Navigate to={routes.day(tripId, getFocusDate(trip, now))} replace />;
   }
-  const dayView = buildDayView({ trip, tripId, date, visitedStopIds, mealSelections });
+  const dayView = buildDayView({
+    trip,
+    tripId,
+    date,
+    visitedStopIds,
+    mealSelections,
+    bookings,
+  });
   return (
     <div className={styles.screen}>
       <ScreenHeader
@@ -36,7 +43,12 @@ export function DayScreen() {
         <StopTimeline
           stops={dayView.stops}
           onToggleVisited={(stop) => {
-            setStopVisited.mutate({ tripId, stopId: stop.stopId, isVisited: !stop.isVisited });
+            const isVisited = !stop.isVisited;
+            setStopVisited.mutate({
+              tripId,
+              isVisited,
+              stopIds: listStopsChangedByVisit({ trip, stopId: stop.stopId, isVisited }),
+            });
           }}
         />
       )}

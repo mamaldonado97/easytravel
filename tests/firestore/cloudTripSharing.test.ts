@@ -96,6 +96,44 @@ describe('sharing account trips against firestore.rules', () => {
     expect(await listedTripIds(luis)).toEqual([]);
   });
 
+  it('changes someone’s role, or their email, keeping the trip shared once', async () => {
+    const owner = await saveAnasTrip();
+    await owner.sharing.addMember({ tripId: owner.tripId, email: luis.email, role: 'reader' });
+    expect(
+      await owner.sharing.updateMember({
+        tripId: owner.tripId,
+        email: luis.email,
+        newEmail: luis.email,
+        role: 'writer',
+      }),
+    ).toEqual({ ok: true, value: undefined });
+    expect(
+      await owner.sharing.updateMember({
+        tripId: owner.tripId,
+        email: luis.email,
+        newEmail: 'Marta@example.com',
+        role: 'writer',
+      }),
+    ).toEqual({ ok: true, value: undefined });
+    expect(await owner.sharing.listMembers(owner.tripId)).toEqual({
+      ok: true,
+      value: [{ email: marta.email, displayName: undefined, role: 'writer' }],
+    });
+    expect(await listedTripIds(luis)).toEqual([]);
+    expect(await listedTripIds(marta)).toEqual([owner.tripId]);
+
+    // A member cannot change anyone else's access.
+    await owner.sharing.addMember({ tripId: owner.tripId, email: luis.email, role: 'reader' });
+    expect(
+      await servicesFor(marta).sharing.updateMember({
+        tripId: owner.tripId,
+        email: luis.email,
+        newEmail: luis.email,
+        role: 'writer',
+      }),
+    ).toEqual({ ok: false, error: 'forbidden' });
+  });
+
   it('refuses sharing by anyone but the owner', async () => {
     const owner = await saveAnasTrip();
     await owner.sharing.addMember({ tripId: owner.tripId, email: luis.email, role: 'writer' });

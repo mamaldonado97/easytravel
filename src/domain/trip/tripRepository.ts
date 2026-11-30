@@ -1,5 +1,6 @@
 import type { Result } from '../../shared/lib';
 import type { MealSelections } from './itineraryQueries';
+import type { Booking, Bookings } from './reservations';
 import type { Trip } from './trip';
 
 /** Where a trip lives besides this device's cache. */
@@ -20,6 +21,8 @@ export interface StoredTrip {
   /** The prompt output the trip was read from, as validated. */
   readonly sourceText: string;
   readonly mealSelections: MealSelections;
+  /** Reservations already made (see `listReservations`). Shared with everyone on the trip. */
+  readonly bookings: Bookings;
   /** Stops the traveller ticked off as visited, by `paradaId`. Private to each person. */
   readonly visitedStopIds: readonly string[];
   /** ISO timestamp of the last time this copy was saved or synchronised. */
@@ -38,9 +41,17 @@ export interface MealSelectionChange {
   readonly restaurantId: string;
 }
 
+/** Marks a reservation as made (with optional time and note), or as pending with `undefined`. */
+export interface BookingChange {
+  readonly tripId: string;
+  readonly reservationId: string;
+  readonly booking: Booking | undefined;
+}
+
+/** Ticks several stops off (or back) at once; see `listStopsChangedByVisit`. */
 export interface StopVisitChange {
   readonly tripId: string;
-  readonly stopId: string;
+  readonly stopIds: readonly string[];
   readonly isVisited: boolean;
 }
 
@@ -57,6 +68,7 @@ export interface TripRepository {
   deleteTrip(tripId: string): Promise<void>;
   selectMealOption(change: MealSelectionChange): Promise<void>;
   setStopVisited(change: StopVisitChange): Promise<void>;
+  setBooking(change: BookingChange): Promise<void>;
   /**
    * Calls `onChange` whenever the trip changes elsewhere (another device, a
    * member of the trip), with `undefined` if it stops being available.
@@ -68,7 +80,10 @@ export interface TripRepository {
   ): () => void;
 }
 
-/** Whether this person may choose meals (shared with everyone on the trip). */
-export function canChooseMeals(storage: TripStorage): boolean {
+/**
+ * Whether this person may change what everyone on the trip shares: meal
+ * choices and reservations. Someone who can only look cannot.
+ */
+export function canEditTrip(storage: TripStorage): boolean {
   return storage.kind === 'device' || storage.role !== 'reader';
 }

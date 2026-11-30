@@ -8,6 +8,8 @@ import {
 } from '../src/domain/routing';
 import { getLocalDateTimeInZone, type IsoDate } from '../src/domain/schedule';
 import {
+  applyBookingChange,
+  applyStopVisitChange,
   countPendingReservations,
   findStopById,
   getDaysUntilTrip,
@@ -17,6 +19,10 @@ import {
   getStopCoordinates,
   getStopId,
   getStopPlaceQuery,
+  findReservationForStop,
+  listReservations,
+  listStopsChangedByVisit,
+  readStoredBookings,
   type Trip,
 } from '../src/domain/trip';
 import { atLisbonTime, loadLisbonTrip } from './fixtures/lisbonTrip';
@@ -94,6 +100,121 @@ describe('countPendingReservations', () => {
     };
     // L11 is already in a notice, L15 is only a rain plan: L11, L03 and the new notice.
     expect(countPendingReservations(withBookings)).toBe(3);
+  });
+
+  it('leaves out the ones already made', () => {
+    const booked = { time: undefined, note: undefined };
+    expect(countPendingReservations(trip, { L11: booked })).toBe(0);
+    expect(countPendingReservations(trip, { L03: booked })).toBe(1);
+  });
+});
+
+describe('listReservations', () => {
+  it('names the place of a notice and keeps its advice', () => {
+    expect(listReservations(trip)).toEqual([
+      {
+        reservationId: 'L11',
+        title: 'Mosteiro dos Jerónimos',
+        advice:
+          'Compra online la entrada al claustro de los Jerónimos para evitar la cola de la tarde.',
+        placeId: 'L11',
+        bookingUrl: 'https://www.museusemonumentos.pt/',
+        date: '2026-12-13',
+        startTime: 14 * 60,
+        pricePerPerson: { minimum: 18, maximum: 18 },
+      },
+    ]);
+  });
+
+  it('finds the reservation a stop needs: its place, or the chosen restaurant only', () => {
+    const jeronimos = findStopById(trip, '3-4');
+    const dinner = findStopById(trip, '2-12');
+    const withRestaurantBooking: Trip = {
+      ...trip,
+      notices: [{ kind: 'reserve', message: 'Reserva', refId: 'R08' }],
+    };
+    if (jeronimos === undefined || dinner === undefined) {
+      throw new Error('The Lisbon fixture changed');
+    }
+    expect(findReservationForStop({ trip, stop: jeronimos, selections: {} })?.reservationId).toBe(
+      'L11',
+    );
+    expect(findReservationForStop({ trip, stop: dinner, selections: {} })).toBeUndefined();
+    const reservationFor = (selections: Record<string, string>) =>
+      findReservationForStop({ trip: withRestaurantBooking, stop: dinner, selections })?.title;
+    expect(reservationFor({})).toBeUndefined();
+    expect(reservationFor({ '2-12': 'R08' })).toBe(
+      trip.restaurants.find((restaurant) => restaurant.id === 'R08')?.name,
+    );
+  });
+
+  it('keeps bookings without empty fields, and forgets one marked as pending', () => {
+    const bookings = applyBookingChange(
+      { L11: { time: '14:00' } },
+      { reservationId: 'X', booking: { time: undefined, note: 'Nota' } },
+    );
+    expect(bookings).toEqual({ L11: { time: '14:00' }, X: { note: 'Nota' } });
+    expect(applyBookingChange(bookings, { reservationId: 'L11', booking: undefined })).toEqual({
+      X: { note: 'Nota' },
+    });
+    expect(readStoredBookings({ X: { note: 'Nota' } })).toEqual({
+      X: { time: undefined, note: 'Nota' },
+    });
+  });
+
+  it('uses the text of a notice that names nothing, and a restaurant by its name', () => {
+    const withNotices: Trip = {
+      ...trip,
+      notices: [
+        { kind: 'reserve', message: 'Reserva la cena del sábado', refId: undefined },
+        { kind: 'reserve', message: 'Llama para reservar', refId: 'R07' },
+      ],
+    };
+    expect(
+      listReservations(withNotices).map(({ reservationId, title, advice }) => ({
+        reservationId,
+        title,
+        advice,
+      })),
+    ).toEqual([
+      {
+        reservationId: 'Reserva la cena del sábado',
+        title: 'Reserva la cena del sábado',
+        advice: undefined,
+      },
+      { reservationId: 'R07', title: 'Cervejaria Ramiro', advice: 'Llama para reservar' },
+    ]);
+  });
+});
+
+describe('ticking stops off in order', () => {
+  it('ticks off the earlier visits and meals of the day too', () => {
+    expect(listStopsChangedByVisit({ trip, stopId: '2-3', isVisited: true })).toEqual([
+      '2-1',
+      '2-2',
+      '2-3',
+    ]);
+  });
+
+  it('unticks the later ones of the day too', () => {
+    expect(listStopsChangedByVisit({ trip, stopId: '2-10', isVisited: false })).toEqual([
+      '2-10',
+      '2-11',
+      '2-12',
+    ]);
+  });
+
+  it('changes nothing for stops that cannot be ticked off', () => {
+    expect(listStopsChangedByVisit({ trip, stopId: '1-1', isVisited: true })).toEqual([]);
+    expect(listStopsChangedByVisit({ trip, stopId: '9-9', isVisited: true })).toEqual([]);
+  });
+
+  it('applies a change without repeating stops', () => {
+    const change = { stopIds: ['2-1', '2-2'], isVisited: true };
+    expect(applyStopVisitChange(['2-2', '3-1'], change)).toEqual(['3-1', '2-1', '2-2']);
+    expect(applyStopVisitChange(['2-1', '2-2', '3-1'], { ...change, isVisited: false })).toEqual([
+      '3-1',
+    ]);
   });
 });
 

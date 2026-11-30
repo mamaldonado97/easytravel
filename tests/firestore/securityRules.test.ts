@@ -192,6 +192,20 @@ describe('changing trips', () => {
     await assertFails(updateDoc(doc(database, 'trips', TRIP_ID), { ownerEmail: luis.email }));
   });
 
+  it('lets a writer mark reservations as booked, as a map', async () => {
+    const database = databaseFor(luis);
+    await assertSucceeds(
+      updateDoc(doc(database, 'trips', TRIP_ID), {
+        bookings: { L11: { time: '14:00' } },
+        updatedAt: '2026-11-29T11:00:00Z',
+      }),
+    );
+    await assertFails(updateDoc(doc(database, 'trips', TRIP_ID), { bookings: ['L11'] }));
+    await assertFails(
+      updateDoc(doc(databaseFor(marta), 'trips', TRIP_ID), { bookings: { L11: {} } }),
+    );
+  });
+
   it('lets a writer choose meals and nothing else', async () => {
     const database = databaseFor(luis);
     await assertSucceeds(

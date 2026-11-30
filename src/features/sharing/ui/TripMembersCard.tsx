@@ -1,61 +1,49 @@
 import type { TripMember } from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
-import { Button, Card, LoadingState } from '../../../shared/ui';
-import { useRemoveMember, useTripMembers } from '../model/sharingQueries';
+import { Card, LoadingState } from '../../../shared/ui';
+import { useRemoveMember, useTripMembers, useUpdateMember } from '../model/sharingQueries';
+import { TripMemberRow } from './TripMemberRow';
 import styles from './sharing.module.css';
 
 interface TripMembersCardProps {
   readonly tripId: string;
   readonly ownerEmail: string;
-  /** Only the owner can remove people. */
+  /** Only the owner can change or remove people. */
   readonly isOwner: boolean;
-}
-
-function describeMember(member: TripMember): string {
-  return member.displayName ?? member.email;
 }
 
 /** Who has the trip: the owner and everyone it is shared with. */
 export function TripMembersCard({ tripId, ownerEmail, isOwner }: TripMembersCardProps) {
   const members = useTripMembers(tripId);
+  const updateMember = useUpdateMember(tripId);
   const removeMember = useRemoveMember(tripId);
 
   function confirmAndRemove(member: TripMember) {
-    if (window.confirm(es.sharing.people.removeConfirmation(describeMember(member)))) {
+    const name = member.displayName ?? member.email;
+    if (window.confirm(es.sharing.people.removeConfirmation(name))) {
       removeMember.mutate(member.email);
     }
   }
 
-  const failure = [members.data, removeMember.data].find((result) => result?.ok === false);
+  const failure = [members.data, updateMember.data, removeMember.data].find(
+    (result) => result?.ok === false,
+  );
   const people = members.data?.ok === true ? members.data.value : [];
   return (
     <Card title={es.sharing.people.title}>
       <ul className={styles.people} aria-label={es.sharing.people.title}>
-        <li className={styles.person}>
+        <li className={styles.member}>
           <span>{es.sharing.people.owner(ownerEmail)}</span>
         </li>
         {people.map((member) => (
-          <li key={member.email} className={styles.person}>
-            <span>
-              <strong>{describeMember(member)}</strong>
-              {member.displayName !== undefined && (
-                <span className={styles.hint}> · {member.email}</span>
-              )}
-              <span className={styles.hint}> · {es.sharing.people.roles[member.role]}</span>
-            </span>
-            {isOwner && (
-              <Button
-                variant="ghost"
-                disabled={removeMember.isPending}
-                aria-label={es.sharing.people.removeLabel(describeMember(member))}
-                onClick={() => {
-                  confirmAndRemove(member);
-                }}
-              >
-                {es.sharing.people.remove}
-              </Button>
-            )}
-          </li>
+          <TripMemberRow
+            key={member.email}
+            member={member}
+            canEdit={isOwner}
+            isBusy={updateMember.isPending || removeMember.isPending}
+            onUpdate={(update) => updateMember.mutateAsync(update)}
+            onRemove={confirmAndRemove}
+          />
         ))}
       </ul>
       {members.isPending && <LoadingState />}

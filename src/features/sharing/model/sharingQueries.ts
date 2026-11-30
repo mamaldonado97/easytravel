@@ -75,6 +75,17 @@ export function useAddMember(tripId: string) {
   });
 }
 
+export function useUpdateMember(tripId: string) {
+  return useSharingChange({
+    tripId,
+    refreshes: 'members',
+    run: (
+      sharing,
+      request: { readonly email: string; readonly newEmail: string; readonly role: ShareRole },
+    ) => sharing.updateMember({ tripId, ...request }),
+  });
+}
+
 export function useRemoveMember(tripId: string) {
   return useSharingChange({
     tripId,

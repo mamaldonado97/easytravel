@@ -4,6 +4,8 @@ import {
   collection,
   collectionGroup,
   deleteDoc,
+  deleteField,
+  FieldPath,
   doc,
   getDoc,
   getDocFromCache,
@@ -19,7 +21,14 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { z } from 'zod';
-import type { ShareRole, StoredTrip, Trip, TripRepository } from '../../domain/trip';
+import {
+  readStoredBookings,
+  toStoredBooking,
+  type ShareRole,
+  type StoredTrip,
+  type Trip,
+  type TripRepository,
+} from '../../domain/trip';
 import { fail, succeed } from '../../shared/lib';
 import type { AccountUser } from './accountSession';
 import { INVITES, MEMBERS, memberDocumentSchema, TRIPS, USER_STATE } from './firestoreCollections';
@@ -31,6 +40,9 @@ const tripDocumentSchema = z.object({
   title: z.string(),
   sourceText: z.string(),
   mealSelections: z.record(z.string(), z.string()).default({}),
+  bookings: z
+    .record(z.string(), z.object({ time: z.string().optional(), note: z.string().optional() }))
+    .default({}),
   updatedAt: z.string(),
 });
 type TripDocument = z.infer<typeof tripDocumentSchema>;
@@ -114,6 +126,7 @@ export function createCloudTripRepository(
           trip,
           sourceText: params.document.sourceText,
           mealSelections: params.document.mealSelections,
+          bookings: readStoredBookings(params.document.bookings),
           visitedStopIds: params.visitedStopIds,
           savedAt: params.document.updatedAt,
           storage: { kind: 'cloud', role: params.role, ownerEmail: params.document.ownerEmail },
@@ -212,6 +225,7 @@ export function createCloudTripRepository(
         schemaVersion: trip.meta.schemaVersion,
         sourceText,
         mealSelections: {},
+        bookings: {},
         createdAt: now,
         updatedAt: now,
       };
@@ -222,6 +236,7 @@ export function createCloudTripRepository(
           trip,
           sourceText,
           mealSelections: {},
+          bookings: {},
           visitedStopIds: [],
           savedAt: now,
           storage: { kind: 'cloud', role: 'owner', ownerEmail: user.email },
@@ -251,14 +266,30 @@ export function createCloudTripRepository(
       return Promise.resolve();
     },
 
-    setStopVisited: ({ tripId, stopId, isVisited }) => {
+    // A FieldPath, because a reservation named after a notice may contain dots or spaces.
+    setBooking: ({ tripId, reservationId, booking }) => {
       queueWrite(
-        setDoc(
-          userStateReference(tripId),
-          { visitedStopIds: isVisited ? arrayUnion(stopId) : arrayRemove(stopId) },
-          { merge: true },
+        updateDoc(
+          tripReference(tripId),
+          new FieldPath('bookings', reservationId),
+          booking === undefined ? deleteField() : toStoredBooking(booking),
+          'updatedAt',
+          timestamp(),
         ),
       );
+      return Promise.resolve();
+    },
+
+    setStopVisited: ({ tripId, stopIds, isVisited }) => {
+      if (stopIds.length > 0) {
+        queueWrite(
+          setDoc(
+            userStateReference(tripId),
+            { visitedStopIds: isVisited ? arrayUnion(...stopIds) : arrayRemove(...stopIds) },
+            { merge: true },
+          ),
+        );
+      }
       return Promise.resolve();
     },
 

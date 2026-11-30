@@ -1,6 +1,6 @@
 import { useParams } from 'react-router';
 import { formatTimeOfDay } from '../../../domain/schedule';
-import { canChooseMeals, findStopById } from '../../../domain/trip';
+import { canEditTrip, findStopById } from '../../../domain/trip';
 import { useCurrentTrip, useSelectMealOption } from '../../trips';
 import { es, formatShortDate } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
@@ -27,7 +27,7 @@ export function MealScreen() {
     );
   }
   const options = buildMealOptionViews({ trip, stop, selections: mealSelections });
-  const isChoiceAllowed = canChooseMeals(storage);
+  const isChoiceAllowed = canEditTrip(storage);
   return (
     <div className={styles.screen}>
       <ScreenHeader

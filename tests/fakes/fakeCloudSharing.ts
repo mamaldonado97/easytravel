@@ -48,6 +48,23 @@ export function createFakeCloudSharing(cloud: FakeCloud, user: AccountUser): Tri
         .sort((first, second) => first.email.localeCompare(second.email));
       return Promise.resolve(offline() ?? succeed(members));
     },
+    updateMember: ({ tripId, email, newEmail, role }) => {
+      const normalizedEmail = normalizeEmailAddress(newEmail);
+      if (!isValidEmailAddress(normalizedEmail)) {
+        return Promise.resolve(fail('invalidEmail'));
+      }
+      if (normalizedEmail === user.email) {
+        return Promise.resolve(fail('ownEmail'));
+      }
+      const trip = ownedTrip(tripId);
+      if (trip === undefined) {
+        return Promise.resolve(fail('forbidden'));
+      }
+      trip.members.delete(email);
+      trip.members.set(normalizedEmail, role);
+      cloud.notify(tripId);
+      return Promise.resolve(succeed(undefined));
+    },
     removeMember: ({ tripId, email }) => {
       const trip = ownedTrip(tripId);
       if (trip === undefined) {

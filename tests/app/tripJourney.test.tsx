@@ -175,10 +175,12 @@ describe('importing and browsing the Lisbon trip', () => {
     expect(within(updatedBreakfast).getByText('Elegido: Doce Mila')).toBeInTheDocument();
   });
 
-  it('ticks stops off as visited from the day and dims them', async () => {
+  it('ticks stops off as visited from the day and dims them, following the day in order', async () => {
     const { dependencies } = await importLisbonTrip();
     fireEvent.click(screen.getByRole('link', { name: /Día 2/ }));
     const toggle = await screen.findByRole('button', { name: 'Marcar Graça como visitada' });
+    const getToggle = (title: string) =>
+      screen.getByRole('button', { name: `Marcar ${title} como visitada` });
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     // Arrivals, departures and the accommodation cannot be ticked off.
     expect(screen.getAllByRole('button', { name: /como visitada$/ })).toHaveLength(12);
@@ -190,12 +192,23 @@ describe('importing and browsing the Lisbon trip', () => {
     const item = toggle.closest('li');
     expect(item?.className).toMatch(/visited/);
     expect(within(item as HTMLElement).getByText('Visitada')).toBeInTheDocument();
-    expect((await dependencies.tripRepository.listTrips())[0]?.visitedStopIds).toEqual(['2-3']);
+    // The stops before it that day are ticked off too; the ones after are not.
+    expect(getToggle('Desayuno en Martim Moniz')).toHaveAttribute('aria-pressed', 'true');
+    expect(getToggle('Miradouro da Senhora do Monte')).toHaveAttribute('aria-pressed', 'true');
+    expect(getToggle('Castelo de São Jorge (exterior)')).toHaveAttribute('aria-pressed', 'false');
+    expect((await dependencies.tripRepository.listTrips())[0]?.visitedStopIds).toEqual([
+      '2-1',
+      '2-2',
+      '2-3',
+    ]);
 
-    fireEvent.click(toggle);
+    // Unticking a stop unticks the later ones and keeps the earlier ones.
+    fireEvent.click(getToggle('Miradouro da Senhora do Monte'));
     await waitFor(() => {
       expect(toggle).toHaveAttribute('aria-pressed', 'false');
     });
+    expect(getToggle('Miradouro da Senhora do Monte')).toHaveAttribute('aria-pressed', 'false');
+    expect(getToggle('Desayuno en Martim Moniz')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('offers the morning, the afternoon and the whole day in Google Maps', async () => {

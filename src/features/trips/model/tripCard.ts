@@ -48,7 +48,7 @@ export function buildTripCardModel(storedTrip: StoredTrip, now: Date): TripCardM
     stopCount: trip.itinerary.filter((stop) => stop.kind === 'activity' || stop.kind === 'meal')
       .length,
     countdown: es.home.countdown(daysUntilTrip, tripDayCount),
-    pendingReservationCount: countPendingReservations(trip),
+    pendingReservationCount: countPendingReservations(trip, storedTrip.bookings),
     location: getTripCardLocation(storedTrip),
   };
 }

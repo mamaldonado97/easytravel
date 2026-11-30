@@ -51,7 +51,9 @@ describe('sharing a trip by email', () => {
       await screen.findByText('Listo: luis@example.com ya puede abrir el viaje.'),
     ).toBeInTheDocument();
     expect(await getPeople().findByText('luis@example.com')).toBeInTheDocument();
-    expect(getPeople().getByText(/Puede ver/)).toBeInTheDocument();
+    expect(getPeople().getByRole('combobox', { name: 'Permiso de luis@example.com' })).toHaveValue(
+      'reader',
+    );
     expect(cloud.trips.get(TRIP_ID)?.members.get(LUIS.email)).toBe('reader');
 
     vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -110,6 +112,72 @@ describe('sharing a trip by email', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Resumen' }));
     await screen.findByRole('heading', { name: 'Resumen' });
     expect(screen.queryByRole('link', { name: 'Compartir' })).not.toBeInTheDocument();
+  });
+});
+
+describe('changing who has access', () => {
+  function cloudSharedWithLuis(): FakeCloud {
+    const cloud = cloudWithAnasTrip();
+    cloud.changeElsewhere(TRIP_ID, (trip) => trip.members.set(LUIS.email, 'reader'));
+    return cloud;
+  }
+
+  it('changes someone’s permission from the list', async () => {
+    const cloud = cloudSharedWithLuis();
+    renderAs(ANA, cloud, `/viaje/${TRIP_ID}/compartir`);
+    const permission = await screen.findByRole('combobox', {
+      name: 'Permiso de luis@example.com',
+    });
+    expect(permission).toHaveValue('reader');
+
+    fireEvent.change(permission, { target: { value: 'writer' } });
+    await waitFor(() => {
+      expect(cloud.trips.get(TRIP_ID)?.members.get(LUIS.email)).toBe('writer');
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: 'Permiso de luis@example.com' })).toHaveValue(
+        'writer',
+      );
+    });
+  });
+
+  it('changes someone’s email, keeping their permission', async () => {
+    const cloud = cloudSharedWithLuis();
+    renderAs(ANA, cloud, `/viaje/${TRIP_ID}/compartir`);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Cambiar el correo de luis@example.com' }),
+    );
+    const emailField = screen.getByLabelText('Nuevo correo de Google para luis@example.com');
+    expect(emailField).toHaveValue(LUIS.email);
+
+    fireEvent.change(emailField, { target: { value: 'Luis.Perez@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await getPeople().findByText('luis.perez@example.com')).toBeInTheDocument();
+    expect(getPeople().queryByText(LUIS.email)).not.toBeInTheDocument();
+    expect([...(cloud.trips.get(TRIP_ID)?.members ?? [])]).toEqual([
+      ['luis.perez@example.com', 'reader'],
+    ]);
+  });
+
+  it('keeps editing when the new email is not valid, and can be cancelled', async () => {
+    const cloud = cloudSharedWithLuis();
+    renderAs(ANA, cloud, `/viaje/${TRIP_ID}/compartir`);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Cambiar el correo de luis@example.com' }),
+    );
+    fireEvent.change(screen.getByLabelText('Nuevo correo de Google para luis@example.com'), {
+      target: { value: ANA.email },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('Ese es tu correo: el viaje ya es tuyo.')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Nuevo correo de Google para luis@example.com'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(await getPeople().findByText(LUIS.email)).toBeInTheDocument();
+    expect(cloud.trips.get(TRIP_ID)?.members.get(LUIS.email)).toBe('reader');
   });
 });
 

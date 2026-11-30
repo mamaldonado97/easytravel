@@ -1,6 +1,9 @@
 import { formatTimeOfDay, listIsoDatesBetween, type IsoDate } from '../../../domain/schedule';
 import {
+  canTickOffStop,
   findPlace,
+  findReservationForStop,
+  type Bookings,
   getStopId,
   getStopsOfDate,
   type ItineraryStop,
@@ -10,6 +13,7 @@ import {
 } from '../../../domain/trip';
 import { es, formatDuration, formatMoney, formatShortDate } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
+import { describeBooking } from '../../reservations';
 import type { Fact, TabLink } from '../../../shared/ui';
 import { describeTransfer, getStopDescription, getStopTag, type StopTag } from './stopPresentation';
 
@@ -28,6 +32,8 @@ export interface StopView {
   /** Visits and meals can be ticked off; arrivals, departures and the accommodation cannot. */
   readonly canBeVisited: boolean;
   readonly isVisited: boolean;
+  /** For stops that need booking: "Reservado · 14:00" or "Sin reservar". */
+  readonly reservation: { readonly label: string; readonly isBooked: boolean } | undefined;
 }
 
 export interface DayView {
@@ -52,11 +58,27 @@ interface DayViewParams {
   readonly date: IsoDate;
   readonly visitedStopIds: readonly string[];
   readonly mealSelections: MealSelections;
+  readonly bookings: Bookings;
+}
+
+function describeStopReservation(
+  params: DayViewParams,
+  stop: ItineraryStop,
+): StopView['reservation'] {
+  const { trip, mealSelections, bookings } = params;
+  const reservation = findReservationForStop({ trip, stop, selections: mealSelections });
+  if (reservation === undefined) {
+    return undefined;
+  }
+  const booking = bookings[reservation.reservationId];
+  return booking === undefined
+    ? { label: es.reservations.notBooked, isBooked: false }
+    : { label: describeBooking(booking.time), isBooked: true };
 }
 
 function buildStopView(params: DayViewParams, stop: ItineraryStop): StopView {
   const { trip, tripId, visitedStopIds, mealSelections } = params;
-  const canBeVisited = stop.kind === 'activity' || stop.kind === 'meal';
+  const canBeVisited = canTickOffStop(stop);
   return {
     stopId: getStopId(stop),
     title: stop.title,
@@ -70,6 +92,7 @@ function buildStopView(params: DayViewParams, stop: ItineraryStop): StopView {
     transferMode: stop.transferToNext.mode,
     canBeVisited,
     isVisited: canBeVisited && visitedStopIds.includes(getStopId(stop)),
+    reservation: describeStopReservation(params, stop),
   };
 }
 

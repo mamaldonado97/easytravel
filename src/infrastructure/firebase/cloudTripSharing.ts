@@ -6,7 +6,9 @@ import {
   getDocs,
   query,
   setDoc,
+  updateDoc,
   where,
+  writeBatch,
   type Firestore,
 } from 'firebase/firestore';
 import {
@@ -143,6 +145,32 @@ export function createCloudTripSharing(dependencies: CloudTripSharingDependencie
           }))
           .sort((first, second) => first.email.localeCompare(second.email));
       }),
+
+    updateMember: async ({ tripId, email, newEmail, role }) => {
+      const normalizedEmail = normalizeEmailAddress(newEmail);
+      if (!isValidEmailAddress(normalizedEmail)) {
+        return fail('invalidEmail');
+      }
+      if (normalizedEmail === user.email) {
+        return fail('ownEmail');
+      }
+      if (normalizedEmail === email) {
+        return attempt(() => updateDoc(memberReference(tripId, email), { role }));
+      }
+      // One batch, so the trip is never left shared with both emails or with neither.
+      return attempt(() => {
+        const batch = writeBatch(firestore);
+        batch.delete(memberReference(tripId, email));
+        batch.set(memberReference(tripId, normalizedEmail), {
+          email: normalizedEmail,
+          role,
+          tripId,
+          addedBy: user.email,
+          createdAt: timestamp(),
+        });
+        return batch.commit();
+      });
+    },
 
     removeMember: ({ tripId, email }) => attempt(() => deleteDoc(memberReference(tripId, email))),
 

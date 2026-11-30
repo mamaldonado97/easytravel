@@ -30,6 +30,11 @@ function StopContent({ stop }: { readonly stop: StopView }) {
         <span className={styles.stopHeading}>
           <span className={styles.stopTitle}>{stop.title}</span>
           {stop.tag !== undefined && <Badge tone={stop.tag.tone}>{stop.tag.label}</Badge>}
+          {stop.reservation !== undefined && (
+            <Badge tone={stop.reservation.isBooked ? 'done' : 'paid'}>
+              {stop.reservation.label}
+            </Badge>
+          )}
           {stop.isVisited && <Badge tone="neutral">{es.day.visited}</Badge>}
         </span>
         <span className={styles.stopMeta}>

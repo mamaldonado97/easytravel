@@ -64,12 +64,52 @@
   list-style: none;
 }
 
-.person {
+.member {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.member:last-child {
+  border-bottom: 0;
+}
+
+.memberName {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.memberActions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
+  gap: 8px;
+}
+
+.memberEditor {
+  display: grid;
+  gap: 8px;
+}
+
+.select {
+  min-height: var(--touch-target);
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .hint {

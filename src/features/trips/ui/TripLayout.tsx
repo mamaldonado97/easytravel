@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation, useParams } from 'react-router';
-import { getFocusDate } from '../../../domain/trip';
+import { countPendingReservations, getFocusDate } from '../../../domain/trip';
 import { useNow, useOnlineStatus } from '../../../shared/hooks';
 import { es, formatTimestamp } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
@@ -52,6 +52,7 @@ export function TripLayout() {
   if (pathname.replace(/\/$/, '') === routes.trip(tripId)) {
     return <Navigate to={routes.day(tripId, viewedDate)} replace />;
   }
+  const pendingReservationCount = countPendingReservations(trip, storedTrip.bookings);
   const navItems: BottomNavItem[] = [
     {
       to: routes.day(tripId, viewedDate),
@@ -64,6 +65,15 @@ export function TripLayout() {
       label: es.nav.map,
       iconName: 'map',
       isActive: pathname.includes('/mapa/'),
+    },
+    {
+      to: routes.reservations(tripId),
+      label: es.nav.reservations,
+      iconName: 'ticket',
+      badge: {
+        count: pendingReservationCount,
+        accessibleLabel: es.reservations.navLabel(pendingReservationCount),
+      },
     },
     { to: routes.summary(tripId), label: es.nav.summary, iconName: 'summary' },
   ];

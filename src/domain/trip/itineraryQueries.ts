@@ -133,34 +133,19 @@ export function getTripToday(trip: Trip, now: Date): IsoDate {
   return getLocalDateTimeInZone(now, trip.overview.timeZone).date;
 }
 
-/** The day a trip opens on: today while travelling, otherwise the first day. */
-export function getFocusDate(trip: Trip, now: Date): IsoDate {
+/** Today in the destination's calendar, or `undefined` before and after the trip. */
+export function getTodayDuringTrip(trip: Trip, now: Date): IsoDate | undefined {
   const today = getTripToday(trip, now);
   const isDuringTrip = today >= trip.overview.startDate && today <= trip.overview.endDate;
-  return isDuringTrip ? today : trip.overview.startDate;
+  return isDuringTrip ? today : undefined;
+}
+
+/** The day a trip opens on: today while travelling, otherwise the first day. */
+export function getFocusDate(trip: Trip, now: Date): IsoDate {
+  return getTodayDuringTrip(trip, now) ?? trip.overview.startDate;
 }
 
 /** Whole days from `today` to the first day of the trip (0 on that day, negative afterwards). */
 export function getDaysUntilTrip(trip: Trip, today: IsoDate): number {
   return countDaysBetween(today, trip.overview.startDate);
-}
-
-/**
- * Tickets still to book: notices of type `reservar` plus visited places that
- * require a reservation. A place counted by both is counted once.
- */
-export function countPendingReservations(trip: Trip): number {
-  const visitedPlaceIds = new Set(
-    trip.itinerary.filter((stop) => stop.kind === 'activity').map((stop) => stop.refId),
-  );
-  const pendingKeys = new Set<string>();
-  for (const notice of trip.notices.filter((candidate) => candidate.kind === 'reserve')) {
-    pendingKeys.add(notice.refId ?? notice.message);
-  }
-  for (const place of trip.places) {
-    if (place.requiresReservation === true && visitedPlaceIds.has(place.id)) {
-      pendingKeys.add(place.id);
-    }
-  }
-  return pendingKeys.size;
 }

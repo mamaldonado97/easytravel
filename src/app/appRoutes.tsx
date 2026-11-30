@@ -4,6 +4,7 @@ import { DayScreen, PlaceScreen } from '../features/itinerary';
 import { DayMapScreen } from '../features/map';
 import { MealScreen } from '../features/meals';
 import { JoinTripScreen, ShareTripScreen } from '../features/sharing';
+import { ReservationsScreen } from '../features/reservations';
 import { SummaryScreen } from '../features/summary';
 import { TripLayout, TripsScreen } from '../features/trips';
 import { es } from '../shared/i18n';
@@ -35,6 +36,7 @@ export const appRoutes: RouteObject[] = [
       { path: ROUTE_PATTERNS.meal, element: <MealScreen /> },
       { path: ROUTE_PATTERNS.map, element: <DayMapScreen /> },
       { path: ROUTE_PATTERNS.summary, element: <SummaryScreen /> },
+      { path: ROUTE_PATTERNS.reservations, element: <ReservationsScreen /> },
       { path: ROUTE_PATTERNS.share, element: <ShareTripScreen /> },
     ],
   },

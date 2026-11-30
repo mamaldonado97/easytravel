@@ -110,8 +110,22 @@ describe('the account trip repository against firestore.rules', () => {
     });
     await member.repository.setStopVisited({
       tripId: owner.tripId,
-      stopId: '2-1',
+      stopIds: ['2-1'],
       isVisited: true,
+    });
+    await waitForPendingWrites(member.firestore);
+    expect(member.errors).toEqual([]);
+
+    await member.repository.setBooking({
+      tripId: owner.tripId,
+      reservationId: 'L11',
+      booking: { time: '14:00', note: undefined },
+    });
+    // A notice that names no place is identified by its text, dots and all.
+    await member.repository.setBooking({
+      tripId: owner.tripId,
+      reservationId: 'Reserva la cena. Sábado',
+      booking: { time: undefined, note: 'Mesa para 2' },
     });
     await waitForPendingWrites(member.firestore);
     expect(member.errors).toEqual([]);
@@ -126,6 +140,20 @@ describe('the account trip repository against firestore.rules', () => {
     const seenByAna = await repositoryFor(ana).repository.getTrip(owner.tripId);
     expect(seenByAna?.mealSelections).toEqual({ '2-1': 'R02' });
     expect(seenByAna?.visitedStopIds).toEqual([]);
+    expect(seenByAna?.bookings).toEqual({
+      L11: { time: '14:00', note: undefined },
+      'Reserva la cena. Sábado': { time: undefined, note: 'Mesa para 2' },
+    });
+
+    await member.repository.setBooking({
+      tripId: owner.tripId,
+      reservationId: 'L11',
+      booking: undefined,
+    });
+    await waitForPendingWrites(member.firestore);
+    expect((await repositoryFor(ana).repository.getTrip(owner.tripId))?.bookings).toEqual({
+      'Reserva la cena. Sábado': { time: undefined, note: 'Mesa para 2' },
+    });
   });
 
   it('does not let a reader choose meals', async () => {

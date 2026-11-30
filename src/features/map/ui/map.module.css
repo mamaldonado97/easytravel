@@ -10,13 +10,27 @@
   border-radius: var(--radius-large);
 }
 
+/*
+ * Leaflet's own stylesheet makes every marker `display: block`, which beat the
+ * grid centring; the number is centred with flex on an inner span instead, and
+ * the border is drawn inside the 30 px Leaflet anchors on.
+ */
 .marker {
-  display: grid;
-  place-items: center;
+  box-sizing: border-box;
   border: 2px solid #ffffff;
   border-radius: 50%;
   box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
   font-weight: 700;
+}
+
+.markerNumber {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 0.875rem;
+  line-height: 1;
 }
 
 .marker-free {

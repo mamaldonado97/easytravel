@@ -1,4 +1,14 @@
-import type { ShareLink, ShareRole, StoredTrip, Trip, TripRepository } from '../../src/domain/trip';
+import {
+  applyBookingChange,
+  applyStopVisitChange,
+  readStoredBookings,
+  type StoredBooking,
+  type ShareLink,
+  type ShareRole,
+  type StoredTrip,
+  type Trip,
+  type TripRepository,
+} from '../../src/domain/trip';
 import type { AccountUser } from '../../src/infrastructure/firebase';
 import { fail, succeed } from '../../src/shared/lib';
 import { createFakeCloudSharing } from './fakeCloudSharing';
@@ -8,6 +18,7 @@ interface CloudTrip {
   readonly ownerEmail: string;
   readonly sourceText: string;
   mealSelections: Record<string, string>;
+  bookings: Record<string, StoredBooking>;
   updatedAt: string;
   /** Email → role, as the `members` subcollection. */
   readonly members: Map<string, ShareRole>;
@@ -77,6 +88,7 @@ export function newCloudTrip(owner: AccountUser, sourceText: string): CloudTrip 
     ownerEmail: owner.email,
     sourceText,
     mealSelections: {},
+    bookings: {},
     updatedAt: FIXED_TIMESTAMP,
     members: new Map(),
     visitedStopIds: new Map(),
@@ -106,6 +118,7 @@ function createFakeCloudRepository(params: {
       trip,
       sourceText: cloudTrip.sourceText,
       mealSelections: { ...cloudTrip.mealSelections },
+      bookings: readStoredBookings(cloudTrip.bookings),
       visitedStopIds: [...(cloudTrip.visitedStopIds.get(user.uid) ?? [])],
       savedAt: cloudTrip.updatedAt,
       storage: { kind: 'cloud', role, ownerEmail: cloudTrip.ownerEmail },
@@ -147,12 +160,21 @@ function createFakeCloudRepository(params: {
       }
       return Promise.resolve();
     },
-    setStopVisited: ({ tripId, stopId, isVisited }) => {
-      const trip = cloud.trips.get(tripId);
+    setBooking: (change) => {
+      const trip = cloud.trips.get(change.tripId);
+      const role = trip === undefined ? undefined : roleOf(trip);
+      if (trip !== undefined && (role === 'owner' || role === 'writer')) {
+        trip.bookings = applyBookingChange(trip.bookings, change);
+        cloud.notify(change.tripId);
+      }
+      return Promise.resolve();
+    },
+    setStopVisited: (change) => {
+      const trip = cloud.trips.get(change.tripId);
       if (trip !== undefined && roleOf(trip) !== undefined) {
-        const others = (trip.visitedStopIds.get(user.uid) ?? []).filter((id) => id !== stopId);
-        trip.visitedStopIds.set(user.uid, isVisited ? [...others, stopId] : others);
-        cloud.notify(tripId);
+        const visited = trip.visitedStopIds.get(user.uid) ?? [];
+        trip.visitedStopIds.set(user.uid, applyStopVisitChange(visited, change));
+        cloud.notify(change.tripId);
       }
       return Promise.resolve();
     },

@@ -4,12 +4,12 @@ export {
   getRequiredAirportBufferMinutes,
 } from './airportBuffer';
 export {
-  countPendingReservations,
   findPlace,
   findRestaurant,
   findStopById,
   getDaysUntilTrip,
   getFocusDate,
+  getTodayDuringTrip,
   getNextStop,
   getNextStopMatching,
   getTripToday,
@@ -53,9 +53,10 @@ export type {
   VerifiedLocation,
 } from './trip';
 export { isValidEmailAddress, normalizeEmailAddress } from './emailAddress';
-export { canChooseMeals } from './tripRepository';
+export { canEditTrip } from './tripRepository';
 export type {
   MealSelectionChange,
+  BookingChange,
   ShareRole,
   SaveTripFailure,
   StopVisitChange,
@@ -70,3 +71,17 @@ export type {
   TripMember,
   TripSharing,
 } from './tripSharing';
+export { applyStopVisitChange, canTickOffStop, listStopsChangedByVisit } from './visitedStops';
+export {
+  applyBookingChange,
+  countPendingReservations,
+  toStoredBooking,
+  findReservationForStop,
+  listReservations,
+  readStoredBookings,
+  type StoredBooking,
+  type Booking,
+  type Bookings,
+  type PricePerPerson,
+  type Reservation,
+} from './reservations';

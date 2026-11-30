@@ -21,6 +21,9 @@
   --tag-paid-text: #8a4b0b;
   --tag-meal-background: #e6f1ea;
   --tag-meal-text: #245c3b;
+  /* Something done (a reservation made); the same greens as meals, named for what they mean here. */
+  --status-done-background: #e6f1ea;
+  --status-done-text: #245c3b;
   --tag-error-background: #fdecea;
   --tag-error-text: #8c1d18;
   --color-error-text: #8c1d18;

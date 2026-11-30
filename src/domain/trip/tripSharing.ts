@@ -41,6 +41,16 @@ export interface TripSharing {
     readonly role: ShareRole;
   }): Promise<Result<void, SharingFailure>>;
   listMembers(tripId: string): Promise<Result<TripMember[], SharingFailure>>;
+  /**
+   * Changes someone's role and/or email. A new email is a different person:
+   * the old one loses the trip and the new one gets it.
+   */
+  updateMember(request: {
+    readonly tripId: string;
+    readonly email: string;
+    readonly newEmail: string;
+    readonly role: ShareRole;
+  }): Promise<Result<void, SharingFailure>>;
   removeMember(request: {
     readonly tripId: string;
     readonly email: string;

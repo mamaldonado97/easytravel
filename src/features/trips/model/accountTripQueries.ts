@@ -38,8 +38,9 @@ async function uploadDeviceTrip(params: {
     ...Object.entries(storedTrip.mealSelections).map(([stopId, restaurantId]) =>
       account.selectMealOption({ tripId, stopId, restaurantId }),
     ),
-    ...storedTrip.visitedStopIds.map((stopId) =>
-      account.setStopVisited({ tripId, stopId, isVisited: true }),
+    account.setStopVisited({ tripId, stopIds: storedTrip.visitedStopIds, isVisited: true }),
+    ...Object.entries(storedTrip.bookings).map(([reservationId, booking]) =>
+      account.setBooking({ tripId, reservationId, booking }),
     ),
   ]);
   await device.deleteTrip(storedTrip.tripId);

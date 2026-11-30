@@ -1,5 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { MealSelectionChange, StopVisitChange, StoredTrip } from '../../../domain/trip';
+import {
+  applyBookingChange,
+  applyStopVisitChange,
+  readStoredBookings,
+  type MealSelectionChange,
+  type BookingChange,
+  type StopVisitChange,
+  type StoredTrip,
+} from '../../../domain/trip';
 import { useTripRepository } from './TripRepositoryContext';
 
 export const tripQueryKeys = {
@@ -39,6 +47,8 @@ export function useDeleteTrip() {
   });
 }
 
+const TRIP_CHANGE_MUTATION_KEY = ['tripChange'] as const;
+
 /**
  * Applies a change to the cached trip straight away and saves it in the
  * background, rolling back if saving fails.
@@ -49,6 +59,7 @@ function useOptimisticTripChange<Change extends { readonly tripId: string }>(par
 }) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: TRIP_CHANGE_MUTATION_KEY,
     mutationFn: params.save,
     onMutate: async (change: Change) => {
       const queryKey = tripQueryKeys.detail(change.tripId);
@@ -62,8 +73,13 @@ function useOptimisticTripChange<Change extends { readonly tripId: string }>(par
     onError: (_error, change, context) => {
       queryClient.setQueryData(tripQueryKeys.detail(change.tripId), context?.previous);
     },
-    onSettled: (_data, _error, change) =>
-      queryClient.invalidateQueries({ queryKey: tripQueryKeys.detail(change.tripId) }),
+    // Only after the last of several quick changes: refreshing after an earlier one could
+    // read the trip before a later one is saved, and briefly undo it on screen.
+    // The whole ['trips'] prefix, because the list shows some of it too (pending reservations).
+    onSettled: () =>
+      queryClient.isMutating({ mutationKey: TRIP_CHANGE_MUTATION_KEY }) === 1
+        ? queryClient.invalidateQueries({ queryKey: tripQueryKeys.all })
+        : undefined,
   });
 }
 
@@ -79,17 +95,26 @@ export function useSelectMealOption() {
   });
 }
 
-/** Ticks a stop off as visited, or back. */
+/** Marks a reservation as made (with optional time and note), or as pending again. */
+export function useSetBooking() {
+  const repository = useTripRepository();
+  return useOptimisticTripChange<BookingChange>({
+    save: (change) => repository.setBooking(change),
+    apply: (storedTrip, change) => ({
+      ...storedTrip,
+      bookings: readStoredBookings(applyBookingChange(storedTrip.bookings, change)),
+    }),
+  });
+}
+
+/** Ticks stops off as visited, or back. */
 export function useSetStopVisited() {
   const repository = useTripRepository();
   return useOptimisticTripChange<StopVisitChange>({
     save: (change) => repository.setStopVisited(change),
-    apply: (storedTrip, change) => {
-      const otherStopIds = storedTrip.visitedStopIds.filter((stopId) => stopId !== change.stopId);
-      return {
-        ...storedTrip,
-        visitedStopIds: change.isVisited ? [...otherStopIds, change.stopId] : otherStopIds,
-      };
-    },
+    apply: (storedTrip, change) => ({
+      ...storedTrip,
+      visitedStopIds: applyStopVisitChange(storedTrip.visitedStopIds, change),
+    }),
   });
 }

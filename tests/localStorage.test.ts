@@ -39,18 +39,35 @@ describe('trip repository on this device', () => {
     });
   });
 
-  it('remembers meal choices and visited stops', async () => {
+  it('remembers meal choices, reservations and visited stops', async () => {
     const repository = createRepository();
     await repository.saveTrip(lisbonText);
     await repository.selectMealOption({ tripId: 'trip-1', stopId: '2-12', restaurantId: 'R08' });
-    await repository.setStopVisited({ tripId: 'trip-1', stopId: '2-2', isVisited: true });
-    await repository.setStopVisited({ tripId: 'trip-1', stopId: '2-3', isVisited: true });
-    await repository.setStopVisited({ tripId: 'trip-1', stopId: '2-2', isVisited: false });
+    await repository.setStopVisited({ tripId: 'trip-1', stopIds: ['2-2', '2-3'], isVisited: true });
+    await repository.setStopVisited({ tripId: 'trip-1', stopIds: ['2-4'], isVisited: true });
+    await repository.setStopVisited({ tripId: 'trip-1', stopIds: ['2-2'], isVisited: false });
+    await repository.setBooking({
+      tripId: 'trip-1',
+      reservationId: 'L11',
+      booking: { time: '14:00', note: 'Código ABC' },
+    });
+    await repository.setBooking({
+      tripId: 'trip-1',
+      reservationId: 'Otra',
+      booking: { time: undefined, note: undefined },
+    });
+    await repository.setBooking({ tripId: 'trip-1', reservationId: 'Otra', booking: undefined });
     const storedTrip = await repository.getTrip('trip-1');
     expect(storedTrip?.mealSelections).toEqual({ '2-12': 'R08' });
-    expect(storedTrip?.visitedStopIds).toEqual(['2-3']);
+    expect(storedTrip?.visitedStopIds).toEqual(['2-3', '2-4']);
+    expect(storedTrip?.bookings).toEqual({ L11: { time: '14:00', note: 'Código ABC' } });
     await repository.selectMealOption({ tripId: 'missing', stopId: '2-12', restaurantId: 'R08' });
-    await repository.setStopVisited({ tripId: 'missing', stopId: '2-2', isVisited: true });
+    await repository.setStopVisited({ tripId: 'missing', stopIds: ['2-2'], isVisited: true });
+    await repository.setBooking({
+      tripId: 'missing',
+      reservationId: 'L11',
+      booking: { time: undefined, note: undefined },
+    });
     expect(await repository.getTrip('missing')).toBeUndefined();
   });
 

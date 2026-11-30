@@ -23,7 +23,7 @@ const FALLBACK_CENTER: [number, number] = [0, 0];
 function createNumberedIcon(point: MapPoint) {
   return divIcon({
     className: `${styles.marker ?? ''} ${styles[`marker-${point.tone}`] ?? ''}`,
-    html: String(point.order),
+    html: `<span class="${styles.markerNumber ?? ''}">${String(point.order)}</span>`,
     iconSize: [MARKER_SIZE_PIXELS, MARKER_SIZE_PIXELS],
   });
 }

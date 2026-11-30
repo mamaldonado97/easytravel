@@ -39,7 +39,7 @@ La v1 guardaba cada viaje en un Google Sheet con un token de una hora, la pantal
     - `ownerId` y `ownerEmail`;
     - `title`, `destination`, `startDate`, `endDate` y `schemaVersion`, para listar sin descargar el viaje entero;
     - `sourceText`: la salida del prompt ya validada, que se vuelve a validar al leerla, como hasta ahora;
-    - `mealSelections`, compartido entre los miembros;
+    - `mealSelections` y `bookings` (ADR 0011), compartidos entre los miembros;
     - `createdAt` y `updatedAt`.
   - `trips/{tripId}/members/{email}`: con quién está compartido y con qué rol (`reader` o `writer`).
   - `trips/{tripId}/userState/{uid}`: estado privado de cada persona (paradas visitadas).
@@ -49,7 +49,7 @@ La v1 guardaba cada viaje en un Google Sheet con un token de una hora, la pantal
   | Quién                 | Qué puede hacer                                 |
   | --------------------- | ----------------------------------------------- |
   | Propietario           | Todo, salvo traspasar el viaje                  |
-  | Editor                | Solo cambiar `mealSelections`                   |
+  | Editor                | Solo cambiar `mealSelections` y `bookings`      |
   | Lector                | Solo leer                                       |
   | Cada persona          | Leer y escribir solo su `userState`             |
   | Alguien con el enlace | Unirse con su propio correo y el rol del enlace |

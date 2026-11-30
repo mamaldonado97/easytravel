@@ -119,12 +119,17 @@ describe('trips in the account', () => {
 });
 
 describe('uploading device trips to the account', () => {
-  it('moves them with their meal choices and visited stops', async () => {
+  it('moves them with their meal choices, reservations and visited stops', async () => {
     const database = createTestDatabase();
     const { device, tripId } = await saveDeviceTrip(database);
     const stopId = findBreakfastStopId();
     await device.selectMealOption({ tripId, stopId, restaurantId: 'R02' });
-    await device.setStopVisited({ tripId, stopId, isVisited: true });
+    await device.setStopVisited({ tripId, stopIds: [stopId], isVisited: true });
+    await device.setBooking({
+      tripId,
+      reservationId: 'L11',
+      booking: { time: '10:30', note: undefined },
+    });
     const { services, cloud } = signedInAs(ANA);
     renderApp('/', { database, accountServices: services });
 
@@ -139,6 +144,7 @@ describe('uploading device trips to the account', () => {
     const [uploaded] = [...cloud.trips.values()];
     expect(uploaded?.mealSelections).toEqual({ [stopId]: 'R02' });
     expect(uploaded?.visitedStopIds.get(ANA.uid)).toEqual([stopId]);
+    expect(uploaded?.bookings).toEqual({ L11: { time: '10:30' } });
   });
 
   it('is not offered without an account', async () => {
