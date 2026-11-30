@@ -67,23 +67,16 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación c
 
 ### Pantallas y datos (ver [docs/adr/0003-local-trips-and-screens.md](docs/adr/0003-local-trips-and-screens.md))
 
-- Las pantallas leen y guardan viajes solo a través de `TripRepository` (`useTripRepository` y los hooks de `features/trips`). Nunca acceden a Dexie ni a Google directamente.
+- Las pantallas leen y guardan viajes solo a través de `TripRepository` (`useTripRepository` y los hooks de `features/trips`). Nunca acceden a Dexie ni a Firestore directamente.
 - Las dependencias reales se montan en `src/app/appDependencies.ts`. En los tests se monta la app con `tests/app/renderApp.tsx`, que usa un router en memoria y una base de datos IndexedDB falsa nueva en cada test.
 - Las URLs se construyen con `routes` (`src/shared/lib/routes.ts`), nunca a mano.
 - Las fechas, el dinero, las duraciones y las distancias se formatean con `src/shared/i18n/formatters.ts`.
 - Los estilos van en CSS Modules junto a cada componente y usan las variables de `src/app/styles.css`.
 - La lógica de cada pantalla va en una función pura `build…View` dentro de `model/`, y el componente solo la pinta.
 
-### Google (ver [docs/adr/0004-google-sheets.md](docs/adr/0004-google-sheets.md))
-
-- Solo el permiso `drive.file`. Toda llamada a Google pasa por `SpreadsheetGateway`, `DriveGateway` o `GoogleAuthSession` (`src/infrastructure/google`), con respuestas validadas con Zod y fallos devueltos como `Result`.
-- El repositorio responde siempre desde IndexedDB. `syncTrip` y `discoverTrips` hablan con Google, y las pantallas los usan con `useTripSync` y `useTripDiscovery`.
-- Compartir y abrir viajes compartidos (Google Picker) está en `features/sharing` (ADR 0005). `TripsScreen` recibe su botón como propiedad para evitar una dependencia circular entre features.
-- Si falta `VITE_GOOGLE_CLIENT_ID`, la app funciona solo en el dispositivo. Los tests usan MSW para las llamadas HTTP y `tests/fakes/fakeGoogle.ts` para la app completa.
-
 ### PWA y despliegue (ver [docs/adr/0006-pwa-and-deployment.md](docs/adr/0006-pwa-and-deployment.md))
 
-- El service worker lo genera `vite-plugin-pwa` (`vite.config.ts`). No cachees las API de Google ni descargues teselas por adelantado (política de OpenStreetMap).
+- El service worker lo genera `vite-plugin-pwa` (`vite.config.ts`). No cachees las API de Google ni de Firebase ni descargues teselas por adelantado (política de OpenStreetMap).
 - Los iconos se regeneran con `npm run icons` desde `public/icon.svg`.
 - Los tests de Playwright están en `e2e/` y se ejecutan sobre el build con `npm run test:e2e`.
 - Cada push a `main` despliega en GitHub Pages con base `/<repositorio>/`. Las URLs se construyen siempre con `routes` y respetando `import.meta.env.BASE_URL`.
@@ -94,6 +87,8 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación c
 - Sin variables `VITE_FIREBASE_*` no hay pantalla de bienvenida: la app funciona solo en el dispositivo. Los tests montan cuentas con `tests/fakes/fakeAccount.ts` (`renderApp(…, { accountServices })`).
 - Con sesión, los viajes van a Firestore con `createCloudTripRepository` (ADR 0009). `AccountTripRepositoryProvider` (`src/app`) elige el repositorio y da a cada cuenta su propia caché de TanStack Query. Las escrituras en Firestore no se esperan (se encolan sin conexión).
 - Los tests de pantalla con cuenta usan `tests/fakes/fakeCloud.ts`. El repositorio real y `firestore.rules` se prueban con el emulador en `tests/firestore/` (`npm run test:rules`, necesita Java 21).
+- Compartir (ADR 0010) va detrás de `TripSharing` (`createCloudTripSharing`), que las pantallas usan con los hooks de `features/sharing`. A diferencia del resto de cambios, compartir espera al servidor y falla con `offline` sin conexión.
+- Quién puede hacer qué lo decide `firestore.rules`; la interfaz solo lo refleja (`canChooseMeals`). Si cambias las reglas, añade su test en `tests/firestore/` y recuerda desplegarlas (`npx firebase deploy --only firestore`).
 
 ### Tests y proceso
 

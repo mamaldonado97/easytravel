@@ -14,7 +14,6 @@ import {
 import { useTripLiveUpdates } from '../model/accountTripQueries';
 import { useStoredTrip } from '../model/tripQueries';
 import type { TripOutletContext } from '../model/useCurrentTrip';
-import { SyncStatus } from './SyncStatus';
 import styles from './trips.module.css';
 
 const DATE_SEGMENT = /\/(?:dia|mapa)\/(\d{4}-\d{2}-\d{2})$/;
@@ -73,7 +72,6 @@ export function TripLayout() {
   return (
     <div className={styles.tripLayout}>
       {!isOnline && <OfflineBanner savedAtText={formatTimestamp(storedTrip.savedAt)} />}
-      <SyncStatus storedTrip={storedTrip} />
       <main className={styles.tripContent}>
         <Outlet context={outletContext} />
       </main>

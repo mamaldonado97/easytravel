@@ -1,6 +1,6 @@
 # 0005 · Compartir viajes (fase 4)
 
-- **Estado:** aceptada
+- **Estado:** sustituida por [0010](0010-sharing-account-trips.md) (v2)
 - **Fecha:** 2026-11-29
 
 ## Contexto

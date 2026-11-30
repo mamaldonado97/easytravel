@@ -17,9 +17,9 @@ export function SummaryScreen() {
         subtitle={`${trip.overview.destination} · ${formatDateRange(trip.overview.startDate, trip.overview.endDate)}`}
         backTo={routes.home()}
         actions={
-          storage.kind === 'googleSheet' ? (
+          storage.kind === 'cloud' ? (
             <ButtonLink to={routes.share(tripId)} variant="secondary" iconName="share">
-              {es.sharing.openAction}
+              {storage.role === 'owner' ? es.sharing.openAction : es.sharing.peopleAction}
             </ButtonLink>
           ) : undefined
         }

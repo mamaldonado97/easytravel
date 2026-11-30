@@ -23,4 +23,4 @@ Con la sesión iniciada, los viajes tienen que estar en la cuenta: verse en cual
 
 - Firestore añade bastante al bundle principal (unos 1,4 MB sin comprimir en total). Cargarlo en diferido queda pendiente.
 - Si se cierra sesión con cambios todavía sin enviar (sin conexión), esos cambios se pierden.
-- Compartir viajes de la cuenta llega en el paso 4; hasta entonces `shareTrip` y `listTripShares` fallan en el repositorio de la cuenta.
+- Compartir viajes de la cuenta está en el ADR 0010.

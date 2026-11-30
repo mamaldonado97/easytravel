@@ -1,0 +1,23 @@
+import { z } from 'zod';
+
+// The data model of docs/adr/0007-firebase-backend.md, enforced by firestore.rules.
+export const TRIPS = 'trips';
+export const MEMBERS = 'members';
+export const USER_STATE = 'userState';
+export const INVITES = 'invites';
+
+const shareRoleSchema = z.enum(['reader', 'writer']);
+
+export const memberDocumentSchema = z.object({
+  email: z.string(),
+  role: shareRoleSchema,
+  tripId: z.string(),
+  displayName: z.string().optional(),
+});
+
+export const inviteDocumentSchema = z.object({
+  tripId: z.string(),
+  role: shareRoleSchema,
+  createdBy: z.string(),
+  createdAt: z.string(),
+});

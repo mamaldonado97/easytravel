@@ -1,0 +1,192 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AccountUser } from '../../src/infrastructure/firebase';
+import { buildShareLinkUrl } from '../../src/features/sharing';
+import { ANA, createFakeAccountServices, FakeAccountSession, LUIS } from '../fakes/fakeAccount';
+import { FakeCloud, newCloudTrip } from '../fakes/fakeCloud';
+import { lisbonText } from '../fixtures/lisbonTrip';
+import { renderApp } from './renderApp';
+
+const TRIP_ID = 'ana-trip';
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-28T10:00:00Z') });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+function cloudWithAnasTrip(): FakeCloud {
+  const cloud = new FakeCloud();
+  cloud.addTrip(TRIP_ID, newCloudTrip(ANA, lisbonText));
+  return cloud;
+}
+
+function renderAs(user: AccountUser, cloud: FakeCloud, path: string) {
+  const session = new FakeAccountSession({ status: 'signedIn', user });
+  const { services } = createFakeAccountServices({ session, cloud });
+  return { ...renderApp(path, { accountServices: services }), session };
+}
+
+function getPeople() {
+  return within(screen.getByRole('list', { name: 'Con acceso' }));
+}
+
+describe('sharing a trip by email', () => {
+  it('adds someone, who then sees it among their trips, and lets the owner remove them', async () => {
+    const cloud = cloudWithAnasTrip();
+    renderAs(ANA, cloud, `/viaje/${TRIP_ID}/resumen`);
+    fireEvent.click(await screen.findByRole('link', { name: 'Compartir' }));
+    expect(await screen.findByText('Todavía no lo has compartido con nadie.')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Correo de Google de la otra persona'), {
+      target: { value: ' Luis@Example.com ' },
+    });
+    fireEvent.click(screen.getAllByLabelText('Ver el viaje')[0] as HTMLElement);
+    fireEvent.click(screen.getByRole('button', { name: 'Compartir' }));
+
+    expect(
+      await screen.findByText('Listo: luis@example.com ya puede abrir el viaje.'),
+    ).toBeInTheDocument();
+    expect(await getPeople().findByText('luis@example.com')).toBeInTheDocument();
+    expect(getPeople().getByText(/Puede ver/)).toBeInTheDocument();
+    expect(cloud.trips.get(TRIP_ID)?.members.get(LUIS.email)).toBe('reader');
+
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar a luis@example.com del viaje' }));
+    await waitFor(() => {
+      expect(cloud.trips.get(TRIP_ID)?.members.has(LUIS.email)).toBe(false);
+    });
+    expect(await screen.findByText('Todavía no lo has compartido con nadie.')).toBeInTheDocument();
+  });
+
+  it('explains a mistyped email, the owner’s own email and a missing connection', async () => {
+    const cloud = cloudWithAnasTrip();
+    renderAs(ANA, cloud, `/viaje/${TRIP_ID}/compartir`);
+    const emailField = await screen.findByLabelText('Correo de Google de la otra persona');
+    const share = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Compartir' }));
+    };
+
+    fireEvent.change(emailField, { target: { value: 'luis@example' } });
+    share();
+    expect(await screen.findByText('Ese correo no parece válido. Revísalo.')).toBeInTheDocument();
+
+    fireEvent.change(emailField, { target: { value: ANA.email } });
+    share();
+    expect(await screen.findByText('Ese es tu correo: el viaje ya es tuyo.')).toBeInTheDocument();
+
+    cloud.isOffline = true;
+    fireEvent.change(emailField, { target: { value: LUIS.email } });
+    share();
+    expect(
+      await screen.findByText('Sin conexión. Para compartir hace falta internet.'),
+    ).toBeInTheDocument();
+    expect(cloud.trips.get(TRIP_ID)?.members.size).toBe(0);
+  });
+
+  it('shows members who has the trip, without letting them share it', async () => {
+    const cloud = cloudWithAnasTrip();
+    cloud.changeElsewhere(TRIP_ID, (trip) => trip.members.set(LUIS.email, 'writer'));
+    renderAs(LUIS, cloud, `/viaje/${TRIP_ID}/resumen`);
+    fireEvent.click(await screen.findByRole('link', { name: 'Personas' }));
+
+    expect(await getPeople().findByText('luis@example.com')).toBeInTheDocument();
+    expect(getPeople().getByText('ana@example.com · propietario')).toBeInTheDocument();
+    expect(screen.getByText(/Solo quien creó el viaje puede compartirlo/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Correo de Google de la otra persona')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Quitar a/ })).not.toBeInTheDocument();
+  });
+
+  it('is not offered for a trip that is only on this device', async () => {
+    renderApp('/importar');
+    fireEvent.change(await screen.findByLabelText('Respuesta de la IA'), {
+      target: { value: lisbonText },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Guardar viaje' }));
+    await screen.findByRole('heading', { name: 'Lisboa' });
+    fireEvent.click(screen.getByRole('link', { name: 'Resumen' }));
+    await screen.findByRole('heading', { name: 'Resumen' });
+    expect(screen.queryByRole('link', { name: 'Compartir' })).not.toBeInTheDocument();
+  });
+});
+
+describe('sharing a trip with a link', () => {
+  it('creates a link that someone else opens to join, and switches it off', async () => {
+    const cloud = cloudWithAnasTrip();
+    renderAs(ANA, cloud, `/viaje/${TRIP_ID}/compartir`);
+    expect(await screen.findByText('No hay enlaces activos.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Crear enlace' }));
+
+    const linkField = await screen.findByRole('textbox', {
+      name: 'Enlace para ver y elegir comidas',
+    });
+    const [code = ''] = [...cloud.invites.keys()];
+    expect(linkField).toHaveValue(
+      buildShareLinkUrl({ code, origin: window.location.origin, basePath: '/' }),
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Desactivar el enlace para ver y elegir comidas' }),
+    );
+    expect(await screen.findByText('No hay enlaces activos.')).toBeInTheDocument();
+    expect(cloud.invites.size).toBe(0);
+  });
+
+  it('joins the trip when a signed-in person opens the link', async () => {
+    const cloud = cloudWithAnasTrip();
+    cloud.invites.set('link-code-0123456789abcdef', {
+      code: 'link-code-0123456789abcdef',
+      tripId: TRIP_ID,
+      role: 'reader',
+      createdAt: '2026-11-28T10:00:00.000Z',
+      createdBy: ANA.uid,
+    });
+    const { router } = renderAs(LUIS, cloud, '/unirse/link-code-0123456789abcdef');
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toContain(`/viaje/${TRIP_ID}/dia/`);
+    });
+    expect(cloud.trips.get(TRIP_ID)?.members.get(LUIS.email)).toBe('reader');
+  });
+
+  it('explains a link that no longer works', async () => {
+    renderAs(LUIS, cloudWithAnasTrip(), '/unirse/revoked-code-0123456789abcdef');
+    expect(await screen.findByText(/Este enlace ya no funciona/)).toBeInTheDocument();
+  });
+
+  it('asks to sign in first after choosing to continue without an account', async () => {
+    const { services } = createFakeAccountServices({ cloud: cloudWithAnasTrip() });
+    renderApp('/unirse/link-code-0123456789abcdef', { accountServices: services });
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuar sin cuenta' }));
+    expect(
+      await screen.findByText(/Entra con tu cuenta de Google para abrirlo/),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('what each person can do with a shared trip', () => {
+  it('lets a reader look at the meal options but not choose', async () => {
+    const cloud = cloudWithAnasTrip();
+    cloud.changeElsewhere(TRIP_ID, (trip) => trip.members.set(LUIS.email, 'reader'));
+    renderAs(LUIS, cloud, `/viaje/${TRIP_ID}/dia/2026-12-12`);
+    fireEvent.click(await screen.findByRole('link', { name: /Desayuno en Martim Moniz/ }));
+
+    expect(await screen.findByText(/Solo puedes ver este viaje/)).toBeInTheDocument();
+    expect(screen.getByText('Doce Mila')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Elegir/ })).not.toBeInTheDocument();
+  });
+
+  it('lets a writer choose meals for everyone', async () => {
+    const cloud = cloudWithAnasTrip();
+    cloud.changeElsewhere(TRIP_ID, (trip) => trip.members.set(LUIS.email, 'writer'));
+    renderAs(LUIS, cloud, `/viaje/${TRIP_ID}/dia/2026-12-12`);
+    fireEvent.click(await screen.findByRole('link', { name: /Desayuno en Martim Moniz/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Elegir Doce Mila' }));
+    await waitFor(() => {
+      expect(Object.values(cloud.trips.get(TRIP_ID)?.mealSelections ?? {})).toEqual(['R02']);
+    });
+  });
+});

@@ -26,7 +26,6 @@ export function TripCard({ card, onDelete }: TripCardProps) {
             <Badge tone="paid">{es.home.pendingReservations(card.pendingReservationCount)}</Badge>
           )}
           <Badge tone={locationBadge.tone}>{locationBadge.label}</Badge>
-          {card.isShared && <Badge tone="meal">{es.home.shared}</Badge>}
         </span>
         <span className={styles.tripChevron}>
           <Icon name="chevronRight" />

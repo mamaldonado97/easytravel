@@ -1,72 +1,122 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { OpenSharedTripFailure, ShareTripRequest, StoredTrip } from '../../../domain/trip';
-import { tripQueryKeys, useGoogleConnection, useTripRepository } from '../../trips';
-import { es } from '../../../shared/i18n';
+import type {
+  JoinTripFailure,
+  ShareLink,
+  ShareRole,
+  SharingFailure,
+  TripSharing,
+} from '../../../domain/trip';
 import { fail, type Result } from '../../../shared/lib';
-import { useSpreadsheetPicker } from './SpreadsheetPickerContext';
+import { tripQueryKeys } from '../../trips';
+import { useTripSharing } from './TripSharingContext';
 
 export const sharingQueryKeys = {
-  shares: (tripId: string) => ['tripShares', tripId] as const,
+  members: (tripId: string) => ['tripMembers', tripId] as const,
+  links: (tripId: string) => ['shareLinks', tripId] as const,
 };
 
-/** Who can open the trip's Sheet, read from Drive while connected. */
-export function useTripShares(storedTrip: StoredTrip) {
-  const repository = useTripRepository();
-  const { isConnected } = useGoogleConnection();
+const WITHOUT_ACCOUNT: Result<never, SharingFailure> = fail('forbidden');
+
+function withSharing<Value>(
+  sharing: TripSharing | undefined,
+  action: (sharing: TripSharing) => Promise<Result<Value, SharingFailure>>,
+): Promise<Result<Value, SharingFailure>> {
+  return sharing === undefined ? Promise.resolve(WITHOUT_ACCOUNT) : action(sharing);
+}
+
+/** The people the trip is shared with, asked to the server each time the screen opens. */
+export function useTripMembers(tripId: string) {
+  const sharing = useTripSharing();
   return useQuery({
-    queryKey: sharingQueryKeys.shares(storedTrip.tripId),
-    queryFn: () => repository.listTripShares(storedTrip.tripId),
-    enabled: isConnected && storedTrip.storage.kind === 'googleSheet',
-    networkMode: 'online',
-    retry: false,
+    queryKey: sharingQueryKeys.members(tripId),
+    queryFn: () => withSharing(sharing, (service) => service.listMembers(tripId)),
+    enabled: sharing !== undefined,
+    staleTime: 0,
   });
 }
 
-export function useShareTrip() {
-  const repository = useTripRepository();
+/** The owner's active share links for the trip. */
+export function useShareLinks(tripId: string) {
+  const sharing = useTripSharing();
+  return useQuery({
+    queryKey: sharingQueryKeys.links(tripId),
+    queryFn: () => withSharing(sharing, (service) => service.listShareLinks(tripId)),
+    enabled: sharing !== undefined,
+    staleTime: 0,
+  });
+}
+
+/** A sharing change that, once accepted, refreshes the lists it affects. */
+function useSharingChange<Request, Value>(params: {
+  readonly tripId: string;
+  readonly run: (sharing: TripSharing, request: Request) => Promise<Result<Value, SharingFailure>>;
+  readonly refreshes: 'members' | 'links';
+}) {
+  const sharing = useTripSharing();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (request: ShareTripRequest) => repository.shareTrip(request),
-    onSuccess: async (_result, request) => {
-      await queryClient.invalidateQueries({ queryKey: sharingQueryKeys.shares(request.tripId) });
-      await queryClient.invalidateQueries({ queryKey: tripQueryKeys.detail(request.tripId) });
-      await queryClient.invalidateQueries({ queryKey: tripQueryKeys.all });
-    },
+    mutationFn: (request: Request) =>
+      withSharing(sharing, (service) => params.run(service, request)),
+    onSuccess: (result) =>
+      result.ok
+        ? queryClient.invalidateQueries({
+            queryKey: sharingQueryKeys[params.refreshes](params.tripId),
+          })
+        : undefined,
   });
 }
 
-export type OpenSharedTripError = OpenSharedTripFailure | 'cancelled' | 'pickerUnavailable';
+export function useAddMember(tripId: string) {
+  return useSharingChange({
+    tripId,
+    refreshes: 'members',
+    run: (sharing, request: { readonly email: string; readonly role: ShareRole }) =>
+      sharing.addMember({ tripId, ...request }),
+  });
+}
+
+export function useRemoveMember(tripId: string) {
+  return useSharingChange({
+    tripId,
+    refreshes: 'members',
+    run: (sharing, email: string) => sharing.removeMember({ tripId, email }),
+  });
+}
+
+export function useCreateShareLink(tripId: string) {
+  return useSharingChange({
+    tripId,
+    refreshes: 'links',
+    run: (sharing, role: ShareRole) => sharing.createShareLink({ tripId, role }),
+  });
+}
+
+export function useRevokeShareLink(tripId: string) {
+  return useSharingChange({
+    tripId,
+    refreshes: 'links',
+    run: (sharing, link: ShareLink) => sharing.revokeShareLink(link),
+  });
+}
 
 /**
- * Connects to Google if needed, lets the user choose the Sheet in Google
- * Picker (which grants the app access to that one file) and caches the trip.
+ * Joins the trip of a share link once the person is signed in. A query rather
+ * than a mutation: joining twice is harmless and it runs by itself on opening.
  */
-export function useOpenSharedTrip() {
-  const repository = useTripRepository();
-  const picker = useSpreadsheetPicker();
-  const connection = useGoogleConnection();
+export function useJoinTrip(code: string) {
+  const sharing = useTripSharing();
   const queryClient = useQueryClient();
-  const mutation = useMutation({
-    mutationFn: async (): Promise<Result<StoredTrip, OpenSharedTripError>> => {
-      if (picker === undefined) {
-        return fail('pickerUnavailable');
+  return useQuery({
+    queryKey: ['joinTrip', code],
+    queryFn: async (): Promise<Result<string, JoinTripFailure>> => {
+      const joined: Result<string, JoinTripFailure> =
+        sharing === undefined ? fail('unknown') : await sharing.joinTrip(code);
+      if (joined.ok) {
+        await queryClient.invalidateQueries({ queryKey: tripQueryKeys.all });
       }
-      if (!connection.isConnected) {
-        const connected = await connection.connect();
-        if (!connected.ok) {
-          return fail('notConnected');
-        }
-      }
-      const picked = await picker.pickSpreadsheet({
-        title: es.sharing.openShared.pickerTitle,
-        sharedWithMeLabel: es.sharing.openShared.sharedWithMeTab,
-      });
-      if (!picked.ok) {
-        return fail(picked.error === 'unavailable' ? 'pickerUnavailable' : picked.error);
-      }
-      return repository.openSharedTrip(picked.value);
+      return joined;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: tripQueryKeys.all }),
+    enabled: sharing !== undefined,
+    retry: false,
   });
-  return { ...mutation, isAvailable: picker !== undefined };
 }

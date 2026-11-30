@@ -1,15 +1,7 @@
 // Public API of the trips feature. Other modules may only import from this file.
 export { buildTripCardModel, type TripCardModel } from './model/tripCard';
 export {
-  GoogleConnectionProvider,
-  useGoogleConnection,
-  type GoogleConnection,
-} from './model/GoogleConnectionContext';
-export {
   tripQueryKeys,
-  useTripDiscovery,
-  useTripSync,
-  type SaveTripRequest,
   useDeleteTrip,
   useSaveTrip,
   useSelectMealOption,

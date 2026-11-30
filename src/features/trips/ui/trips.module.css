@@ -84,51 +84,6 @@
   padding: 0 16px calc(84px + env(safe-area-inset-bottom));
 }
 
-.syncStatus {
-  display: grid;
-  gap: 8px;
-  padding: 10px 16px 0;
-}
-
-.syncLine {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 12px;
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: 0.8125rem;
-}
-
-.syncNotice {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: var(--radius-medium);
-  background: var(--tag-paid-background);
-  color: var(--tag-paid-text);
-}
-
-.syncNotice p {
-  margin: 0;
-}
-
-.connectPrompt {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 20px;
-  padding: 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-large);
-  background: var(--color-surface);
-}
-
-.connectPrompt p {
-  margin: 0;
-}
-
 .installBanner {
   display: grid;
   grid-template-columns: auto 1fr;

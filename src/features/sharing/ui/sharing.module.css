@@ -67,6 +67,7 @@
 .person {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 4px 12px;
 }
@@ -80,4 +81,23 @@
 .error {
   margin: 0;
   color: var(--color-error-text);
+}
+
+.links {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: grid;
+  gap: 8px;
+}
+
+.linkActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }

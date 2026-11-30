@@ -26,9 +26,6 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: SERVER_START_TIMEOUT_MILLISECONDS,
     env: {
-      VITE_GOOGLE_CLIENT_ID: '',
-      VITE_GOOGLE_API_KEY: '',
-      VITE_GOOGLE_PROJECT_NUMBER: '',
       VITE_FIREBASE_API_KEY: '',
       VITE_FIREBASE_AUTH_DOMAIN: '',
       VITE_FIREBASE_PROJECT_ID: '',

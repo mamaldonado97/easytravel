@@ -3,6 +3,7 @@ import { useMemo, type ReactNode } from 'react';
 import type { TripRepository } from '../domain/trip';
 import { useAccount } from '../features/account';
 import { validateImportText } from '../features/import';
+import { TripSharingProvider } from '../features/sharing';
 import { TripRepositoryProvider } from '../features/trips';
 import type { AccountServices } from '../infrastructure/firebase';
 
@@ -44,12 +45,16 @@ export function AccountTripRepositoryProvider({
   const { state } = useAccount();
   const user = state.status === 'signedIn' ? state.user : undefined;
   // The session hands out a new user object only when the person signs in or out.
-  const { accountRepository, queryClient } = useMemo(
+  const { accountRepository, sharing, queryClient } = useMemo(
     () => ({
       accountRepository:
         user === undefined || accountServices === undefined
           ? undefined
           : accountServices.createTripRepository({ user, parseTrip }),
+      sharing:
+        user === undefined || accountServices === undefined
+          ? undefined
+          : accountServices.createTripSharing(user),
       queryClient: createQueryClient(),
     }),
     [accountServices, user],
@@ -63,7 +68,7 @@ export function AccountTripRepositoryProvider({
         repository={accountRepository ?? deviceRepository}
         deviceRepository={accountRepository === undefined ? undefined : deviceRepository}
       >
-        {children}
+        <TripSharingProvider sharing={sharing}>{children}</TripSharingProvider>
       </TripRepositoryProvider>
     </QueryClientProvider>
   );

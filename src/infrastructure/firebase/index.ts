@@ -13,3 +13,4 @@ export {
   createCloudTripRepository,
   type CloudTripRepositoryDependencies,
 } from './cloudTripRepository';
+export { createCloudTripSharing, type CloudTripSharingDependencies } from './cloudTripSharing';

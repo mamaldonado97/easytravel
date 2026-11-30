@@ -1,23 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type {
-  MealSelectionChange,
-  StopVisitChange,
-  StoredTrip,
-  TripDestination,
-} from '../../../domain/trip';
-import { useGoogleConnection } from './GoogleConnectionContext';
+import type { MealSelectionChange, StopVisitChange, StoredTrip } from '../../../domain/trip';
 import { useTripRepository } from './TripRepositoryContext';
 
 export const tripQueryKeys = {
   all: ['trips'] as const,
   detail: (tripId: string) => ['trips', tripId] as const,
-  // Kept outside ['trips'] so that refreshing the cache never triggers a call to Google by itself.
-  sync: (tripId: string) => ['tripSync', tripId] as const,
-  discovery: ['tripDiscovery'] as const,
 };
-
-// Google is asked again when the app comes back to the foreground or online, at most this often.
-const SYNC_STALE_MILLISECONDS = 60_000;
 
 export function useTripList() {
   const repository = useTripRepository();
@@ -33,17 +21,11 @@ export function useStoredTrip(tripId: string) {
   });
 }
 
-export interface SaveTripRequest {
-  readonly sourceText: string;
-  readonly destination: TripDestination;
-}
-
 export function useSaveTrip() {
   const repository = useTripRepository();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ sourceText, destination }: SaveTripRequest) =>
-      repository.saveTrip(sourceText, destination),
+    mutationFn: (sourceText: string) => repository.saveTrip(sourceText),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tripQueryKeys.all }),
   });
 }
@@ -80,11 +62,8 @@ function useOptimisticTripChange<Change extends { readonly tripId: string }>(par
     onError: (_error, change, context) => {
       queryClient.setQueryData(tripQueryKeys.detail(change.tripId), context?.previous);
     },
-    onSettled: async (_data, _error, change) => {
-      await queryClient.invalidateQueries({ queryKey: tripQueryKeys.detail(change.tripId) });
-      // A Sheet trip sends its pending changes on the next sync.
-      await queryClient.invalidateQueries({ queryKey: tripQueryKeys.sync(change.tripId) });
-    },
+    onSettled: (_data, _error, change) =>
+      queryClient.invalidateQueries({ queryKey: tripQueryKeys.detail(change.tripId) }),
   });
 }
 
@@ -112,54 +91,5 @@ export function useSetStopVisited() {
         visitedStopIds: change.isVisited ? [...otherStopIds, change.stopId] : otherStopIds,
       };
     },
-  });
-}
-
-/**
- * Keeps a Sheet trip in step with its Google Sheet in the background: on
- * opening, when the app regains focus or the network, and after a change.
- * The screen keeps showing the cached copy meanwhile.
- */
-export function useTripSync(storedTrip: StoredTrip) {
-  const repository = useTripRepository();
-  const queryClient = useQueryClient();
-  const { isConnected } = useGoogleConnection();
-  const { tripId } = storedTrip;
-  return useQuery({
-    queryKey: tripQueryKeys.sync(tripId),
-    queryFn: async () => {
-      const result = await repository.syncTrip(tripId);
-      if (result.ok) {
-        queryClient.setQueryData(tripQueryKeys.detail(tripId), result.value);
-      }
-      return result;
-    },
-    enabled: storedTrip.storage.kind === 'googleSheet' && isConnected,
-    networkMode: 'online',
-    staleTime: SYNC_STALE_MILLISECONDS,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-    retry: false,
-  });
-}
-
-/** Looks in Drive for trip Sheets this device does not know yet, once connected. */
-export function useTripDiscovery() {
-  const repository = useTripRepository();
-  const queryClient = useQueryClient();
-  const { isConnected } = useGoogleConnection();
-  return useQuery({
-    queryKey: tripQueryKeys.discovery,
-    queryFn: async () => {
-      const result = await repository.discoverTrips();
-      if (result.ok) {
-        queryClient.setQueryData(tripQueryKeys.all, result.value);
-      }
-      return result;
-    },
-    enabled: isConnected,
-    networkMode: 'online',
-    staleTime: SYNC_STALE_MILLISECONDS,
-    retry: false,
   });
 }

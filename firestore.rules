@@ -120,9 +120,10 @@ service cloud.firestore {
     }
 
     match /invites/{code} {
-      // Knowing the code is the permission: one document can be read, none can be listed.
+      // Knowing the code is the permission: anyone signed in can read one by its code.
       allow get: if isSignedIn();
-      allow list: if false;
+      // Only the links one created can be listed (the query must filter by createdBy).
+      allow list: if isSignedIn() && resource.data.createdBy == request.auth.uid;
       allow create: if isSignedIn()
         && request.resource.data.createdBy == request.auth.uid
         && isOwner(request.resource.data.tripId)

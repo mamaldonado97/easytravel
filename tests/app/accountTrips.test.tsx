@@ -36,7 +36,7 @@ function findBreakfastStopId(): string {
 
 async function saveDeviceTrip(database: EasyTravelDatabase) {
   const device = createTripRepository({ database, parseTrip });
-  const saved = await device.saveTrip(lisbonText, 'device');
+  const saved = await device.saveTrip(lisbonText);
   if (!saved.ok) {
     throw new Error(saved.error);
   }

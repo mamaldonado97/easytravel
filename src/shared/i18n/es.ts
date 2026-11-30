@@ -64,82 +64,72 @@ export const es = {
     understood: 'Entendido',
   },
 
-  google: {
-    connect: 'Conectar con Google',
-    connecting: 'Conectando…',
-    connectFailed: 'No se ha podido conectar con Google. Vuelve a intentarlo.',
-    connectCancelled: 'No se ha completado la conexión con Google.',
-  },
-
-  sync: {
-    statusLabel: 'Estado del Google Sheet',
-    syncing: 'Sincronizando con el Google Sheet…',
-    lastSynced: (time: string) => `Google Sheet · sincronizado el ${time}`,
-    neverSynced: 'Google Sheet · sin sincronizar todavía',
-    openSheet: 'Abrir el Google Sheet',
-    notConnected: 'Conecta con Google para traer los últimos cambios del Sheet.',
-    pending: (count: number) =>
-      count === 1
-        ? '1 cambio pendiente de guardar en el Sheet.'
-        : `${String(count)} cambios pendientes de guardar en el Sheet.`,
-    invalidSheet: 'El Sheet tiene errores, así que se muestra la última versión válida.',
-    viewReport: 'Ver informe',
-    failures: {
-      googleUnavailable: 'Google no está configurado en esta versión de la app.',
-      notConnected: 'La conexión con Google ha caducado. Vuelve a conectar.',
-      offline: 'Sin conexión: se usa la copia de este dispositivo.',
-      notFound: 'El Sheet ya no existe o no tienes acceso a él.',
-      forbidden: 'No tienes permiso para abrir este Sheet.',
-      googleError: 'Google no ha respondido bien. Vuelve a intentarlo en un rato.',
-    },
-    retry: 'Reintentar',
-    reportTitle: 'Errores del Google Sheet',
-    reportIntro:
-      'Alguien ha editado el Sheet a mano y algo no cuadra. Mientras tanto la app muestra la última versión válida. Corrígelo en el Sheet; los cambios se verán al sincronizar.',
-    reportNoProblems: 'El Google Sheet está correcto.',
-  },
-
   sharing: {
     title: 'Compartir viaje',
     openAction: 'Compartir',
-    intro:
-      'Da acceso al Google Sheet del viaje. La otra persona recibirá un correo de Google y podrá abrir el viaje en su Wayze con «Abrir viaje compartido conmigo».',
+    peopleAction: 'Personas',
     deviceOnly:
-      'Este viaje solo está en este dispositivo. Para compartirlo, impórtalo de nuevo con «Crear Google Sheet».',
-    emailLabel: 'Correo de Google de la otra persona',
-    emailPlaceholder: 'nombre@gmail.com',
+      'Este viaje solo está en este dispositivo. Entra con tu cuenta de Google y súbelo a ella para compartirlo.',
+    offline: 'Sin conexión. Para compartir hace falta internet.',
     roleLegend: 'Qué puede hacer',
     roles: {
       reader: 'Ver el viaje',
-      writer: 'Ver y editar (por ejemplo, elegir comidas)',
+      writer: 'Ver y elegir comidas',
     },
-    submit: 'Compartir',
-    sharing: 'Compartiendo…',
-    shared: (emailAddress: string) =>
-      `Listo: ${emailAddress} ya tiene acceso. Google le ha enviado un correo con el enlace.`,
-    peopleTitle: 'Con acceso',
-    peopleEmpty: 'Todavía no lo has compartido con nadie.',
-    peopleRoles: {
-      owner: 'Propietario',
-      reader: 'Puede ver',
-      writer: 'Puede editar',
-      other: 'Otro acceso',
+    byEmail: {
+      title: 'Por correo',
+      intro:
+        'Escribe su correo de Google. Cuando entre en Wayze con esa cuenta, verá el viaje en «Mis viajes». Wayze no le envía ningún correo: avísale tú.',
+      emailLabel: 'Correo de Google de la otra persona',
+      emailPlaceholder: 'nombre@gmail.com',
+      submit: 'Compartir',
+      sharing: 'Compartiendo…',
+      shared: (email: string) => `Listo: ${email} ya puede abrir el viaje.`,
+    },
+    byLink: {
+      title: 'Con un enlace',
+      intro:
+        'Cualquiera que abra el enlace y entre con su cuenta de Google se une al viaje. Desactívalo cuando ya no lo necesites.',
+      create: 'Crear enlace',
+      creating: 'Creando…',
+      linkLabel: (role: string) => `Enlace para ${role.toLowerCase()}`,
+      copy: 'Copiar',
+      copied: 'Enlace copiado',
+      share: 'Enviar',
+      shareText: (destination: string) => `Te comparto mi viaje a ${destination} en Wayze`,
+      revoke: 'Desactivar',
+      revokeLabel: (role: string) => `Desactivar el enlace para ${role.toLowerCase()}`,
+      empty: 'No hay enlaces activos.',
+    },
+    people: {
+      title: 'Con acceso',
+      owner: (email: string) => `${email} · propietario`,
+      empty: 'Todavía no lo has compartido con nadie.',
+      roles: {
+        reader: 'Puede ver',
+        writer: 'Puede elegir comidas',
+      },
+      remove: 'Quitar',
+      removeLabel: (person: string) => `Quitar a ${person} del viaje`,
+      removeConfirmation: (person: string) => `¿Quitar a ${person}? Dejará de ver el viaje.`,
+      onlyOwnerShares: 'Solo quien creó el viaje puede compartirlo con más gente.',
     },
     failures: {
+      offline: 'Sin conexión. Para compartir hace falta internet.',
       invalidEmail: 'Ese correo no parece válido. Revísalo.',
-      notInGoogleSheet: 'Este viaje solo está en este dispositivo y no se puede compartir.',
+      ownEmail: 'Ese es tu correo: el viaje ya es tuyo.',
+      forbidden: 'No tienes permiso para hacer eso en este viaje.',
+      unknown: 'No se ha podido completar. Vuelve a intentarlo.',
     },
-    connectFirst: 'Conecta con Google para compartir el viaje.',
-    openShared: {
-      action: 'Abrir viaje compartido conmigo',
-      opening: 'Abriendo…',
-      pickerTitle: 'Elige el Google Sheet del viaje',
-      sharedWithMeTab: 'Compartidos conmigo',
-      unavailable:
-        'Para abrir viajes compartidos falta configurar la clave de API de Google (ver docs/google-setup.md).',
-      notTrip:
-        'Ese Sheet no es un viaje de Wayze o tiene errores. Pide a quien te lo compartió que lo revise.',
-      pickerFailed: 'No se ha podido abrir el selector de Google. Vuelve a intentarlo.',
+    join: {
+      title: 'Viaje compartido',
+      joining: 'Abriendo el viaje compartido…',
+      signInFirst: 'Te han compartido un viaje. Entra con tu cuenta de Google para abrirlo.',
+      failures: {
+        offline: 'Sin conexión. Conéctate a internet para abrir el viaje compartido.',
+        linkNotFound: 'Este enlace ya no funciona. Pide a quien te lo envió que cree uno nuevo.',
+        unknown: 'No se ha podido abrir el viaje compartido. Vuelve a intentarlo.',
+      },
     },
   },
 
@@ -161,7 +151,6 @@ export const es = {
     pendingReservations: (count: number) =>
       pluralize(count, 'entrada por reservar', 'entradas por reservar'),
     savedOnDevice: 'En este dispositivo',
-    savedInSheet: 'En Google Sheets',
     savedInAccount: 'En tu cuenta',
     sharedWithMe: 'Compartido contigo',
     deleteAccountTripConfirmation: (destination: string) =>
@@ -184,12 +173,6 @@ export const es = {
           : `Se han subido ${String(count)} viajes a tu cuenta.`,
       failed: 'No se han podido subir todos los viajes. Inténtalo de nuevo.',
     },
-    connectToFindTrips:
-      'Conecta con Google para ver aquí los viajes que guardaste en Google Sheets desde otro dispositivo.',
-    removeTrip: (destination: string) => `Quitar el viaje a ${destination} de este dispositivo`,
-    removeConfirmation: (destination: string) =>
-      `¿Quitar el viaje a ${destination} de este dispositivo? El Google Sheet sigue en tu Drive.`,
-    shared: 'Compartido',
     countdown: (daysUntilTrip: number, tripDayCount: number) => {
       if (daysUntilTrip > 1) {
         return `En ${String(daysUntilTrip)} días`;
@@ -249,11 +232,6 @@ export const es = {
     saveTripHint: 'Se guarda solo en este dispositivo.',
     saveToAccountHint:
       'Se guarda en tu cuenta: lo verás en tus otros dispositivos y también sin conexión.',
-    createSheet: 'Crear Google Sheet',
-    creatingSheet: 'Creando el Google Sheet…',
-    createSheetHint:
-      'Se crea en tu Google Drive, con una pestaña por tabla. Desde ahí podrás compartirlo.',
-    saveOnDeviceOnly: 'Guardar solo en este dispositivo',
     saveFailed: 'No se ha podido guardar el viaje.',
     correctionDetected:
       'Has pegado una corrección: solo trae algunas secciones. Aplícala al borrador para validar el viaje completo.',
@@ -366,6 +344,7 @@ export const es = {
   },
 
   meals: {
+    readOnly: 'Solo puedes ver este viaje: quien lo creó elige las comidas.',
     optionsLabel: (mealTitle: string) => `Opciones para ${mealTitle}`,
     notFound: 'Esta comida no está en el viaje.',
     pricePerPerson: (range: string) => `${range} por persona`,

@@ -7,9 +7,10 @@ import {
   terminate,
   type Firestore,
 } from 'firebase/firestore';
-import type { Trip, TripRepository } from '../../domain/trip';
+import type { Trip, TripRepository, TripSharing } from '../../domain/trip';
 import type { AccountSession, AccountUser } from './accountSession';
 import { createCloudTripRepository } from './cloudTripRepository';
+import { createCloudTripSharing } from './cloudTripSharing';
 import { createFirebaseAccountSession } from './firebaseAccountSession';
 import type { FirebaseConfig } from './firebaseConfig';
 import { createGoogleAccountPicker, type GoogleAccountPicker } from './googleAccountPicker';
@@ -28,6 +29,7 @@ export interface AccountServices {
     ((onIdToken: (idToken: string) => void) => GoogleAccountPicker) | undefined;
   /** The signed-in user's trips, kept on this device too so they open offline. */
   readonly createTripRepository: (request: AccountTripRepositoryRequest) => TripRepository;
+  readonly createTripSharing: (user: AccountUser) => TripSharing;
 }
 
 /**
@@ -96,5 +98,6 @@ export function createAccountServices(config: FirebaseConfig): AccountServices {
           console.error('A change could not be saved in the account', error);
         },
       }),
+    createTripSharing: (user) => createCloudTripSharing({ firestore: firestore.get(), user }),
   };
 }

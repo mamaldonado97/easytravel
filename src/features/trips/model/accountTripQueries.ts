@@ -29,7 +29,7 @@ async function uploadDeviceTrip(params: {
   readonly device: TripRepository;
 }): Promise<boolean> {
   const { storedTrip, account, device } = params;
-  const saved = await account.saveTrip(storedTrip.sourceText, 'device');
+  const saved = await account.saveTrip(storedTrip.sourceText);
   if (!saved.ok) {
     return false;
   }

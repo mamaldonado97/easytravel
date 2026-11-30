@@ -1,6 +1,7 @@
-import type { ShareRole, StoredTrip, Trip, TripRepository } from '../../src/domain/trip';
+import type { ShareLink, ShareRole, StoredTrip, Trip, TripRepository } from '../../src/domain/trip';
 import type { AccountUser } from '../../src/infrastructure/firebase';
 import { fail, succeed } from '../../src/shared/lib';
+import { createFakeCloudSharing } from './fakeCloudSharing';
 
 interface CloudTrip {
   readonly ownerId: string;
@@ -22,11 +23,18 @@ const FIXED_TIMESTAMP = '2026-11-29T10:00:00.000Z';
  */
 export class FakeCloud {
   readonly trips = new Map<string, CloudTrip>();
+  readonly invites = new Map<string, ShareLink & { readonly createdBy: string }>();
+  /** Sharing waits for the server, so it fails while this is set. */
+  isOffline = false;
   private readonly listeners = new Map<string, Set<() => void>>();
   private nextTripNumber = 1;
 
   createRepository(user: AccountUser, parseTrip: (sourceText: string) => Trip | undefined) {
     return createFakeCloudRepository({ cloud: this, user, parseTrip });
+  }
+
+  createSharing(user: AccountUser) {
+    return createFakeCloudSharing(this, user);
   }
 
   addTrip(tripId: string, trip: CloudTrip): void {
@@ -148,17 +156,9 @@ function createFakeCloudRepository(params: {
       }
       return Promise.resolve();
     },
-    syncTrip: (tripId) => {
-      const storedTrip = read(tripId);
-      return Promise.resolve(storedTrip === undefined ? fail('notFound') : succeed(storedTrip));
-    },
-    discoverTrips: () => Promise.resolve(succeed(listTrips())),
     subscribeToTrip: (tripId, onChange) =>
       cloud.listen(tripId, () => {
         onChange(read(tripId));
       }),
-    openSharedTrip: () => Promise.resolve(fail('googleUnavailable')),
-    shareTrip: () => Promise.resolve(fail('notInGoogleSheet')),
-    listTripShares: () => Promise.resolve(fail('notInGoogleSheet')),
   };
 }

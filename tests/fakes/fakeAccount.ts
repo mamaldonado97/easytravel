@@ -128,6 +128,7 @@ export function createFakeAccountServices(
           }
         : undefined,
     createTripRepository: ({ user, parseTrip }) => cloud.createRepository(user, parseTrip),
+    createTripSharing: (user) => cloud.createSharing(user),
   };
   return { services, session, pickers, cloud };
 }

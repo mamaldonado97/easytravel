@@ -50,7 +50,7 @@ function repositoryFor(user: AccountUser): {
 
 async function saveAnasTrip() {
   const owner = repositoryFor(ana);
-  const saved = await owner.repository.saveTrip(lisbonText, 'device');
+  const saved = await owner.repository.saveTrip(lisbonText);
   if (!saved.ok) {
     throw new Error(saved.error);
   }

@@ -295,9 +295,15 @@ describe('sharing by link', () => {
     );
   });
 
-  it('lets someone with the code read it, but nobody list the codes', async () => {
+  it('lets someone with the code read it, and only its creator list it', async () => {
     await assertSucceeds(getDoc(doc(databaseFor(pablo), 'invites', INVITE_CODE)));
     await assertFails(getDocs(collection(databaseFor(pablo), 'invites')));
+    await assertFails(
+      getDocs(query(collection(databaseFor(pablo), 'invites'), where('createdBy', '==', ana.uid))),
+    );
+    await assertSucceeds(
+      getDocs(query(collection(databaseFor(ana), 'invites'), where('createdBy', '==', ana.uid))),
+    );
     await assertFails(getDoc(doc(anonymousDatabase(), 'invites', INVITE_CODE)));
   });
 

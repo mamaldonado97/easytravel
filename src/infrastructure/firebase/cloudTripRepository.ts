@@ -13,6 +13,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type DocumentReference,
   type DocumentSnapshot,
   type Firestore,
@@ -21,10 +22,7 @@ import { z } from 'zod';
 import type { ShareRole, StoredTrip, Trip, TripRepository } from '../../domain/trip';
 import { fail, succeed } from '../../shared/lib';
 import type { AccountUser } from './accountSession';
-
-const TRIPS = 'trips';
-const MEMBERS = 'members';
-const USER_STATE = 'userState';
+import { INVITES, MEMBERS, memberDocumentSchema, TRIPS, USER_STATE } from './firestoreCollections';
 
 /** A trip document, as firestore.rules allows it to be written. */
 const tripDocumentSchema = z.object({
@@ -37,7 +35,6 @@ const tripDocumentSchema = z.object({
 });
 type TripDocument = z.infer<typeof tripDocumentSchema>;
 
-const memberDocumentSchema = z.object({ role: z.enum(['reader', 'writer']), tripId: z.string() });
 const userStateSchema = z.object({ visitedStopIds: z.array(z.string()).default([]) });
 
 export interface CloudTripRepositoryDependencies {
@@ -148,6 +145,29 @@ export function createCloudTripRepository(
     });
   }
 
+  /**
+   * Members and share links go in the same batch as the trip: the rules check
+   * ownership against the trip, which is gone afterwards. Other people's
+   * private state cannot be deleted by the owner and is left behind, unreachable.
+   */
+  async function deleteOwnedTrip(tripId: string): Promise<void> {
+    const [members, links] = await Promise.all([
+      getDocs(collection(firestore, TRIPS, tripId, MEMBERS)),
+      getDocs(
+        query(
+          collection(firestore, INVITES),
+          where('createdBy', '==', user.uid),
+          where('tripId', '==', tripId),
+        ),
+      ),
+    ]);
+    const batch = writeBatch(firestore);
+    [...members.docs, ...links.docs].forEach((snapshot) => batch.delete(snapshot.ref));
+    batch.delete(userStateReference(tripId));
+    batch.delete(tripReference(tripId));
+    await batch.commit();
+  }
+
   async function listTripIds(): Promise<string[]> {
     const [owned, sharedWithMe] = await Promise.all([
       getDocs(query(collection(firestore, TRIPS), where('ownerId', '==', user.uid))),
@@ -213,8 +233,12 @@ export function createCloudTripRepository(
     deleteTrip: async (tripId) => {
       const storedTrip = await readTrip(tripId, false);
       const isOwner = storedTrip?.storage.kind === 'cloud' && storedTrip.storage.role === 'owner';
-      queueWrite(deleteDoc(userStateReference(tripId)));
-      queueWrite(deleteDoc(isOwner ? tripReference(tripId) : myMemberReference(tripId)));
+      if (isOwner) {
+        queueWrite(deleteOwnedTrip(tripId));
+      } else {
+        queueWrite(deleteDoc(userStateReference(tripId)));
+        queueWrite(deleteDoc(myMemberReference(tripId)));
+      }
     },
 
     selectMealOption: ({ tripId, stopId, restaurantId }) => {
@@ -238,13 +262,6 @@ export function createCloudTripRepository(
       return Promise.resolve();
     },
 
-    syncTrip: async (tripId) => {
-      const storedTrip = await readTrip(tripId, true);
-      return storedTrip === undefined ? fail('notFound') : succeed(storedTrip);
-    },
-
-    discoverTrips: async () => succeed(await listTrips()),
-
     subscribeToTrip: (tripId, onChange) => {
       const refresh = () => {
         void readTrip(tripId, true).then(onChange);
@@ -258,10 +275,5 @@ export function createCloudTripRepository(
         stopState();
       };
     },
-
-    // Sharing an account trip arrives in step 4; Google Sheets sharing does not apply here.
-    openSharedTrip: () => Promise.resolve(fail('googleUnavailable')),
-    shareTrip: () => Promise.resolve(fail('notInGoogleSheet')),
-    listTripShares: () => Promise.resolve(fail('notInGoogleSheet')),
   };
 }

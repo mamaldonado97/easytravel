@@ -1,6 +1,6 @@
 # 0004 · Google Sheets como almacén del viaje (fase 3)
 
-- **Estado:** aceptada
+- **Estado:** sustituida por [0009](0009-account-trips.md) y [0010](0010-sharing-account-trips.md) (v2)
 - **Fecha:** 2026-11-29
 
 ## Contexto

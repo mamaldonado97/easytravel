@@ -33,10 +33,12 @@ jobs:
           # Pages serves the repository at https://<user>.github.io/<repository>/
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
           # Repository variables (Settings → Secrets and variables → Actions → Variables).
-          # They end up in the public bundle anyway; see docs/google-setup.md.
-          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
-          VITE_GOOGLE_API_KEY: ${{ vars.VITE_GOOGLE_API_KEY }}
-          VITE_GOOGLE_PROJECT_NUMBER: ${{ vars.VITE_GOOGLE_PROJECT_NUMBER }}
+          # They end up in the public bundle anyway; see docs/firebase-setup.md.
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_GOOGLE_CLIENT_ID: ${{ vars.VITE_FIREBASE_GOOGLE_CLIENT_ID }}
       # Pages has no rewrites: serving the app as the 404 page makes deep links work on a first visit.
       - run: cp dist/index.html dist/404.html
       - uses: actions/configure-pages@v5

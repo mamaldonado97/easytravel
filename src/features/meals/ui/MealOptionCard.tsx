@@ -5,7 +5,8 @@ import styles from './meals.module.css';
 
 interface MealOptionCardProps {
   readonly option: MealOptionView;
-  readonly onChoose: (restaurantId: string) => void;
+  /** `undefined` for someone who can only look at the trip. */
+  readonly onChoose: ((restaurantId: string) => void) | undefined;
 }
 
 export function MealOptionCard({ option, onChoose }: MealOptionCardProps) {
@@ -55,17 +56,19 @@ export function MealOptionCard({ option, onChoose }: MealOptionCardProps) {
             {es.meals.reserveOnline}
           </ButtonLink>
         )}
-        <Button
-          variant={option.isChosen ? 'secondary' : 'primary'}
-          iconName={option.isChosen ? 'check' : undefined}
-          aria-pressed={option.isChosen}
-          aria-label={es.meals.chooseLabel(restaurant.name)}
-          onClick={() => {
-            onChoose(restaurant.id);
-          }}
-        >
-          {option.isChosen ? es.meals.chosen : es.meals.choose}
-        </Button>
+        {onChoose !== undefined && (
+          <Button
+            variant={option.isChosen ? 'secondary' : 'primary'}
+            iconName={option.isChosen ? 'check' : undefined}
+            aria-pressed={option.isChosen}
+            aria-label={es.meals.chooseLabel(restaurant.name)}
+            onClick={() => {
+              onChoose(restaurant.id);
+            }}
+          >
+            {option.isChosen ? es.meals.chosen : es.meals.choose}
+          </Button>
+        )}
       </div>
     </article>
   );

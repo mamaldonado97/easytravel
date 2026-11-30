@@ -3,11 +3,11 @@
 Aplicación web instalable (PWA), pensada para el móvil, para **llevar el itinerario de un viaje**.
 
 1. Fuera de la app, un asistente de IA con búsqueda web ejecuta [`docs/prompt-viaje-v3.md`](docs/prompt-viaje-v3.md) para un destino y devuelve 10 tablas CSV entre marcadores.
-2. Se pega ese texto en la app, que lo valida a fondo y crea un Google Sheet en el Drive del usuario.
-3. La app lee el Sheet y muestra el viaje día a día: paradas con explicación de guía, comidas, mapa y resumen.
-4. El viaje se comparte compartiendo el Sheet, y funciona sin conexión con la última copia descargada.
+2. Se pega ese texto en la app, que lo valida a fondo y lo guarda en la cuenta del usuario (o solo en el dispositivo, sin cuenta).
+3. La app muestra el viaje día a día: paradas con explicación de guía, comidas, mapa y resumen.
+4. El viaje se comparte por correo o con un enlace, y funciona sin conexión.
 
-No hay backend: el navegador habla directamente con las APIs de Google. La especificación completa está en [`INICIO-PROYECTO.md`](INICIO-PROYECTO.md).
+Se entra con Google. Las cuentas y los viajes están en Firebase (Authentication y Firestore); quién puede ver o cambiar cada viaje lo deciden las reglas de [`firestore.rules`](firestore.rules). La especificación de la v1 está en [`INICIO-PROYECTO.md`](INICIO-PROYECTO.md).
 
 ## Requisitos
 
@@ -18,7 +18,7 @@ No hay backend: el navegador habla directamente con las APIs de Google. La espec
 
 ```bash
 npm install
-cp .env.example .env.local   # credenciales de Google: ver docs/google-setup.md
+cp .env.example .env.local   # configuración de Firebase: ver docs/firebase-setup.md
 npm run dev                  # http://localhost:5173
 ```
 
@@ -38,6 +38,7 @@ npm run dev                  # http://localhost:5173
 | `npm run test:e2e`      | Tests de Playwright sobre el build (la primera vez: `npx playwright install chromium`) |
 | `npm run icons`         | Regenera los iconos PNG a partir de `public/icon.svg`                                  |
 | `npm run format:check`  | Comprueba el formato sin cambiar archivos                                              |
+| `npm run test:rules`    | Prueba `firestore.rules` y el acceso a Firestore con el emulador (necesita Java 21)    |
 
 El hook `pre-commit` de Husky ejecuta lint-staged, `typecheck` y `test`. La CI de GitHub Actions ejecuta formato, lint, tipos, tests con cobertura y build en cada push y PR.
 
@@ -49,7 +50,7 @@ src/
   domain/          modelo y reglas de negocio puras (sin React ni Google)
   schema/          fuente única del formato v3 de importación
   features/        una carpeta por funcionalidad; solo se importa su index.ts
-  infrastructure/  Google (auth, Sheets, Drive, Picker) e IndexedDB
+  infrastructure/  Firebase (cuentas y Firestore) e IndexedDB
   shared/          UI genérica, hooks, textos (i18n/es.ts) y utilidades
 tests/fixtures/    salidas del prompt válidas e inválidas
 docs/adr/          decisiones de arquitectura
@@ -57,6 +58,6 @@ docs/adr/          decisiones de arquitectura
 
 ## Publicación e instalación
 
-Cada push a `main` publica la app en GitHub Pages (`.github/workflows/deploy.yml`). Es una PWA: se instala en Android desde el aviso de "Mis viajes" y en iPhone con Safari → Compartir → "Añadir a pantalla de inicio", y funciona sin conexión. Los pasos de configuración, incluidas las credenciales de Google, están en [`docs/google-setup.md`](docs/google-setup.md).
+Cada push a `main` publica la app en GitHub Pages (`.github/workflows/deploy.yml`). Es una PWA: se instala en Android desde el aviso de "Mis viajes" y en iPhone con Safari → Compartir → "Añadir a pantalla de inicio", y funciona sin conexión. Los pasos de configuración de Firebase están en [`docs/firebase-setup.md`](docs/firebase-setup.md).
 
 Las normas de código están en [`CLAUDE.md`](CLAUDE.md).
