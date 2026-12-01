@@ -45,7 +45,7 @@ describe('buildTripPrompt', () => {
   it('carries the trip data and only the chosen pace and luggage rules', () => {
     expect(prompt).toContain('- Destino: Lisboa');
     expect(prompt).toContain('(3 días)');
-    expect(prompt).toContain('aerolínea: sin indicar');
+    expect(prompt).not.toContain('aerolínea');
     expect(prompt).toContain('en el aeropuerto 90 min antes');
     expect(prompt).toContain('Con solo equipaje de mano');
     expect(prompt).toContain('Con ritmo activo');
@@ -60,7 +60,6 @@ describe('buildTripPrompt', () => {
       restDates: [],
       mustSee: undefined,
       includesDayTrips: true,
-      arrival: { ...lisbonRequest.arrival, airline: 'TAP' },
     });
     expect(otherPrompt).toContain('en el aeropuerto 120 min antes');
     expect(otherPrompt).toContain('consigna');
@@ -70,6 +69,5 @@ describe('buildTripPrompt', () => {
     );
     expect(otherPrompt).toContain('- Imprescindibles: sin indicar');
     expect(otherPrompt).toContain('- Excursiones fuera de la ciudad: sí');
-    expect(otherPrompt).toContain('aerolínea: TAP');
   });
 });

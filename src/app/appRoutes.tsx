@@ -1,5 +1,4 @@
 import type { RouteObject } from 'react-router';
-import { ImportScreen } from '../features/import';
 import { DayScreen, PlaceScreen } from '../features/itinerary';
 import { DayMapScreen } from '../features/map';
 import { MealScreen } from '../features/meals';
@@ -24,7 +23,6 @@ function NotFoundScreen() {
 
 export const appRoutes: RouteObject[] = [
   { path: ROUTE_PATTERNS.home, element: <TripsScreen /> },
-  { path: ROUTE_PATTERNS.importTrip, element: <ImportScreen /> },
   { path: ROUTE_PATTERNS.planTrip, element: <PlannerScreen /> },
   { path: ROUTE_PATTERNS.joinTrip, element: <JoinTripScreen /> },
   {

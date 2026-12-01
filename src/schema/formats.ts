@@ -18,7 +18,6 @@ export type FieldFailureCode =
   | 'PLACEHOLDER_VALUE'
   | 'INVALID_DATE'
   | 'INVALID_TIME'
-  | 'INVALID_DATE_TIME'
   | 'INVALID_NUMBER'
   | 'INVALID_COORDINATE'
   | 'INVALID_BOOLEAN'
@@ -28,14 +27,13 @@ export type FieldFailureCode =
   | 'INVALID_URL'
   | 'INVALID_PHONE'
   | 'INVALID_TIME_ZONE'
-  | 'INVALID_CURRENCY'
-  | 'UNSUPPORTED_SCHEMA_VERSION';
+  | 'INVALID_CURRENCY';
 
 /** Codes a field can be flagged with while still being usable. */
 export type FieldWarningCode = 'COORDINATE_PRECISION_LOW';
 
 /**
- * How one CSV cell is read and written. `parse` receives a non-empty string;
+ * How one text value is read and written. `parse` receives a non-empty string;
  * emptiness is decided by the column's presence rule, not by the format.
  */
 export interface FieldFormat<Value> {
@@ -46,7 +44,6 @@ export interface FieldFormat<Value> {
   readonly inspectWarning?: (text: string) => FieldWarningCode | undefined;
 }
 
-export const SCHEMA_VERSION = '3';
 export const LIST_SEPARATOR = ';';
 export const OPENING_HOURS_ENTRY_SEPARATOR = '; ';
 export const COORDINATE_DECIMALS = 6;
@@ -104,7 +101,7 @@ export const localDateTimeFormat: FieldFormat<LocalDateTime> = {
     const time = parseTimeOfDay(timeText);
     return date.ok && time.ok
       ? succeed({ date: date.value, minutesOfDay: time.value })
-      : fail('INVALID_DATE_TIME');
+      : fail('INVALID_DATE');
   },
   serialize: (value) => `${value.date} ${formatTimeOfDay(value.minutesOfDay)}`,
   expectedDescription: es.formats.localDateTime,
@@ -196,12 +193,6 @@ export const currencyFormat: FieldFormat<string> = {
   parse: (text) => (CURRENCY_PATTERN.test(text) ? succeed(text) : fail('INVALID_CURRENCY')),
   serialize: (value) => value,
   expectedDescription: es.formats.currency,
-};
-
-export const schemaVersionFormat: FieldFormat<string> = {
-  parse: (text) => (text === SCHEMA_VERSION ? succeed(text) : fail('UNSUPPORTED_SCHEMA_VERSION')),
-  serialize: (value) => value,
-  expectedDescription: es.formats.schemaVersion(SCHEMA_VERSION),
 };
 
 /** Ids with a letter prefix and two digits (`L01`), optionally also accepting fixed special ids. */

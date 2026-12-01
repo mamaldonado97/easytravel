@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guía para las sesiones de Claude Code en este repositorio. La especificación completa es [`INICIO-PROYECTO.md`](INICIO-PROYECTO.md); el formato de importación lo define [`docs/prompt-viaje-v3.md`](docs/prompt-viaje-v3.md) (fuente de verdad).
+Guía para las sesiones de Claude Code en este repositorio. La especificación inicial es [`INICIO-PROYECTO.md`](INICIO-PROYECTO.md); el formato del viaje y el prompt los definen los contratos de `src/schema/v4/` y el planificador (ver [ADR 0012](docs/adr/0012-trip-planning-v4.md)). El formato v3 (CSV) ya no existe.
 
 ## Cómo trabajar
 
@@ -58,23 +58,17 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación c
 - Comentarios solo para el **porqué**. JSDoc en las funciones públicas de `domain/` y `features/import/`.
 - `<button>` y `<a>` reales, `aria-label` en botones de solo icono, contraste AA, objetivos táctiles ≥ 44 px.
 
-### Formato v3 e importación
-
-- El formato v3 (el CSV anterior, que se sigue leyendo) se define **solo** en `src/schema/sections/*.ts` con `defineSection`. El orden de las claves de `columns` es el orden de la cabecera CSV. Ver [docs/adr/0002-import-validation.md](docs/adr/0002-import-validation.md).
-- Cada columna es `required`, `optional` o `unverifiable` (puede ir vacía solo si está en `campos_sin_verificar`).
-- Los códigos de incidencia, su capa y su gravedad están en `ISSUE_CODE_DEFINITIONS` (`src/features/import/model/validationIssue.ts`). Un código nuevo necesita su fixture en `tests/fixtures/invalidFixtures.ts` (si no, no compila) y su mensaje en `es.ts`.
-- `validateImportText` (texto pegado) y `validateSectionTables` (pestañas del Sheet) comparten las capas 2b a 5: un Sheet se valida igual que una importación.
-
-### Formato v4 (ver [docs/adr/0012-trip-planning-v4.md](docs/adr/0012-trip-planning-v4.md))
+### Formato del viaje e importación (ver [docs/adr/0012-trip-planning-v4.md](docs/adr/0012-trip-planning-v4.md))
 
 - La IA responde en JSON. Los contratos están en `src/schema/v4/` (`defineJsonRecord`): `requestContract` (el formulario), `planContract` (la respuesta al prompt del viaje) y `guideContract` (la guía opcional).
 - La IA solo escribe lo que hay que investigar o decidir. Todo lo calculable (horas de fin, día de la semana, amanecer y atardecer, enlaces de mapas, distancias, antelación del aeropuerto…) lo calcula `deriveTrip` al leer el viaje, con funciones puras de `domain/`. No añadas al contrato campos que la app pueda calcular.
 - La lectura es tolerante (`jsonFormats.ts`): mayúsculas y acentos en las enumeraciones, `"si"` o `true`, coma decimal, campos omitidos… Lo que se puede arreglar sin preguntar a la IA no es un error.
-- Las incidencias v4 llevan `path` (la ruta en el JSON). Las reglas compartidas se localizan con el `RowPathIndex` de `deriveTrip`.
-- Cada código de incidencia declara sus `formats`. Las fixtures inválidas de v4 (`tests/fixtures/invalidV4Fixtures.ts`) están tipadas sobre los códigos v4.
-- Un viaje v4 se guarda como documento JSON (`buildTripDocumentText`). `parseStoredTrip` lee tanto v4 como v3.
+- Cada columna es `required`, `optional` o `unverifiable` (puede ir vacía solo si está en `campos_sin_verificar`).
+- Las incidencias llevan `path` (la ruta en el JSON). Las reglas de negocio trabajan sobre el `Trip` del dominio y se localizan con el `RowPathIndex` de `deriveTrip`.
+- Los códigos de incidencia, su capa y su gravedad están en `ISSUE_CODE_DEFINITIONS` (`src/features/import/model/validationIssue.ts`). Un código nuevo necesita su fixture en `tests/fixtures/invalidV4Fixtures.ts` (si no, no compila) y su mensaje en `es.ts`.
+- Un viaje se guarda como documento JSON (`buildTripDocumentText`: formulario, plan y guía) y se lee con `parseStoredTrip`, que lo vuelve a validar y a calcular.
 - El planificador (`features/planner`, ruta `/nuevo-viaje`) tiene tres pasos: formulario, prompt y respuesta. El prompt lo genera `buildTripPrompt` a partir de los contratos v4 (`planFieldGuide.ts` añade una pista por campo, tipada por registro). Su texto está en español dentro de `features/planner/model/prompt/` y no en `es.ts`, porque es el contrato con la IA. `tests/tripPrompt.test.ts` lo fija con una instantánea: si cambia, revisa el diff antes de actualizarla.
-- El paso de la respuesta es `PlanImportPanel` (`features/import`). El borrador del planificador se guarda con `savePlannerDraft`, aparte del borrador v3 de `/importar`.
+- El paso de la respuesta es `PlanImportPanel` (`features/import`). El borrador del planificador se guarda con `savePlannerDraft`.
 
 ### Pantallas y datos (ver [docs/adr/0003-local-trips-and-screens.md](docs/adr/0003-local-trips-and-screens.md))
 

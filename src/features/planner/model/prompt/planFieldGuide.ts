@@ -55,7 +55,7 @@ const TRIP = documentRecord({
     idioma: 'idioma local',
     aloj_lat: 'coordenadas del alojamiento',
     llegada_terminal:
-      'terminal de llegada; si no se indica la aerolínea, la habitual para ese vuelo, o se omite y se añade un aviso',
+      'la terminal habitual para ese vuelo; si no se puede deducir, omítela y añade un aviso',
     llegada_lat: 'coordenadas del aeropuerto de llegada',
     salida_terminal: 'terminal de salida, con el mismo criterio',
     salida_lat: 'coordenadas del aeropuerto de salida',

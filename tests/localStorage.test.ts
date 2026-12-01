@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateImportText } from '../src/features/import';
+import { parseStoredTrip } from '../src/features/import';
 import {
   createImportDraftStore,
   createTripRepository,
@@ -14,7 +14,7 @@ function createTestDatabase() {
 function createRepository(options: { database?: EasyTravelDatabase } = {}) {
   return createTripRepository({
     database: options.database ?? createTestDatabase(),
-    parseTrip: (text) => validateImportText(text).trip,
+    parseTrip: parseStoredTrip,
     createTripId: () => 'trip-1',
     now: () => new Date('2026-11-29T10:00:00Z'),
   });
@@ -120,14 +120,15 @@ describe('trip repository on this device', () => {
   });
 });
 
-describe('import draft store', () => {
+describe('planner draft store', () => {
   it('keeps one draft and discards it', async () => {
     const store = createImportDraftStore(createTestDatabase());
-    expect(await store.loadDraft()).toBeUndefined();
-    await store.saveDraft('primero');
-    await store.saveDraft('segundo');
-    expect((await store.loadDraft())?.text).toBe('segundo');
-    await store.deleteDraft();
-    expect(await store.loadDraft()).toBeUndefined();
+    const draft = { step: 'form', form: { destination: 'Lisboa' }, answerText: '' };
+    expect(await store.loadPlannerDraft()).toBeUndefined();
+    await store.savePlannerDraft(draft);
+    await store.savePlannerDraft({ ...draft, step: 'answer', answerText: '{}' });
+    expect(await store.loadPlannerDraft()).toMatchObject({ step: 'answer', answerText: '{}' });
+    await store.deletePlannerDraft();
+    expect(await store.loadPlannerDraft()).toBeUndefined();
   });
 });

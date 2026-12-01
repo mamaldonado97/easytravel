@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { tripRequestSchema, type PlanKey } from '../../../../schema';
-import type { ImportValidationReport } from '../validationReport';
+import { hideWarnings, type ImportValidationReport } from '../validationReport';
 import { extractJsonValue } from './extractJsonValue';
 import { applyPlanCorrection, buildPlanCorrectionMessage } from './planCorrection';
 import { buildTripDocumentText } from './tripDocument';
@@ -42,7 +42,7 @@ export function usePlanImport(options: PlanImportOptions) {
     () =>
       deferredText.trim() === '' || !request.success
         ? undefined
-        : validatePlanText({ request: request.data, text: deferredText }),
+        : hideWarnings(validatePlanText({ request: request.data, text: deferredText })),
     [deferredText, request],
   );
 

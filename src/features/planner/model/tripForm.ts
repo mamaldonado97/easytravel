@@ -29,11 +29,9 @@ export const tripFormValuesSchema = z.object({
   arrivalDate: z.string().catch(''),
   arrivalTime: z.string().catch(''),
   arrivalAirport: z.string().catch(''),
-  arrivalAirline: z.string().catch(''),
   departureDate: z.string().catch(''),
   departureTime: z.string().catch(''),
   departureAirport: z.string().catch(''),
-  departureAirline: z.string().catch(''),
   accommodationAddress: z.string().catch(''),
   restDates: z.array(z.string()).catch([]),
   mustSee: z.string().catch(''),
@@ -56,6 +54,33 @@ export function createEmptyTripForm(): TripFormValues {
     luggage: 'carryOnOnly' satisfies LuggageKind,
     pace: 'normal' satisfies TripPace,
     ticketPolicy: es.planner.defaults.ticketPolicy,
+  };
+}
+
+/**
+ * Applies a change to the form. The flight dates follow the trip's first and
+ * last day while they are empty or still equal to them, so they only need
+ * typing when the flights fall on other days.
+ */
+export function applyTripFormChanges(
+  values: TripFormValues,
+  changes: Partial<TripFormValues>,
+): TripFormValues {
+  const updated = { ...values, ...changes };
+  const isArrivalFollowingStart =
+    values.arrivalDate === '' || values.arrivalDate === values.startDate;
+  const isDepartureFollowingEnd =
+    values.departureDate === '' || values.departureDate === values.endDate;
+  return {
+    ...updated,
+    arrivalDate:
+      changes.startDate !== undefined && isArrivalFollowingStart
+        ? changes.startDate
+        : updated.arrivalDate,
+    departureDate:
+      changes.endDate !== undefined && isDepartureFollowingEnd
+        ? changes.endDate
+        : updated.departureDate,
   };
 }
 
@@ -164,12 +189,10 @@ function toTripRequest(values: TripFormValues, today: IsoDate): TripRequest {
     arrival: {
       dateTime: readDateTime(values.arrivalDate, values.arrivalTime) as LocalDateTime,
       airport: values.arrivalAirport.trim(),
-      airline: optionalText(values.arrivalAirline),
     },
     departure: {
       dateTime: readDateTime(values.departureDate, values.departureTime) as LocalDateTime,
       airport: values.departureAirport.trim(),
-      airline: optionalText(values.departureAirline),
     },
     accommodationAddress: values.accommodationAddress.trim(),
     pace: values.pace,

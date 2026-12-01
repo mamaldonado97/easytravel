@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { lisbonText } from '../fixtures/lisbonTrip';
+import { openSavedLisbonTrip } from './lisbonTripSetup';
 import { renderApp } from './renderApp';
 
 // Leaflet needs a real layout engine; the map itself is checked by hand, its data here.
@@ -45,27 +45,13 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function importLisbonTrip() {
-  const app = renderApp('/');
-  fireEvent.click(
-    await screen.findByRole('link', { name: 'Importar un texto del formato anterior' }),
-  );
-  fireEvent.change(await screen.findByLabelText('Respuesta de la IA'), {
-    target: { value: lisbonText },
-  });
-  expect(await screen.findByText('Todo correcto: el viaje está listo.')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar viaje' }));
-  await screen.findByRole('heading', { name: 'Lisboa' });
-  return app;
-}
-
 function getBottomNav() {
   return within(screen.getByRole('navigation', { name: 'Secciones del viaje' }));
 }
 
 describe('importing and browsing the Lisbon trip', () => {
-  it('imports the fixture and opens its first day', async () => {
-    const { router } = await importLisbonTrip();
+  it('opens the saved trip on its first day', async () => {
+    const { router } = await openSavedLisbonTrip();
     expect(router.state.location.pathname).toMatch(/\/viaje\/.+\/dia\/2026-12-11$/);
     expect(screen.getAllByText('Llegada al aeropuerto de Lisboa')).toHaveLength(2);
     // Before the trip, "Siguiente" is the first stop.
@@ -73,20 +59,22 @@ describe('importing and browsing the Lisbon trip', () => {
   });
 
   it('shows a day with its facts, stops, tags and transfers', async () => {
-    await importLisbonTrip();
+    await openSavedLisbonTrip();
     fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
     const timeline = within(await screen.findByRole('list', { name: 'Paradas del día' }));
     expect(
       timeline.getByRole('link', { name: /Castelo de São Jorge \(exterior\)/ }),
     ).toBeInTheDocument();
     expect(timeline.getAllByText('Exterior').length).toBeGreaterThan(0);
-    expect(timeline.getByText('A pie · 15 min · 950 m')).toBeInTheDocument();
+    // The app estimates the distance (straight line × 1.35); the slope is not counted.
+    expect(timeline.getByText('A pie · 15 min · 710 m')).toBeInTheDocument();
     expect(screen.getByText('9:00 a 22:45')).toBeInTheDocument();
-    expect(screen.getByText('17:13')).toBeInTheDocument();
+    // Sunset is calculated by the app (published: 17:13; the estimate is within a few minutes).
+    expect(screen.getByText('17:16')).toBeInTheDocument();
   });
 
   it('explains a place, reads the guide aloud and says whether to pay', async () => {
-    await importLisbonTrip();
+    await openSavedLisbonTrip();
     fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
     fireEvent.click(await screen.findByRole('link', { name: /Castelo de São Jorge \(exterior\)/ }));
     expect(
@@ -127,7 +115,7 @@ describe('importing and browsing the Lisbon trip', () => {
   it('hides the listen button when the browser cannot speak', async () => {
     vi.unstubAllGlobals();
     Reflect.deleteProperty(window, 'speechSynthesis');
-    await importLisbonTrip();
+    await openSavedLisbonTrip();
     fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
     fireEvent.click(await screen.findByRole('link', { name: /Graça/ }));
     await screen.findByRole('heading', { name: 'Graça', level: 1 });
@@ -135,7 +123,7 @@ describe('importing and browsing the Lisbon trip', () => {
   });
 
   it('opens a meal like a place to choose among its options; the day shows only the chosen one', async () => {
-    const { dependencies } = await importLisbonTrip();
+    const { dependencies } = await openSavedLisbonTrip();
     fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
     const breakfast = await screen.findByRole('link', { name: /Desayuno en Martim Moniz/ });
     expect(within(breakfast).getByText('Elegido: Continental')).toBeInTheDocument();
@@ -178,7 +166,7 @@ describe('importing and browsing the Lisbon trip', () => {
   });
 
   it('ticks stops off as visited from the day and dims them, following the day in order', async () => {
-    const { dependencies } = await importLisbonTrip();
+    const { dependencies } = await openSavedLisbonTrip();
     fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
     const toggle = await screen.findByRole('button', { name: 'Marcar Graça como visitada' });
     const getToggle = (title: string) =>
@@ -214,7 +202,7 @@ describe('importing and browsing the Lisbon trip', () => {
   });
 
   it('offers the morning, the afternoon and the whole day in Google Maps', async () => {
-    await importLisbonTrip();
+    await openSavedLisbonTrip();
     expect(getBottomNav().queryByRole('link', { name: 'Comidas' })).not.toBeInTheDocument();
     fireEvent.click(getBottomNav().getByRole('link', { name: 'Mapa' }));
     expect(await screen.findByRole('heading', { name: 'Mapa del día' })).toBeInTheDocument();
@@ -259,7 +247,7 @@ describe('importing and browsing the Lisbon trip', () => {
   });
 
   it('summarises budget, notices, days and practical information', async () => {
-    await importLisbonTrip();
+    await openSavedLisbonTrip();
     fireEvent.click(getBottomNav().getByRole('link', { name: 'Resumen' }));
     expect(
       await screen.findByRole('heading', { name: 'Presupuesto por persona' }),
@@ -274,7 +262,7 @@ describe('importing and browsing the Lisbon trip', () => {
   });
 
   it('lists the trip on "Mis viajes" with countdown and reservations, and deletes it', async () => {
-    await importLisbonTrip();
+    await openSavedLisbonTrip();
     fireEvent.click(screen.getByRole('link', { name: 'Volver' }));
     const card = await screen.findByRole('article');
     expect(within(card).getByText('En 13 días')).toBeInTheDocument();
@@ -287,7 +275,7 @@ describe('importing and browsing the Lisbon trip', () => {
   });
 
   it('warns when offline and keeps working from the device copy', async () => {
-    await importLisbonTrip();
+    await openSavedLisbonTrip();
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     act(() => {
       window.dispatchEvent(new Event('offline'));
@@ -308,7 +296,7 @@ describe('routes that lead nowhere', () => {
   });
 
   it('sends a date outside the trip, and the bare trip URL, to the day that makes sense', async () => {
-    const { router } = await importLisbonTrip();
+    const { router } = await openSavedLisbonTrip();
     const tripPath = router.state.location.pathname.replace(/\/dia\/.*$/, '');
     await act(() => router.navigate(`${tripPath}/dia/2030-01-01`));
     await waitFor(() => {
@@ -325,7 +313,7 @@ describe('routes that lead nowhere', () => {
   });
 
   it('reports unknown places and meals inside a trip', async () => {
-    const { router } = await importLisbonTrip();
+    const { router } = await openSavedLisbonTrip();
     const tripPath = router.state.location.pathname.replace(/\/dia\/.*$/, '');
     await act(() => router.navigate(`${tripPath}/lugar/L99`));
     expect(await screen.findByText('Este lugar no está en el viaje.')).toBeInTheDocument();

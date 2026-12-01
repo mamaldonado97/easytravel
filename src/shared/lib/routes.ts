@@ -1,7 +1,6 @@
 /** Builders for every app URL, so paths are written in one place. */
 export const routes = {
   home: () => '/',
-  importTrip: () => '/importar',
   planTrip: () => '/nuevo-viaje',
   trip: (tripId: string) => `/viaje/${encodeURIComponent(tripId)}`,
   day: (tripId: string, date: string) => `/viaje/${encodeURIComponent(tripId)}/dia/${date}`,
@@ -19,7 +18,6 @@ export const routes = {
 /** Route patterns for the router, matching {@link routes}. */
 export const ROUTE_PATTERNS = {
   home: '/',
-  importTrip: '/importar',
   planTrip: '/nuevo-viaje',
   trip: '/viaje/:tripId',
   day: 'dia/:date',

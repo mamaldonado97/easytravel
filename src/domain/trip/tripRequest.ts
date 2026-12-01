@@ -5,7 +5,6 @@ import type { LuggageKind, TripPace } from './trip';
 export interface PlannedFlight {
   readonly dateTime: LocalDateTime;
   readonly airport: string;
-  readonly airline: string | undefined;
 }
 
 /**

@@ -12,7 +12,6 @@ import {
   longitudeFormat,
   openingHoursFormat,
   phoneFormat,
-  schemaVersionFormat,
   textFormat,
   timeOfDayFormat,
   timeZoneFormat,
@@ -52,8 +51,8 @@ describe('dates and times', () => {
   it('rejects malformed values with their own codes', () => {
     expectFailure(isoDateFormat, '11-12-2026', 'INVALID_DATE');
     expectFailure(timeOfDayFormat, '25:00', 'INVALID_TIME');
-    expectFailure(localDateTimeFormat, '2026-12-11T23:55', 'INVALID_DATE_TIME');
-    expectFailure(localDateTimeFormat, '2026-12-11 23:55 h', 'INVALID_DATE_TIME');
+    expectFailure(localDateTimeFormat, '2026-12-11T23:55', 'INVALID_DATE');
+    expectFailure(localDateTimeFormat, '2026-12-11 23:55 h', 'INVALID_DATE');
   });
 });
 
@@ -99,7 +98,6 @@ describe('booleans, urls, phones, zones, currencies and versions', () => {
     expectRoundTrip(phoneFormat, '+351213456789');
     expectRoundTrip(timeZoneFormat, 'Europe/Lisbon');
     expectRoundTrip(currencyFormat, 'EUR');
-    expectRoundTrip(schemaVersionFormat, '3');
   });
 
   it('rejects near misses', () => {
@@ -110,7 +108,6 @@ describe('booleans, urls, phones, zones, currencies and versions', () => {
     expectFailure(timeZoneFormat, 'Mars/Olympus', 'INVALID_TIME_ZONE');
     expectFailure(timeZoneFormat, '+01:00', 'INVALID_TIME_ZONE');
     expectFailure(currencyFormat, 'eur', 'INVALID_CURRENCY');
-    expectFailure(schemaVersionFormat, '2', 'UNSUPPORTED_SCHEMA_VERSION');
   });
 });
 

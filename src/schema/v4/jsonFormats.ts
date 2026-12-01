@@ -112,7 +112,7 @@ export const jsonTextFormat: JsonFieldFormat<string> = {
 
 export const jsonIsoDateFormat = fromTextFormat(isoDateFormat, { failure: 'INVALID_DATE' });
 export const jsonLocalDateTimeFormat = fromTextFormat(localDateTimeFormat, {
-  failure: 'INVALID_DATE_TIME',
+  failure: 'INVALID_DATE',
 });
 
 export const jsonTimeOfDayFormat = fromTextFormat(timeOfDayFormat, {

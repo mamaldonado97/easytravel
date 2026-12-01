@@ -8,10 +8,11 @@ import styles from './import.module.css';
 
 interface PlanImportPanelProps extends PlanImportOptions {
   readonly onSaved: (tripId: string) => void;
+  readonly onCancel: () => void;
 }
 
 /** Paste the AI's v4 answer, see it validated, ask the AI for corrections and save the trip. */
-export function PlanImportPanel({ onSaved, ...options }: PlanImportPanelProps) {
+export function PlanImportPanel({ onSaved, onCancel, ...options }: PlanImportPanelProps) {
   const planImport = usePlanImport(options);
   const clipboard = useCopyToClipboard();
   const { report } = planImport;
@@ -86,6 +87,9 @@ export function PlanImportPanel({ onSaved, ...options }: PlanImportPanelProps) {
           canSave={planImport.sourceText !== undefined}
           onSaved={onSaved}
         />
+        <Button variant="ghost" isFullWidth onClick={onCancel}>
+          {es.planner.cancel}
+        </Button>
       </div>
     </>
   );

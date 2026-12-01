@@ -3,28 +3,57 @@ import { sortIssues } from './sortIssues';
 import { createIssue } from './validationIssue';
 
 describe('sortIssues', () => {
-  it('orders issues without section, row or column before located ones', () => {
-    const located = createIssue({
+  it('puts errors first, then by part of the trip and by place in the JSON', () => {
+    const laterStop = createIssue({
+      code: 'INVALID_TIME',
+      section: 'itinerario',
+      path: ['dias', 1, 'paradas', 10, 'hora_inicio'],
+      message: 'later stop',
+    });
+    const earlierStop = createIssue({
+      code: 'INVALID_TIME',
+      section: 'itinerario',
+      path: ['dias', 1, 'paradas', 2, 'hora_inicio'],
+      message: 'earlier stop',
+    });
+    const place = createIssue({
       code: 'INVALID_URL',
       section: 'lugares',
-      rowNumber: 1,
-      column: 'fuente',
-      message: 'located',
+      path: ['lugares', 0, 'fuente'],
+      message: 'place',
     });
-    const sectionOnly = createIssue({
+    const wholeList = createIssue({
       code: 'ID_SEQUENCE_GAP',
       section: 'lugares',
-      message: 'section',
+      path: ['lugares', 'id'],
+      message: 'whole list',
     });
-    const rowWithoutColumn = createIssue({
-      code: 'TRIP_DATES_INCONSISTENT',
+    const warning = createIssue({
+      code: 'COORDINATE_PRECISION_LOW',
       section: 'lugares',
-      rowNumber: 1,
-      message: 'row',
+      path: ['lugares', 0, 'lat'],
+      message: 'warning',
     });
-    const global = createIssue({ code: 'MISSING_END_MARKER', message: 'global' });
+    const global = createIssue({ code: 'JSON_NOT_FOUND', message: 'global' });
     expect(
-      sortIssues([located, rowWithoutColumn, sectionOnly, global]).map((issue) => issue.message),
-    ).toEqual(['global', 'section', 'row', 'located']);
+      sortIssues([warning, laterStop, place, earlierStop, wholeList, global]).map(
+        (issue) => issue.message,
+      ),
+    ).toEqual(['global', 'place', 'whole list', 'earlier stop', 'later stop', 'warning']);
+  });
+
+  it('puts an issue about a whole part before the issues located inside it', () => {
+    const inside = createIssue({
+      code: 'INVALID_TIME',
+      section: 'itinerario',
+      path: ['dias', 0, 'paradas', 0, 'hora_inicio'],
+      message: 'inside',
+    });
+    const whole = createIssue({
+      code: 'DEPARTURE_STOP_MISSING',
+      section: 'itinerario',
+      message: 'whole',
+    });
+    expect(sortIssues([inside, whole]).map((issue) => issue.message)).toEqual(['whole', 'inside']);
   });
 });

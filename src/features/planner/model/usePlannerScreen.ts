@@ -6,6 +6,7 @@ import { serializeTripRequest, toTripRequest, tripRequestSchema } from '../../..
 import { useImportDraftStore } from '../../import';
 import { buildTripPrompt } from './prompt/buildTripPrompt';
 import {
+  applyTripFormChanges,
   createEmptyTripForm,
   readTripFormValues,
   validateTripForm,
@@ -86,7 +87,7 @@ export function usePlannerScreen(initialDraft: PlannerDraftRecord | undefined) {
   }, [store, state]);
 
   function changeForm(changes: Partial<TripFormValues>) {
-    setState((current) => ({ ...current, form: { ...current.form, ...changes } }));
+    setState((current) => ({ ...current, form: applyTripFormChanges(current.form, changes) }));
   }
 
   function submitForm(): boolean {
@@ -112,12 +113,6 @@ export function usePlannerScreen(initialDraft: PlannerDraftRecord | undefined) {
     setState((current) => ({ ...current, step }));
   }
 
-  async function discardDraft() {
-    await store.deletePlannerDraft();
-    setFormErrors({});
-    setState(readPlannerState(undefined));
-  }
-
   return {
     ...state,
     formErrors,
@@ -126,6 +121,5 @@ export function usePlannerScreen(initialDraft: PlannerDraftRecord | undefined) {
     submitForm,
     keepAnswer,
     goToStep,
-    discardDraft,
   };
 }

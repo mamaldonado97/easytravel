@@ -1,6 +1,6 @@
 # 0002 · Esquema v3 y validación de la importación
 
-- **Estado:** aceptada
+- **Estado:** sustituida por el [ADR 0012](0012-trip-planning-v4.md) (el formato v3 se retiró el 2026-12-01; las capas 4 y 5 y la idea de una fixture inválida por código siguen vigentes)
 - **Fecha:** 2026-11-28
 
 ## Contexto

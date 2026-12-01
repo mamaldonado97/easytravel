@@ -1,4 +1,4 @@
-import type { V4ValidationIssueCode, ValidationIssueCode } from '../../src/features/import';
+import type { ValidationIssueCode } from '../../src/features/import';
 import type { JsonObject } from './v4Fixture';
 
 /** What a v4 fixture validates: the pasted text, or the plan (and guide) already parsed. */
@@ -7,9 +7,9 @@ export type V4FixtureInput =
   | { readonly plan: unknown; readonly guide?: unknown };
 
 /**
- * One invalid v4 answer per issue code the v4 format can raise, each derived
+ * One invalid answer per issue code, each derived
  * from the valid Lisbon plan (and guide) by a single change. Typed as a record
- * over every v4 code, so a new code cannot be added without its fixture.
+ * over every code, so a new code cannot be added without its fixture.
  */
 export interface InvalidV4Fixture {
   readonly description: string;
@@ -61,7 +61,7 @@ function everyTripDate(hours: string): Record<string, string> {
   return { '2026-12-11': hours, '2026-12-12': hours, '2026-12-13': hours };
 }
 
-export const INVALID_V4_FIXTURES: Record<V4ValidationIssueCode, InvalidV4Fixture> = {
+export const INVALID_V4_FIXTURES: Record<ValidationIssueCode, InvalidV4Fixture> = {
   MISSING_SECTION: {
     description: 'the plan has no days',
     build: changePlan(['dias'], undefined),

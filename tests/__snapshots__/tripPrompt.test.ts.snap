@@ -8,8 +8,8 @@ exports[`buildTripPrompt > is fixed by a snapshot, so any change to what the AI 
 - Fechas: 2026-12-11 a 2026-12-13 (3 días)
 - Viajeros: 2
 - Equipaje: solo mano
-- Llegada: 2026-12-11 23:55, Aeropuerto Humberto Delgado (LIS), aerolínea: sin indicar
-- Salida: 2026-12-13 21:45, Aeropuerto Humberto Delgado (LIS), aerolínea: sin indicar
+- Llegada: 2026-12-11 23:55, Aeropuerto Humberto Delgado (LIS)
+- Salida: 2026-12-13 21:45, Aeropuerto Humberto Delgado (LIS)
 - Alojamiento: Rua Martim Vaz 80, Lisboa
 - Ritmo: activo
 - Días sin actividades (solo llegada, salida o descanso): 2026-12-11
@@ -62,7 +62,7 @@ viaje: un objeto con
   - idioma: un texto — idioma local
   - aloj_lat: una latitud en grados decimales con 6 decimales, por ejemplo 38.716677 — coordenadas del alojamiento
   - aloj_lng: una longitud en grados decimales con 6 decimales, por ejemplo -9.138248
-  - llegada_terminal [opcional]: un texto — terminal de llegada; si no se indica la aerolínea, la habitual para ese vuelo, o se omite y se añade un aviso
+  - llegada_terminal [opcional]: un texto — la terminal habitual para ese vuelo; si no se puede deducir, omítela y añade un aviso
   - llegada_lat: una latitud en grados decimales con 6 decimales, por ejemplo 38.716677 — coordenadas del aeropuerto de llegada
   - llegada_lng: una longitud en grados decimales con 6 decimales, por ejemplo -9.138248
   - salida_terminal [opcional]: un texto — terminal de salida, con el mismo criterio

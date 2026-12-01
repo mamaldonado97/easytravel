@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { formatTimeOfDay } from '../src/domain/schedule';
 import {
   buildTripDocumentText,
   parseStoredTrip,
-  validateImportText,
   validatePlanText,
   validatePlanValue,
 } from '../src/features/import';
-import { loadFixture, VALID_LISBON_FIXTURE } from './fixtures/loadFixture';
 import {
   loadV4GuideEntries,
   loadV4Plan,
@@ -14,14 +13,11 @@ import {
   loadV4RequestValue,
 } from './fixtures/v4Fixture';
 
-const v3Trip = validateImportText(loadFixture(VALID_LISBON_FIXTURE)).trip;
-
-describe('valid Lisbon fixture in v4', () => {
+describe('valid Lisbon fixture', () => {
   const report = validatePlanValue({ request: loadV4Request(), plan: loadV4Plan() });
 
   it('passes every layer without issues', () => {
     expect(report.issues).toEqual([]);
-    expect(report.format).toBe('v4');
     expect(report.layers.map((layer) => [layer.layer, layer.status])).toEqual([
       ['structure', 'passed'],
       ['types', 'passed'],
@@ -31,31 +27,55 @@ describe('valid Lisbon fixture in v4', () => {
     expect(report.canCreateSheet).toBe(true);
   });
 
-  it('derives the same itinerary as the v3 fixture, times and order included', () => {
-    const stopTimes = (trip: typeof v3Trip) =>
-      trip?.itinerary.map((stop) => [
+  it('chains the stops without a time after the previous one and its transfer', () => {
+    const saturday = report.trip?.itinerary.filter((stop) => stop.date === '2026-12-12') ?? [];
+    expect(
+      saturday
+        .slice(0, 3)
+        .map((stop) => [
+          stop.title,
+          formatTimeOfDay(stop.startTime),
+          formatTimeOfDay(stop.endTime),
+        ]),
+    ).toEqual([
+      ['Desayuno en Martim Moniz', '09:00', '09:30'],
+      ['Miradouro da Senhora do Monte', '09:45', '10:05'],
+      ['Graça', '10:12', '10:32'],
+    ]);
+    // The arrival takes the flight's time and rolls past midnight into the accommodation.
+    expect(
+      report.trip?.itinerary.slice(0, 2).map((stop) => formatTimeOfDay(stop.startTime)),
+    ).toEqual(['23:55', '00:35']);
+  });
+
+  it('keeps the whole derived itinerary as it was checked against the v3 fixture', () => {
+    // When this was written, every day number, order, start and end time matched the v3 fixture.
+    expect(
+      report.trip?.itinerary.map((stop) => [
         stop.dayNumber,
         stop.order,
-        stop.startTime,
-        stop.endTime,
+        formatTimeOfDay(stop.startTime),
+        formatTimeOfDay(stop.endTime),
         stop.refId,
-      ]);
-    expect(stopTimes(report.trip)).toEqual(stopTimes(v3Trip));
+        stop.transferToNext.distanceMeters,
+      ]),
+    ).toMatchSnapshot();
   });
 
   it('calculates what the AI no longer writes', () => {
-    expect(report.trip?.meta.schemaVersion).toBe('4');
-    expect(report.trip?.days.map((day) => day.weekday)).toEqual(
-      v3Trip?.days.map((day) => day.weekday),
+    const trip = report.trip;
+    expect(trip?.meta.schemaVersion).toBe('4');
+    expect(trip?.days.map((day) => day.weekday)).toEqual(['friday', 'saturday', 'sunday']);
+    expect(trip?.places[0]?.googleMapsUrl).toBe(
+      'https://www.google.com/maps/search/?api=1&query=38.719209,-9.132777',
     );
-    expect(report.trip?.places.map((place) => place.googleMapsUrl)).toEqual(
-      v3Trip?.places.map((place) => place.googleMapsUrl),
-    );
-    expect(report.trip?.overview.airportBufferMinutes).toBe(90);
-    const [firstDay] = report.trip?.days ?? [];
-    // The v3 fixture says 07:42 and 17:13 for the first day.
+    expect(trip?.places[0]?.verifiedOn).toBe('2026-11-28');
+    expect(trip?.overview.airportBufferMinutes).toBe(90);
+    const [firstDay] = trip?.days ?? [];
+    // Published times for Lisbon that day: 07:42 and 17:13.
     expect(firstDay?.sunrise).toBeGreaterThanOrEqual(7 * 60 + 40);
     expect(firstDay?.sunset).toBeLessThanOrEqual(17 * 60 + 16);
+    expect(trip?.itinerary.at(-1)?.transferToNext.mode).toBe('none');
   });
 
   it('has no guide until one is added', () => {
@@ -69,7 +89,14 @@ describe('valid Lisbon fixture in v4', () => {
       guide: loadV4GuideEntries(),
     });
     expect(withGuide.issues).toEqual([]);
-    expect(withGuide.trip?.guideSections).toEqual(v3Trip?.guideSections);
+    expect(withGuide.trip?.guideSections).toHaveLength(70);
+    expect(withGuide.trip?.guideSections.slice(0, 5).map((section) => section.topic)).toEqual([
+      'whatYouSee',
+      'history',
+      'lookCloser',
+      'curiosity',
+      'guideTip',
+    ]);
   });
 
   it('finds the JSON inside a code block with text around it', () => {
@@ -77,7 +104,7 @@ describe('valid Lisbon fixture in v4', () => {
     expect(validatePlanText({ request: loadV4Request(), text }).issues).toEqual([]);
   });
 
-  it('is read back from the saved document, as are v3 trips', () => {
+  it('is read back from the saved document', () => {
     const sourceText = buildTripDocumentText({
       request: loadV4RequestValue(),
       plan: loadV4Plan(),
@@ -85,8 +112,16 @@ describe('valid Lisbon fixture in v4', () => {
     });
     expect(parseStoredTrip(sourceText)?.itinerary).toHaveLength(23);
     expect(parseStoredTrip(sourceText)?.guideSections).toHaveLength(70);
-    expect(parseStoredTrip(loadFixture(VALID_LISBON_FIXTURE))?.meta.schemaVersion).toBe('3');
     expect(parseStoredTrip('{"formato":"otro"}')).toBeUndefined();
     expect(parseStoredTrip('{ no es json')).toBeUndefined();
+    expect(parseStoredTrip('===INICIO_SALIDA v3===')).toBeUndefined();
+  });
+
+  it('cannot be read back when the saved form is no longer valid', () => {
+    const sourceText = buildTripDocumentText({
+      request: { ...loadV4RequestValue(), viajeros: 0 },
+      plan: loadV4Plan(),
+    });
+    expect(parseStoredTrip(sourceText)).toBeUndefined();
   });
 });

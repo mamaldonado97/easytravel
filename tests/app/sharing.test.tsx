@@ -5,6 +5,7 @@ import { buildShareLinkUrl } from '../../src/features/sharing';
 import { ANA, createFakeAccountServices, FakeAccountSession, LUIS } from '../fakes/fakeAccount';
 import { FakeCloud, newCloudTrip } from '../fakes/fakeCloud';
 import { lisbonText } from '../fixtures/lisbonTrip';
+import { openSavedLisbonTrip } from './lisbonTripSetup';
 import { renderApp } from './renderApp';
 
 const TRIP_ID = 'ana-trip';
@@ -103,12 +104,7 @@ describe('sharing a trip by email', () => {
   });
 
   it('is not offered for a trip that is only on this device', async () => {
-    renderApp('/importar');
-    fireEvent.change(await screen.findByLabelText('Respuesta de la IA'), {
-      target: { value: lisbonText },
-    });
-    fireEvent.click(await screen.findByRole('button', { name: 'Guardar viaje' }));
-    await screen.findByRole('heading', { name: 'Lisboa' });
+    await openSavedLisbonTrip();
     fireEvent.click(screen.getByRole('link', { name: 'Resumen' }));
     await screen.findByRole('heading', { name: 'Resumen' });
     expect(screen.queryByRole('link', { name: 'Compartir' })).not.toBeInTheDocument();

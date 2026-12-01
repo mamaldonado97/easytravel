@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router';
 import type { PlannerDraftRecord } from '../../../infrastructure/storage';
 import { es } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
-import { Button, ButtonLink, LoadingState, ScreenHeader } from '../../../shared/ui';
+import { LoadingState, ScreenHeader } from '../../../shared/ui';
 import { PlanImportPanel, useImportDraftStore } from '../../import';
 import {
   PLANNER_STEPS,
@@ -60,10 +60,10 @@ function Planner({ initialDraft }: { readonly initialDraft: PlannerDraftRecord |
       {planner.step === 'prompt' && (
         <PromptStep
           prompt={planner.prompt}
-          onContinue={() => {
+          onEnterAnswer={() => {
             planner.goToStep('answer');
           }}
-          onEditTrip={() => {
+          onCancel={() => {
             planner.goToStep('form');
           }}
         />
@@ -76,28 +76,12 @@ function Planner({ initialDraft }: { readonly initialDraft: PlannerDraftRecord |
             savedAnswerText={planner.answerText}
             onCompleteAnswer={planner.keepAnswer}
             onSaved={(tripId) => void finish(tripId)}
+            onCancel={() => {
+              planner.goToStep('prompt');
+            }}
           />
-          <div className={styles.actions}>
-            <Button
-              variant="ghost"
-              isFullWidth
-              onClick={() => {
-                planner.goToStep('prompt');
-              }}
-            >
-              {es.planner.backToPrompt}
-            </Button>
-          </div>
         </>
       )}
-      <div className={styles.actions}>
-        <Button variant="danger" iconName="trash" onClick={() => void planner.discardDraft()}>
-          {es.planner.discardDraft}
-        </Button>
-        <ButtonLink to={routes.importTrip()} variant="ghost">
-          {es.planner.legacyImport}
-        </ButtonLink>
-      </div>
     </main>
   );
 }

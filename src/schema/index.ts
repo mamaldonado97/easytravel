@@ -1,4 +1,4 @@
-// Single source of truth for the v3 import format (see docs/prompt-viaje-v3.md).
+// The trip format the AI answers in (ADR 0012): field formats, enums, ids and the v4 contracts.
 export {
   GUIDE_SECTION_TOPICS_IN_ORDER,
   guideSectionTopicEnum,
@@ -13,7 +13,6 @@ export {
 export {
   COORDINATE_DECIMALS,
   LIST_SEPARATOR,
-  SCHEMA_VERSION,
   type FieldFailureCode,
   type FieldFormat,
   type FieldWarningCode,
@@ -32,20 +31,7 @@ export {
   SECTION_NAMES,
   UNVERIFIED_FIELDS_COLUMN,
   type CellIssueParams,
-  type ColumnDefinition,
-  type ColumnMap,
   type ColumnPresence,
-  type ParsedRow,
-  type RawRow,
-  type SectionDefinition,
   type SectionName,
 } from './sectionDefinition';
-export {
-  getSectionDefinition,
-  SECTION_DEFINITIONS,
-  type AnySectionDefinition,
-  type SectionEntityByName,
-} from './sectionRegistry';
-export { GUIDE_SECTIONS_PER_PLACE } from './sections/guia';
-export { serializeGridsAsImportText, serializeTripToGrids, type SectionGrid } from './tripTables';
 export * from './v4';

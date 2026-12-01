@@ -80,7 +80,7 @@ Las reglas compartidas descartan en v4 las incidencias de los códigos que solo 
 
 Los datos calculados no se guardan: se vuelven a calcular al leer, así que un arreglo en el cálculo llega también a los viajes ya guardados.
 
-`parseTrip` mira el contenido y elige el lector v3 o el v4. Los viajes v3 se siguen leyendo, y pegar una salida v3 sigue funcionando.
+`parseStoredTrip` lee el documento v4 (al principio también leía v3; ver «Cambios tras probarlo»).
 
 ### Validación
 
@@ -110,12 +110,22 @@ La guía sale del prompt principal. Una vez guardado el viaje, quien puede edita
 - **Inicio.** «Planificar un viaje nuevo» lleva al planificador. El importador v3 sigue en `/importar`, enlazado como «Importar un texto del formato anterior», hasta la fase D.
 - **Ubicación de los errores.** En v4, cada incidencia muestra su ruta («Dónde: lugares[0].categoria») en lugar de sección, fila y columna.
 
+### Cambios tras probarlo (2026-12-01)
+
+- **v3 retirado del todo.** Por ahora la app la usa una sola persona, así que se borran el importador v3 (`/importar`), su parser CSV, su prompt (`docs/prompt-viaje-v3.md`), sus fixtures y las reglas que solo comprobaban campos que v4 calcula. Los viajes v3 ya guardados dejan de abrirse: hay que planificarlos de nuevo. Se va también la dependencia `papaparse`, que solo usaba el parser CSV, y los tipos de Node se declaran de forma explícita en `tsconfig.app.json` (antes llegaban a través de `@types/papaparse`).
+- **Sin aerolínea en el formulario.** El prompt pide la terminal habitual para el vuelo y un aviso si no se puede deducir.
+- **Fechas de los vuelos por defecto:** la llegada sigue al primer día y la vuelta al último, mientras estén vacías o sigan igual (`applyTripFormChanges`).
+- **Pasos más directos:**
+  - **Paso 2:** instrucciones, «Copiar prompt», y abajo «Introducir la respuesta» y «Cancelar», que vuelve al formulario. El prompt solo se muestra si falla el copiado.
+  - **Paso 3:** la respuesta y su validación; «Generar corrección» solo si hay errores; abajo «Guardar viaje» y «Cancelar», que vuelve al prompt.
+  - «Cancelar» nunca borra nada: el borrador se conserva hasta guardar el viaje.
+
 ## Fases
 
 - **A. Contrato y validador v4, sin interfaz:** `src/schema/v4/`, cálculo de los campos derivados en `domain/`, lectura tolerante, validación con rutas, lector doble v3/v4 en `parseTrip`, fixture válida de Lisboa en v4 y una inválida por cada código de v4.
 - **B. Formulario, prompt y pantalla:** el formulario (guardado en el borrador), el generador del prompt, pegar y validar la respuesta, la corrección por claves y guardar.
 - **C. Guía opcional:** el prompt de la guía, importarla a un viaje guardado (`TripRepository.replaceTripSource`) y la interfaz sin guía.
-- **D. Cierre:** documentación (`CLAUDE.md`, `docs/prompt-viaje-v4.md` de ejemplo generado), Playwright y retirar el prompt v3 de la interfaz.
+- **D. Cierre:** documentación y Playwright. Retirar v3 se adelantó (ver «Cambios tras probarlo»).
 
 ## Consecuencias
 

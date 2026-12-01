@@ -23,14 +23,6 @@ export const storedTripRecordSchema = z.object({
 });
 export type StoredTripRecord = z.infer<typeof storedTripRecordSchema>;
 
-/** The import in progress, kept until it becomes a trip. */
-export const importDraftRecordSchema = z.object({
-  draftId: z.string().min(1),
-  text: z.string(),
-  updatedAt: z.string(),
-});
-export type ImportDraftRecord = z.infer<typeof importDraftRecordSchema>;
-
 /**
  * The trip being planned (v4), kept until it becomes a trip. Its parts are
  * `unknown` here: the planner validates them with its own schemas.

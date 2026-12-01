@@ -130,22 +130,14 @@ textarea.input {
   margin: 0;
 }
 
+.stepFooter {
+  margin-top: 24px;
+}
+
 .tips {
   margin: 0 0 16px;
   padding-left: 20px;
   color: var(--color-text-muted);
-}
-
-.promptBox {
-  margin: 0 0 16px;
-}
-
-.promptBox summary {
-  min-height: var(--touch-target);
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  font-weight: 600;
 }
 
 .promptText {

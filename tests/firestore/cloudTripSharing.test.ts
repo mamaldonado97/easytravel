@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { collection, getDocs, waitForPendingWrites, type Firestore } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { validateImportText } from '../../src/features/import';
+import { parseStoredTrip } from '../../src/features/import';
 import {
   createCloudTripRepository,
   createCloudTripSharing,
@@ -34,7 +34,7 @@ function servicesFor(user: AccountUser) {
     trips: createCloudTripRepository({
       firestore,
       user,
-      parseTrip: (sourceText) => validateImportText(sourceText).trip,
+      parseTrip: parseStoredTrip,
       now: () => NOW,
       onWriteError: (error) => writeErrors.push(error),
     }),

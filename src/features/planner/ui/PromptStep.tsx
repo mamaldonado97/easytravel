@@ -5,12 +5,12 @@ import styles from './planner.module.css';
 
 interface PromptStepProps {
   readonly prompt: string;
-  readonly onContinue: () => void;
-  readonly onEditTrip: () => void;
+  readonly onEnterAnswer: () => void;
+  readonly onCancel: () => void;
 }
 
-/** Step 2: the prompt to copy into the traveller's own AI assistant. */
-export function PromptStep({ prompt, onContinue, onEditTrip }: PromptStepProps) {
+/** Step 2: how to use the prompt, the button to copy it and the way on to the answer. */
+export function PromptStep({ prompt, onEnterAnswer, onCancel }: PromptStepProps) {
   const clipboard = useCopyToClipboard();
   return (
     <>
@@ -25,25 +25,24 @@ export function PromptStep({ prompt, onContinue, onEditTrip }: PromptStepProps) 
           {es.planner.copyPrompt}
         </Button>
         {clipboard.status === 'copied' && <p role="status">{es.planner.promptCopied}</p>}
-        {clipboard.status === 'failed' && <p role="alert">{es.planner.promptCopyFailed}</p>}
+        {clipboard.status === 'failed' && (
+          <div role="alert">
+            <p>{es.planner.promptCopyFailed}</p>
+            <textarea
+              className={styles.promptText}
+              readOnly
+              value={prompt}
+              aria-label={es.planner.steps.prompt}
+            />
+          </div>
+        )}
       </div>
-      <details className={styles.promptBox} open={clipboard.status === 'failed'}>
-        <summary>
-          {es.planner.showPrompt} · {es.planner.promptSize(prompt.length)}
-        </summary>
-        <textarea
-          className={styles.promptText}
-          readOnly
-          value={prompt}
-          aria-label={es.planner.steps.prompt}
-        />
-      </details>
-      <div className={styles.actions}>
-        <Button variant="secondary" isFullWidth onClick={onContinue}>
-          {es.planner.haveAnswer}
+      <div className={`${styles.actions ?? ''} ${styles.stepFooter ?? ''}`}>
+        <Button variant="secondary" isFullWidth onClick={onEnterAnswer}>
+          {es.planner.enterAnswer}
         </Button>
-        <Button variant="ghost" isFullWidth onClick={onEditTrip}>
-          {es.planner.editTrip}
+        <Button variant="ghost" isFullWidth onClick={onCancel}>
+          {es.planner.cancel}
         </Button>
       </div>
     </>

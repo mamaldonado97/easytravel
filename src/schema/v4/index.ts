@@ -8,7 +8,12 @@ export {
   type JsonPath,
   type RowPathIndex,
 } from './deriveTrip';
-export { GUIDE_FORMAT, guideEntriesSchema, type ParsedGuidePlace } from './guideContract';
+export {
+  GUIDE_FORMAT,
+  GUIDE_SECTIONS_PER_PLACE,
+  guideEntriesSchema,
+  type ParsedGuidePlace,
+} from './guideContract';
 export {
   describeJsonValue,
   type JsonFieldIssueParams,

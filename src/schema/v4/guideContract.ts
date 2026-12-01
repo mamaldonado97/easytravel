@@ -3,6 +3,9 @@ import { placeIdFormat } from '../ids';
 import { createJsonIdFormat, jsonTextFormat } from './jsonFormats';
 import { defineJsonRecord, requiredField } from './jsonRecord';
 
+/** Sections per place, in the order of `GUIDE_SECTION_TOPICS_IN_ORDER`. */
+export const GUIDE_SECTIONS_PER_PLACE = 5;
+
 /** Value of `formato` in the AI's answer to the optional guide prompt. */
 export const GUIDE_FORMAT = 'wayze-guia-v4';
 

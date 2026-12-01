@@ -5,7 +5,6 @@ import {
   tripDocumentEnvelopeSchema,
   tripRequestSchema,
 } from '../../../../schema';
-import { validateImportText } from '../validateImport';
 import { validatePlanValue } from './validatePlan';
 
 function readJson(text: string): unknown {
@@ -16,17 +15,12 @@ function readJson(text: string): unknown {
   }
 }
 
-/** Whether a saved `sourceText` is a v4 document rather than a v3 prompt output. */
-export function isTripDocumentText(sourceText: string): boolean {
-  return sourceText.trimStart().startsWith('{');
-}
-
 /**
- * The trip of a saved v4 document, validated exactly as when it was imported
+ * The trip of a saved document (`sourceText`), validated exactly as when it was imported
  * (and with its calculated fields worked out again), or `undefined` if it is
  * no longer valid.
  */
-export function parseTripDocument(sourceText: string): Trip | undefined {
+export function parseStoredTrip(sourceText: string): Trip | undefined {
   const envelope = tripDocumentEnvelopeSchema.safeParse(readJson(sourceText));
   if (!envelope.success) {
     return undefined;
@@ -40,13 +34,6 @@ export function parseTripDocument(sourceText: string): Trip | undefined {
     plan: envelope.data.plan,
     guide: envelope.data.guia,
   }).trip;
-}
-
-/** The trip in any saved `sourceText`: a v4 document or, for older trips, a v3 prompt output. */
-export function parseStoredTrip(sourceText: string): Trip | undefined {
-  return isTripDocumentText(sourceText)
-    ? parseTripDocument(sourceText)
-    : validateImportText(sourceText).trip;
 }
 
 /** The `sourceText` to save for a validated v4 plan, optionally with its guide. */

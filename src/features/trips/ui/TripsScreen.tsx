@@ -38,9 +38,6 @@ export function TripsScreen() {
         <ButtonLink to={routes.planTrip()} iconName="plus" isFullWidth>
           {es.home.importNew}
         </ButtonLink>
-        <ButtonLink to={routes.importTrip()} variant="ghost" isFullWidth>
-          {es.home.importLegacy}
-        </ButtonLink>
       </div>
       {tripsQuery.isPending && <LoadingState />}
       {tripsQuery.isError && <ErrorState onRetry={() => void tripsQuery.refetch()} />}

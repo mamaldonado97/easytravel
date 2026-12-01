@@ -22,7 +22,7 @@ export function validateBusinessRules(
   const timelines = buildItineraryTimelines(trip.itinerary);
   return [
     ...validateTripCalendar(trip),
-    ...validateItineraryTimes(trip, timelines),
+    ...validateItineraryTimes(timelines),
     ...validateOpeningHours(trip, timelines),
     ...validateAirportDeparture(trip, timelines),
     ...validateMeals(trip),

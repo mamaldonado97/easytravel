@@ -17,10 +17,14 @@ import {
 } from '../../../../schema';
 import { es } from '../../../../shared/i18n';
 import { validateBusinessRules } from '../businessRules/validateBusinessRules';
-import type { ImportTextKind } from '../parseImportStructure';
 import { validateReferences } from '../validateReferences';
-import { canIssueArise, createIssue, isError, type ValidationIssue } from '../validationIssue';
-import { buildReport, type ImportValidationReport, type PipelineState } from '../validationReport';
+import { createIssue, isError, type ValidationIssue } from '../validationIssue';
+import {
+  buildReport,
+  type ImportTextKind,
+  type ImportValidationReport,
+  type PipelineState,
+} from '../validationReport';
 import { checkPlanRecords } from './checkPlanRecords';
 import { extractJsonValue } from './extractJsonValue';
 import { addJsonPath, locateInJson, toJsonIssue } from './jsonIssues';
@@ -118,19 +122,12 @@ function runTypeLayer(state: PipelineState, input: PlanValidationInput): ParsedP
   };
 }
 
-/**
- * Points the shared rules' issues at the JSON. Issues of v3-only codes are
- * dropped: in v4 they are either impossible (the app calculates the value) or
- * repeat another issue (days and stops are one list, so a date outside the
- * trip is already a days mismatch).
- */
+/** Points the shared rules' issues, located by rows of the trip, at the JSON. */
 function locateRuleIssues(
   issues: readonly ValidationIssue[],
   rowPaths: RowPathIndex,
 ): ValidationIssue[] {
-  return issues
-    .filter((issue) => canIssueArise(issue.code, 'v4'))
-    .map((issue) => addJsonPath(issue, rowPaths));
+  return issues.map((issue) => addJsonPath(issue, rowPaths));
 }
 
 function runCrossSectionLayers(params: {
@@ -198,20 +195,20 @@ export function validatePlanValue(input: PlanValidationInput): ImportValidationR
         message: messages.jsonTypeMismatch('plan'),
       }),
     );
-    return buildReport({ format: 'v4', kind: 'fullOutput', state, trip: undefined });
+    return buildReport({ kind: 'fullOutput', state, trip: undefined });
   }
   const kind = getPlanKind(input.plan);
   state.issues.push(...checkFormatMarker(input.plan));
   if (state.issues.length > 0) {
-    return buildReport({ format: 'v4', kind, state, trip: undefined });
+    return buildReport({ kind, state, trip: undefined });
   }
   if (kind === 'correction') {
     state.layersRun.add('types');
     state.issues.push(...validateCorrectionKeys(input.plan), ...checkPlanRecords(input.plan));
-    return buildReport({ format: 'v4', kind, state, trip: undefined });
+    return buildReport({ kind, state, trip: undefined });
   }
   const trip = validateFullPlan(state, input);
-  return buildReport({ format: 'v4', kind, state, trip });
+  return buildReport({ kind, state, trip });
 }
 
 /** Validates the text pasted from the AI: finds its JSON, then validates it as a plan. */
@@ -223,7 +220,7 @@ export function validatePlanText(params: {
   if (!extraction.ok) {
     const state = createState();
     state.issues.push(extraction.error);
-    return buildReport({ format: 'v4', kind: 'fullOutput', state, trip: undefined });
+    return buildReport({ kind: 'fullOutput', state, trip: undefined });
   }
   return validatePlanValue({ request: params.request, plan: extraction.value });
 }

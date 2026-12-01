@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { IsoDate } from '../src/domain/schedule';
 import {
   createEmptyTripForm,
+  applyTripFormChanges,
   listFormTripDates,
   readTripFormValues,
   validateTripForm,
@@ -31,7 +32,7 @@ function lisbonForm(changes: Partial<TripFormValues> = {}): TripFormValues {
 
 describe('validateTripForm', () => {
   it('turns a complete form into the trip request', () => {
-    const result = validateTripForm(lisbonForm({ arrivalAirline: '  TAP ', mustSee: ' ' }), TODAY);
+    const result = validateTripForm(lisbonForm({ destination: '  Lisboa ', mustSee: ' ' }), TODAY);
     expect(result.ok).toBe(true);
     if (!result.ok) {
       return;
@@ -40,8 +41,7 @@ describe('validateTripForm', () => {
       destination: 'Lisboa',
       travelerCount: 2,
       luggage: 'carryOnOnly',
-      arrival: { dateTime: { date: '2026-12-11', minutesOfDay: 23 * 60 + 55 }, airline: 'TAP' },
-      departure: { airline: undefined },
+      arrival: { dateTime: { date: '2026-12-11', minutesOfDay: 23 * 60 + 55 } },
       restDates: ['2026-12-11'],
       mustSee: undefined,
       createdOn: TODAY,
@@ -98,5 +98,18 @@ describe('trip form helpers', () => {
       destination: 'Oporto',
       pace: 'normal',
     });
+  });
+
+  it('fills the flight dates with the trip dates until they are changed by hand', () => {
+    const empty = createEmptyTripForm();
+    const withStart = applyTripFormChanges(empty, { startDate: '2026-12-11' });
+    const withEnd = applyTripFormChanges(withStart, { endDate: '2026-12-13' });
+    expect([withEnd.arrivalDate, withEnd.departureDate]).toEqual(['2026-12-11', '2026-12-13']);
+    const movedStart = applyTripFormChanges(withEnd, { startDate: '2026-12-10' });
+    expect(movedStart.arrivalDate).toBe('2026-12-10');
+    const handPicked = applyTripFormChanges(movedStart, { arrivalDate: '2026-12-11' });
+    expect(applyTripFormChanges(handPicked, { startDate: '2026-12-09' }).arrivalDate).toBe(
+      '2026-12-11',
+    );
   });
 });

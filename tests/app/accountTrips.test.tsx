@@ -1,14 +1,15 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getStopId } from '../../src/domain/trip';
-import { validateImportText } from '../../src/features/import';
+import { parseStoredTrip } from '../../src/features/import';
 import { createTripRepository, type EasyTravelDatabase } from '../../src/infrastructure/storage';
 import { ANA, createFakeAccountServices, FakeAccountSession, LUIS } from '../fakes/fakeAccount';
 import { FakeCloud, newCloudTrip } from '../fakes/fakeCloud';
 import { lisbonText, loadLisbonTrip } from '../fixtures/lisbonTrip';
+import { planLisbonTrip } from './lisbonTripSetup';
 import { createTestDatabase, renderApp } from './renderApp';
 
-const parseTrip = (sourceText: string) => validateImportText(sourceText).trip;
+const parseTrip = parseStoredTrip;
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-28T10:00:00Z') });
@@ -44,15 +45,9 @@ async function saveDeviceTrip(database: EasyTravelDatabase) {
 }
 
 describe('trips in the account', () => {
-  it('saves an imported trip in the account', async () => {
+  it('saves a planned trip in the account', async () => {
     const { services, cloud } = signedInAs(ANA);
-    renderApp('/importar', { accountServices: services });
-    fireEvent.change(await screen.findByLabelText('Respuesta de la IA'), {
-      target: { value: lisbonText },
-    });
-    expect(await screen.findByText(/Se guarda en tu cuenta/)).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole('button', { name: 'Guardar viaje' }));
-    await screen.findByRole('heading', { name: 'Lisboa' });
+    await planLisbonTrip({ accountServices: services });
 
     expect([...cloud.trips.values()].map((trip) => trip.ownerEmail)).toEqual([ANA.email]);
     fireEvent.click(screen.getAllByRole('link', { name: 'Volver' })[0] as HTMLElement);

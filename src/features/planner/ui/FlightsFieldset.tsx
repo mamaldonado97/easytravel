@@ -15,13 +15,11 @@ export function FlightsFieldset(props: TripFormSectionProps) {
           date: 'arrivalDate',
           time: 'arrivalTime',
           airport: 'arrivalAirport',
-          airline: 'arrivalAirline',
         }}
         labels={{
           date: fields.arrivalDate,
           time: fields.arrivalTime,
           airport: fields.arrivalAirport,
-          airline: fields.arrivalAirline,
         }}
       />
       <FlightFields
@@ -30,13 +28,11 @@ export function FlightsFieldset(props: TripFormSectionProps) {
           date: 'departureDate',
           time: 'departureTime',
           airport: 'departureAirport',
-          airline: 'departureAirline',
         }}
         labels={{
           date: fields.departureDate,
           time: fields.departureTime,
           airport: fields.departureAirport,
-          airline: fields.departureAirline,
         }}
       />
     </fieldset>

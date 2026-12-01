@@ -6,10 +6,8 @@
   "equipaje": "solo mano",
   "llegada_fecha_hora": "2026-12-11 23:55",
   "llegada_aeropuerto": "Aeropuerto Humberto Delgado (LIS)",
-  "llegada_aerolinea": null,
   "salida_fecha_hora": "2026-12-13 21:45",
   "salida_aeropuerto": "Aeropuerto Humberto Delgado (LIS)",
-  "salida_aerolinea": null,
   "aloj_direccion": "Rua Martim Vaz 80, Lisboa",
   "ritmo": "activo",
   "dias_sin_actividades": [

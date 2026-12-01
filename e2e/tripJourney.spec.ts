@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { importLisbonTrip } from './importTrip';
 
-test('imports the Lisbon trip and walks through a day, a place, a meal and the summary', async ({
+test('plans the Lisbon trip and walks through a day, a place, a meal and the summary', async ({
   page,
 }) => {
   await importLisbonTrip(page);
@@ -12,8 +12,8 @@ test('imports the Lisbon trip and walks through a day, a place, a meal and the s
 
   await timeline.getByRole('link', { name: /Castelo de São Jorge/ }).click();
   await expect(page.getByRole('heading', { name: 'Castelo de São Jorge', level: 1 })).toBeVisible();
-  await page.getByRole('button', { name: 'Leer la explicación completa' }).click();
-  await expect(page.getByRole('heading', { name: 'Un poco de historia' })).toBeVisible();
+  // A planned trip has no guide until one is added (ADR 0012, phase C), so the card is not shown.
+  await expect(page.getByRole('button', { name: 'Leer la explicación completa' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Volver' }).click();
 
   await page.getByRole('button', { name: 'Marcar Graça como visitada' }).click();

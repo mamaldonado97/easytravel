@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ANA, createFakeAccountServices, FakeAccountSession, LUIS } from '../fakes/fakeAccount';
 import { FakeCloud, newCloudTrip } from '../fakes/fakeCloud';
 import { lisbonText } from '../fixtures/lisbonTrip';
+import { openSavedLisbonTrip } from './lisbonTripSetup';
 import { renderApp } from './renderApp';
 
 const TRIP_ID = 'ana-trip';
@@ -15,16 +16,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
 });
-
-async function importLisbonTrip() {
-  const app = renderApp('/importar');
-  fireEvent.change(await screen.findByLabelText('Respuesta de la IA'), {
-    target: { value: lisbonText },
-  });
-  fireEvent.click(await screen.findByRole('button', { name: 'Guardar viaje' }));
-  await screen.findByRole('heading', { name: 'Lisboa' });
-  return app;
-}
 
 function getBottomNav() {
   return within(screen.getByRole('navigation', { name: 'Secciones del viaje' }));
@@ -46,7 +37,7 @@ function renderSharedTrip(role: 'reader' | 'writer', path: string) {
 
 describe('the Reservas tab', () => {
   it('counts the pending ones on the tab, and hides the count at zero', async () => {
-    await importLisbonTrip();
+    await openSavedLisbonTrip();
     expect(getBottomNav().getByRole('link', { name: 'Reservas, 1 pendiente' })).toHaveTextContent(
       '1',
     );
@@ -62,7 +53,7 @@ describe('the Reservas tab', () => {
   });
 
   it('shows what, when and how much, and marks it in place, with an optional time and note', async () => {
-    const { dependencies } = await importLisbonTrip();
+    const { dependencies } = await openSavedLisbonTrip();
     fireEvent.click(getBottomNav().getByRole('link', { name: /^Reservas/ }));
     expect(await screen.findByRole('heading', { name: 'Reservas', level: 1 })).toBeInTheDocument();
 
@@ -112,7 +103,7 @@ describe('the Reservas tab', () => {
   });
 
   it('can be undone right after marking it', async () => {
-    const { dependencies } = await importLisbonTrip();
+    const { dependencies } = await openSavedLisbonTrip();
     fireEvent.click(getBottomNav().getByRole('link', { name: /^Reservas/ }));
     fireEvent.click(
       await screen.findByRole('button', { name: `Marcar ${JERONIMOS} como reservado` }),
@@ -129,7 +120,7 @@ describe('the Reservas tab', () => {
   });
 
   it('shows on the day whether the stop is booked', async () => {
-    await importLisbonTrip();
+    await openSavedLisbonTrip();
     fireEvent.click(screen.getByRole('tab', { name: /Día 3/ }));
     const stop = (await screen.findByText(JERONIMOS)).closest('li');
     expect(within(stop as HTMLElement).getByText('Sin reservar')).toBeInTheDocument();
@@ -149,7 +140,7 @@ describe('the Reservas tab', () => {
   });
 
   it('stops counting booked ones in "Mis viajes"', async () => {
-    await importLisbonTrip();
+    await openSavedLisbonTrip();
     fireEvent.click(getBottomNav().getByRole('link', { name: /^Reservas/ }));
     fireEvent.click(
       await screen.findByRole('button', { name: `Marcar ${JERONIMOS} como reservado` }),

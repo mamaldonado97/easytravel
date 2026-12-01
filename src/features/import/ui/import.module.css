@@ -128,6 +128,12 @@
   font-weight: 600;
 }
 
+.reviewNote {
+  margin: 10px 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
 .issueCard {
   padding: 14px;
   border: 1px solid var(--color-border);

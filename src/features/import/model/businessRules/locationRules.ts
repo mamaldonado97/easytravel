@@ -1,35 +1,8 @@
-import {
-  buildGoogleMapsPlaceUrl,
-  doesGoogleMapsUrlMatchCoordinates,
-} from '../../../../domain/routing';
-import type { Trip, VerifiedLocation } from '../../../../domain/trip';
-import type { SectionName } from '../../../../schema';
+import type { Trip } from '../../../../domain/trip';
 import { es } from '../../../../shared/i18n';
 import { createIssue, type ValidationIssue } from '../validationIssue';
 
 const { messages, expected } = es.importValidation;
-
-function checkMapsUrls(
-  sectionName: SectionName,
-  locations: readonly VerifiedLocation[],
-): ValidationIssue[] {
-  return locations.flatMap((location, index) => {
-    if (doesGoogleMapsUrlMatchCoordinates(location.googleMapsUrl, location.coordinates)) {
-      return [];
-    }
-    return [
-      createIssue({
-        code: 'GOOGLE_MAPS_URL_MISMATCH',
-        section: sectionName,
-        rowNumber: index + 1,
-        column: 'google_maps_url',
-        receivedValue: location.googleMapsUrl,
-        expectedDescription: expected.mapsUrl(buildGoogleMapsPlaceUrl(location.coordinates)),
-        message: messages.googleMapsUrlMismatch,
-      }),
-    ];
-  });
-}
 
 function checkRainPlans(trip: Trip): ValidationIssue[] {
   return trip.itinerary.flatMap((stop, index) => {
@@ -52,11 +25,7 @@ function checkRainPlans(trip: Trip): ValidationIssue[] {
   });
 }
 
-/** Map links match the coordinates, and outdoor stops have an indoor plan B. */
+/** Outdoor stops have an indoor plan B. */
 export function validateLocations(trip: Trip): ValidationIssue[] {
-  return [
-    ...checkMapsUrls('lugares', trip.places),
-    ...checkMapsUrls('restaurantes', trip.restaurants),
-    ...checkRainPlans(trip),
-  ];
+  return checkRainPlans(trip);
 }

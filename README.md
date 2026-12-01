@@ -2,8 +2,8 @@
 
 Aplicación web instalable (PWA), pensada para el móvil, para **llevar el itinerario de un viaje**.
 
-1. Fuera de la app, un asistente de IA con búsqueda web ejecuta [`docs/prompt-viaje-v3.md`](docs/prompt-viaje-v3.md) para un destino y devuelve 10 tablas CSV entre marcadores.
-2. Se pega ese texto en la app, que lo valida a fondo y lo guarda en la cuenta del usuario (o solo en el dispositivo, sin cuenta).
+1. En la app se rellena un formulario con el viaje (destino, fechas, vuelos, alojamiento, ritmo y preferencias) y la app prepara un prompt.
+2. Ese prompt se pega en cualquier asistente de IA con búsqueda web, que devuelve el plan en JSON. Se pega la respuesta en la app, que la valida a fondo, ayuda a pedir correcciones y guarda el viaje en la cuenta del usuario (o solo en el dispositivo, sin cuenta).
 3. La app muestra el viaje día a día: paradas con explicación de guía, comidas, mapa y resumen.
 4. El viaje se comparte por correo o con un enlace, y funciona sin conexión.
 
@@ -49,11 +49,11 @@ El hook `pre-commit` de Husky ejecuta lint-staged, `typecheck` y `test`. La CI d
 src/
   app/             arranque, router, providers y layout
   domain/          modelo y reglas de negocio puras (sin React ni Google)
-  schema/          fuente única del formato v3 de importación
+  schema/          fuente única del formato del viaje (contratos JSON v4)
   features/        una carpeta por funcionalidad; solo se importa su index.ts
   infrastructure/  Firebase (cuentas y Firestore) e IndexedDB
   shared/          UI genérica, hooks, textos (i18n/es.ts) y utilidades
-tests/fixtures/    salidas del prompt válidas e inválidas
+tests/fixtures/    respuestas de la IA válidas e inválidas
 docs/adr/          decisiones de arquitectura
 ```
 

@@ -3,7 +3,7 @@ import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/
 import { doc, setDoc, waitForPendingWrites, type Firestore } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { TripRepository } from '../../src/domain/trip';
-import { validateImportText } from '../../src/features/import';
+import { parseStoredTrip } from '../../src/features/import';
 import { createCloudTripRepository, type AccountUser } from '../../src/infrastructure/firebase';
 import { lisbonText } from '../fixtures/lisbonTrip';
 
@@ -41,7 +41,7 @@ function repositoryFor(user: AccountUser): {
   const repository = createCloudTripRepository({
     firestore,
     user,
-    parseTrip: (sourceText) => validateImportText(sourceText).trip,
+    parseTrip: parseStoredTrip,
     now: () => NOW,
     onWriteError: (error) => errors.push(error),
   });

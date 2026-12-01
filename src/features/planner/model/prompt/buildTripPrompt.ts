@@ -25,7 +25,7 @@ function formatDateTime(dateTime: LocalDateTime): string {
 }
 
 function describeFlight(flight: PlannedFlight): string {
-  return `${formatDateTime(flight.dateTime)}, ${flight.airport}, aerolínea: ${flight.airline ?? NOT_GIVEN}`;
+  return `${formatDateTime(flight.dateTime)}, ${flight.airport}`;
 }
 
 function orNotGiven(text: string | undefined): string {

@@ -1,9 +1,5 @@
 import type { Trip } from '../../../../domain/trip';
-import {
-  GUIDE_SECTION_TOPICS_IN_ORDER,
-  GUIDE_SECTIONS_PER_PLACE,
-  guideSectionTopicEnum,
-} from '../../../../schema';
+import { GUIDE_SECTIONS_PER_PLACE } from '../../../../schema';
 import { es } from '../../../../shared/i18n';
 import { createIssue, type ValidationIssue } from '../validationIssue';
 
@@ -48,20 +44,6 @@ function checkGuideRows(trip: Trip): ValidationIssue[] {
   return trip.guideSections.flatMap((section, index) => {
     const location = { section: 'guia', rowNumber: index + 1 } as const;
     const issues: ValidationIssue[] = [];
-    const expectedTopic = GUIDE_SECTION_TOPICS_IN_ORDER[section.order - 1];
-    if (expectedTopic !== undefined && expectedTopic !== section.topic) {
-      const expectedTitle = guideSectionTopicEnum.format.serialize(expectedTopic);
-      issues.push(
-        createIssue({
-          ...location,
-          code: 'GUIDE_TITLE_MISMATCH',
-          column: 'titulo',
-          receivedValue: guideSectionTopicEnum.format.serialize(section.topic),
-          expectedDescription: expectedTitle,
-          message: messages.guideTitleMismatch(section.order, expectedTitle),
-        }),
-      );
-    }
     const wordCount = countWords(section.text);
     if (wordCount < GUIDE_TEXT_MINIMUM_WORDS || wordCount > GUIDE_TEXT_MAXIMUM_WORDS) {
       issues.push(
@@ -82,7 +64,7 @@ function checkGuideRows(trip: Trip): ValidationIssue[] {
   });
 }
 
-/** Every visited place has its five guide sections, titled in the fixed order. */
+/** Every visited place has its five guide sections, each of a sensible length. */
 export function validateGuide(trip: Trip): ValidationIssue[] {
   return [...checkPlacesHaveFullGuide(trip), ...checkGuideRows(trip)];
 }

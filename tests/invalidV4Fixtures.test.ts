@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canIssueArise,
   ISSUE_CODE_DEFINITIONS,
   VALIDATION_ISSUE_CODES,
   validatePlanText,
@@ -18,9 +17,8 @@ function validate(input: V4FixtureInput): ImportValidationReport {
 }
 
 describe('invalid v4 fixtures', () => {
-  it('cover every issue code the v4 format can raise', () => {
-    const v4Codes = VALIDATION_ISSUE_CODES.filter((code) => canIssueArise(code, 'v4'));
-    expect(Object.keys(INVALID_V4_FIXTURES).sort()).toEqual(v4Codes.sort());
+  it('cover every issue code', () => {
+    expect(Object.keys(INVALID_V4_FIXTURES).sort()).toEqual([...VALIDATION_ISSUE_CODES].sort());
   });
 
   describe.each(Object.entries(INVALID_V4_FIXTURES))('%s', (code, fixture) => {

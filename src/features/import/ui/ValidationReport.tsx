@@ -1,6 +1,6 @@
 import { es } from '../../../shared/i18n';
 import { Icon, type IconName } from '../../../shared/ui';
-import type { ImportValidationReport, LayerStatus } from '../model/validateImport';
+import type { ImportValidationReport, LayerStatus } from '../model/validationReport';
 import { IssueCard } from './IssueCard';
 import styles from './import.module.css';
 
@@ -46,7 +46,10 @@ export function ValidationReport({ report }: ValidationReportProps) {
           {es.importScreen.issuesTitle}
         </h2>
         {report.issues.length === 0 ? (
-          <p className={styles.success}>{es.importScreen.noIssues}</p>
+          <>
+            <p className={styles.success}>{es.importScreen.noIssues}</p>
+            <p className={styles.reviewNote}>{es.importScreen.reviewNote}</p>
+          </>
         ) : (
           <ul className={styles.issueList}>
             {report.issues.map((issue, index) => (

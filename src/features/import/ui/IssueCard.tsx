@@ -9,20 +9,12 @@ interface IssueCardProps {
 }
 
 function describeLocation(issue: ValidationIssue): string {
-  const { location } = es.importScreen;
   if (issue.path !== undefined) {
     return `${es.importScreen.pathLabel}: ${formatJsonPath(issue.path)}`;
   }
-  return [
-    issue.section === undefined ? undefined : `${location.section} ${issue.section}`,
-    issue.rowNumber === undefined ? undefined : `${location.row} ${String(issue.rowNumber)}`,
-    issue.column === undefined ? undefined : `${location.column} ${issue.column}`,
-    issue.rowNumber === undefined && issue.lineNumber !== undefined
-      ? `${location.line} ${String(issue.lineNumber)}`
-      : undefined,
-  ]
-    .filter((part) => part !== undefined)
-    .join(' · ');
+  return issue.lineNumber === undefined
+    ? ''
+    : `${es.importScreen.lineLabel} ${String(issue.lineNumber)}`;
 }
 
 export function IssueCard({ issue }: IssueCardProps) {
