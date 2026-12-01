@@ -1,5 +1,6 @@
 import { es } from '../../../shared/i18n';
 import { Badge } from '../../../shared/ui';
+import { formatJsonPath } from '../model/v4/planCorrection';
 import type { ValidationIssue } from '../model/validationIssue';
 import styles from './import.module.css';
 
@@ -9,6 +10,9 @@ interface IssueCardProps {
 
 function describeLocation(issue: ValidationIssue): string {
   const { location } = es.importScreen;
+  if (issue.path !== undefined) {
+    return `${es.importScreen.pathLabel}: ${formatJsonPath(issue.path)}`;
+  }
   return [
     issue.section === undefined ? undefined : `${location.section} ${issue.section}`,
     issue.rowNumber === undefined ? undefined : `${location.row} ${String(issue.rowNumber)}`,

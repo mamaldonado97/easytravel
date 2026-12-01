@@ -1,0 +1,205 @@
+import { z } from 'zod';
+import {
+  countDaysBetween,
+  listIsoDatesBetween,
+  parseIsoDate,
+  parseTimeOfDay,
+  type IsoDate,
+  type LocalDateTime,
+} from '../../../domain/schedule';
+import type { LuggageKind, TripPace, TripRequest } from '../../../domain/trip';
+import { es } from '../../../shared/i18n';
+import { fail, succeed, type Result } from '../../../shared/lib';
+
+/**
+ * One answer per day is what fits in a single AI reply; a longer trip is
+ * better planned in parts.
+ */
+export const MAXIMUM_PLANNED_DAYS = 14;
+const MAXIMUM_TRAVELERS = 20;
+
+/** The form exactly as typed, so a half-filled form can be kept as a draft. */
+export const tripFormValuesSchema = z.object({
+  destination: z.string().catch(''),
+  startDate: z.string().catch(''),
+  endDate: z.string().catch(''),
+  travelerCount: z.string().catch('2'),
+  luggage: z.enum(['carryOnOnly', 'checkedBag']).catch('carryOnOnly'),
+  pace: z.enum(['relaxed', 'normal', 'active']).catch('normal'),
+  arrivalDate: z.string().catch(''),
+  arrivalTime: z.string().catch(''),
+  arrivalAirport: z.string().catch(''),
+  arrivalAirline: z.string().catch(''),
+  departureDate: z.string().catch(''),
+  departureTime: z.string().catch(''),
+  departureAirport: z.string().catch(''),
+  departureAirline: z.string().catch(''),
+  accommodationAddress: z.string().catch(''),
+  restDates: z.array(z.string()).catch([]),
+  mustSee: z.string().catch(''),
+  avoid: z.string().catch(''),
+  interests: z.string().catch(''),
+  includesDayTrips: z.boolean().catch(false),
+  diet: z.string().catch(''),
+  ticketPolicy: z.string().catch(''),
+});
+
+export type TripFormValues = z.infer<typeof tripFormValuesSchema>;
+export type TripFormField = keyof TripFormValues;
+export type TripFormErrors = Partial<Record<TripFormField, string>>;
+
+const errors = es.planner.errors;
+
+export function createEmptyTripForm(): TripFormValues {
+  return {
+    ...tripFormValuesSchema.parse({}),
+    luggage: 'carryOnOnly' satisfies LuggageKind,
+    pace: 'normal' satisfies TripPace,
+    ticketPolicy: es.planner.defaults.ticketPolicy,
+  };
+}
+
+/** Restores a saved draft, filling in whatever is missing or no longer valid. */
+export function readTripFormValues(saved: unknown): TripFormValues {
+  const parsed = tripFormValuesSchema.safeParse(saved);
+  return parsed.success ? parsed.data : createEmptyTripForm();
+}
+
+function optionalText(text: string): string | undefined {
+  const trimmed = text.trim();
+  return trimmed === '' ? undefined : trimmed;
+}
+
+function readDate(text: string): IsoDate | undefined {
+  const result = parseIsoDate(text);
+  return result.ok ? result.value : undefined;
+}
+
+function readDateTime(dateText: string, timeText: string): LocalDateTime | undefined {
+  const date = readDate(dateText);
+  const time = parseTimeOfDay(timeText);
+  return date !== undefined && time.ok ? { date, minutesOfDay: time.value } : undefined;
+}
+
+function isLater(later: LocalDateTime, earlier: LocalDateTime): boolean {
+  return (
+    later.date > earlier.date ||
+    (later.date === earlier.date && later.minutesOfDay > earlier.minutesOfDay)
+  );
+}
+
+/** The trip dates, when both ends are valid and in order, for the rest-day choice. */
+export function listFormTripDates(values: TripFormValues): IsoDate[] {
+  const startDate = readDate(values.startDate);
+  const endDate = readDate(values.endDate);
+  if (startDate === undefined || endDate === undefined) {
+    return [];
+  }
+  const dayCount = countDaysBetween(startDate, endDate) + 1;
+  return dayCount > MAXIMUM_PLANNED_DAYS ? [] : listIsoDatesBetween(startDate, endDate);
+}
+
+function checkRequiredTexts(values: TripFormValues, formErrors: TripFormErrors): void {
+  const requiredFields = [
+    'destination',
+    'arrivalAirport',
+    'departureAirport',
+    'accommodationAddress',
+  ] as const;
+  for (const field of requiredFields) {
+    if (values[field].trim() === '') {
+      formErrors[field] = errors.required;
+    }
+  }
+  const travelerCount = Number(values.travelerCount);
+  if (!Number.isInteger(travelerCount) || travelerCount < 1 || travelerCount > MAXIMUM_TRAVELERS) {
+    formErrors.travelerCount = errors.travelerCount(MAXIMUM_TRAVELERS);
+  }
+}
+
+function checkTripDates(values: TripFormValues, formErrors: TripFormErrors): void {
+  const startDate = readDate(values.startDate);
+  const endDate = readDate(values.endDate);
+  if (startDate === undefined) {
+    formErrors.startDate = errors.date;
+  }
+  if (endDate === undefined) {
+    formErrors.endDate = errors.date;
+  }
+  if (startDate === undefined || endDate === undefined) {
+    return;
+  }
+  if (endDate < startDate) {
+    formErrors.endDate = errors.endBeforeStart;
+  } else if (countDaysBetween(startDate, endDate) + 1 > MAXIMUM_PLANNED_DAYS) {
+    formErrors.endDate = errors.tooManyDays(MAXIMUM_PLANNED_DAYS);
+  }
+}
+
+function checkFlights(values: TripFormValues, formErrors: TripFormErrors): void {
+  const arrival = readDateTime(values.arrivalDate, values.arrivalTime);
+  const departure = readDateTime(values.departureDate, values.departureTime);
+  if (arrival === undefined) {
+    formErrors.arrivalDate = errors.dateTime;
+  } else if (arrival.date < values.startDate || arrival.date > values.endDate) {
+    formErrors.arrivalDate = errors.outsideTrip;
+  }
+  if (departure === undefined) {
+    formErrors.departureDate = errors.dateTime;
+  } else if (departure.date < values.startDate || departure.date > values.endDate) {
+    formErrors.departureDate = errors.outsideTrip;
+  } else if (arrival !== undefined && !isLater(departure, arrival)) {
+    formErrors.departureDate = errors.departureBeforeArrival;
+  }
+}
+
+function toTripRequest(values: TripFormValues, today: IsoDate): TripRequest {
+  const tripDates = listFormTripDates(values);
+  return {
+    destination: values.destination.trim(),
+    startDate: values.startDate as IsoDate,
+    endDate: values.endDate as IsoDate,
+    travelerCount: Number(values.travelerCount),
+    luggage: values.luggage,
+    arrival: {
+      dateTime: readDateTime(values.arrivalDate, values.arrivalTime) as LocalDateTime,
+      airport: values.arrivalAirport.trim(),
+      airline: optionalText(values.arrivalAirline),
+    },
+    departure: {
+      dateTime: readDateTime(values.departureDate, values.departureTime) as LocalDateTime,
+      airport: values.departureAirport.trim(),
+      airline: optionalText(values.departureAirline),
+    },
+    accommodationAddress: values.accommodationAddress.trim(),
+    pace: values.pace,
+    // Rest days left over from other dates are dropped rather than reported.
+    restDates: tripDates.filter((date) => values.restDates.includes(date)),
+    mustSee: optionalText(values.mustSee),
+    avoid: optionalText(values.avoid),
+    interests: optionalText(values.interests),
+    includesDayTrips: values.includesDayTrips,
+    diet: optionalText(values.diet),
+    ticketPolicy: optionalText(values.ticketPolicy),
+    createdOn: today,
+  };
+}
+
+/**
+ * Checks the trip form and turns it into the request the prompt is built
+ * from. `today` becomes the trip's verification date.
+ */
+export function validateTripForm(
+  values: TripFormValues,
+  today: IsoDate,
+): Result<TripRequest, TripFormErrors> {
+  const formErrors: TripFormErrors = {};
+  checkRequiredTexts(values, formErrors);
+  checkTripDates(values, formErrors);
+  if (formErrors.startDate === undefined && formErrors.endDate === undefined) {
+    checkFlights(values, formErrors);
+  }
+  return Object.keys(formErrors).length > 0
+    ? fail(formErrors)
+    : succeed(toTripRequest(values, today));
+}

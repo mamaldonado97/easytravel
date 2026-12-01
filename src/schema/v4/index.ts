@@ -22,13 +22,23 @@ export {
   PLAN_KEYS,
   planPlaceRecord,
   planRestaurantRecord,
+  planDayRecord,
+  planNoticeRecord,
+  planPracticalInfoRecord,
   planSchema,
+  planStopRecord,
+  planTransportRecord,
   planTripRecord,
   REQUIRED_PLAN_KEYS,
   type ParsedPlan,
   type PlanKey,
 } from './planContract';
-export { tripRequestSchema, type ParsedTripRequest } from './requestContract';
+export {
+  serializeTripRequest,
+  toTripRequest,
+  tripRequestSchema,
+  type ParsedTripRequest,
+} from './requestContract';
 export {
   serializeTripDocument,
   TRIP_DOCUMENT_FORMAT,

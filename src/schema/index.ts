@@ -2,10 +2,12 @@
 export {
   GUIDE_SECTION_TOPICS_IN_ORDER,
   guideSectionTopicEnum,
+  luggageEnum,
   mealMomentEnum,
   priceRangeEnum,
   stopKindEnum,
   transferModeEnum,
+  tripPaceEnum,
   type CsvEnum,
 } from './enums';
 export {

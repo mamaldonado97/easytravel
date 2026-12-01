@@ -47,7 +47,9 @@ afterEach(() => {
 
 async function importLisbonTrip() {
   const app = renderApp('/');
-  fireEvent.click(await screen.findByRole('link', { name: 'Importar viaje nuevo' }));
+  fireEvent.click(
+    await screen.findByRole('link', { name: 'Importar un texto del formato anterior' }),
+  );
   fireEvent.change(await screen.findByLabelText('Respuesta de la IA'), {
     target: { value: lisbonText },
   });

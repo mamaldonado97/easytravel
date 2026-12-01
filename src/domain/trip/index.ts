@@ -52,6 +52,7 @@ export type {
   TripPace,
   VerifiedLocation,
 } from './trip';
+export type { PlannedFlight, TripRequest } from './tripRequest';
 export { isValidEmailAddress, normalizeEmailAddress } from './emailAddress';
 export { canEditTrip } from './tripRepository';
 export type {

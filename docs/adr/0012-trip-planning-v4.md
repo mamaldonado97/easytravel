@@ -100,6 +100,16 @@ La guía sale del prompt principal. Una vez guardado el viaje, quien puede edita
 - Lo genera la app (`features/planner`) a partir del formulario. Tiene tres partes: las variables, las reglas fijas y el formato, que se escribe a partir de las mismas definiciones de `src/schema/v4/`, así que no se puede desalinear.
 - El texto del prompt está en español dentro de `features/planner/model/prompt/` y no en `es.ts`. Es el contrato con la IA, no un texto de la interfaz, igual que antes lo era `docs/prompt-viaje-v3.md`. Un test de instantánea fija su contenido.
 
+### Interfaz (fase B)
+
+- **Pantalla «Nuevo viaje»** (`/nuevo-viaje`), con tres pasos:
+  1. **Formulario.** Se valida en `validateTripForm`. Como máximo 14 días por viaje: más no cabe en una respuesta de la IA.
+  2. **Prompt.** Se copia de un toque, y se puede ver antes de copiarlo.
+  3. **Respuesta.** Validación en vivo, mensaje de corrección y guardar.
+- **Borrador.** Todo se guarda en el dispositivo como un borrador aparte: el formulario, la solicitud fijada al preparar el prompt (con su fecha) y la última respuesta completa.
+- **Inicio.** «Planificar un viaje nuevo» lleva al planificador. El importador v3 sigue en `/importar`, enlazado como «Importar un texto del formato anterior», hasta la fase D.
+- **Ubicación de los errores.** En v4, cada incidencia muestra su ruta («Dónde: lugares[0].categoria») en lugar de sección, fila y columna.
+
 ## Fases
 
 - **A. Contrato y validador v4, sin interfaz:** `src/schema/v4/`, cálculo de los campos derivados en `domain/`, lectura tolerante, validación con rutas, lector doble v3/v4 en `parseTrip`, fixture válida de Lisboa en v4 y una inválida por cada código de v4.

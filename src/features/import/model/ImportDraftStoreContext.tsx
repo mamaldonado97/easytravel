@@ -13,7 +13,8 @@ export function ImportDraftStoreProvider({ store, children }: ImportDraftStorePr
   return <ImportDraftStoreContext value={store}>{children}</ImportDraftStoreContext>;
 }
 
-function useImportDraftStore(): ImportDraftStore {
+/** The device's draft store, for the screens that keep work in progress. */
+export function useImportDraftStore(): ImportDraftStore {
   const store = use(ImportDraftStoreContext);
   if (store === undefined) {
     throw new Error('useImportDraftStore must be used inside an ImportDraftStoreProvider');

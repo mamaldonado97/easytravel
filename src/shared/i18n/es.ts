@@ -155,7 +155,8 @@ export const es = {
   home: {
     title: 'Mis viajes',
     emptyState: 'Todavía no tienes viajes. Importa el primero para empezar.',
-    importNew: 'Importar viaje nuevo',
+    importNew: 'Planificar un viaje nuevo',
+    importLegacy: 'Importar un texto del formato anterior',
     openShared: 'Abrir viaje compartido conmigo',
     continueDraft: 'Tienes una importación sin terminar',
     continueDraftAction: 'Seguir importando',
@@ -200,6 +201,91 @@ export const es = {
     deleteTrip: (destination: string) => `Borrar el viaje a ${destination}`,
     deleteConfirmation: (destination: string) =>
       `¿Borrar el viaje a ${destination} de este dispositivo?`,
+  },
+
+  planner: {
+    title: 'Nuevo viaje',
+    stepLabel: (step: number, stepCount: number) => `Paso ${String(step)} de ${String(stepCount)}`,
+    steps: {
+      form: 'Datos del viaje',
+      prompt: 'Prompt para tu IA',
+      answer: 'Respuesta de la IA',
+    },
+    formIntro:
+      'Rellena los datos del viaje. Con ellos, la app prepara un prompt para que tu asistente de IA investigue y planifique el itinerario.',
+    sections: {
+      trip: 'Destino y fechas',
+      flights: 'Vuelos',
+      stay: 'Alojamiento y viajeros',
+      preferences: 'Preferencias',
+    },
+    fields: {
+      destination: 'Destino',
+      destinationHint: 'Ciudad y país, por ejemplo «Lisboa, Portugal».',
+      startDate: 'Primer día',
+      endDate: 'Último día',
+      arrivalDate: 'Fecha de llegada',
+      arrivalTime: 'Hora de llegada',
+      arrivalAirport: 'Aeropuerto de llegada',
+      arrivalAirline: 'Aerolínea de llegada (opcional)',
+      departureDate: 'Fecha del vuelo de vuelta',
+      departureTime: 'Hora del vuelo de vuelta',
+      departureAirport: 'Aeropuerto de salida',
+      departureAirline: 'Aerolínea de vuelta (opcional)',
+      accommodationAddress: 'Dirección del alojamiento',
+      travelerCount: 'Viajeros',
+      luggage: 'Equipaje',
+      pace: 'Ritmo',
+      restDates: 'Días sin actividades',
+      restDatesHint: 'Solo llegada, salida o descanso.',
+      restDatesEmpty: 'Elige primero las fechas del viaje.',
+      mustSee: 'Imprescindibles (opcional)',
+      avoid: 'Evitar (opcional)',
+      interests: 'Intereses (opcional)',
+      interestsPlaceholder: 'Miradores, barrios con encanto, gastronomía local…',
+      includesDayTrips: 'Incluir excursiones fuera de la ciudad',
+      diet: 'Dieta o alergias (opcional)',
+      ticketPolicy: 'Cuándo merece la pena pagar una entrada',
+    },
+    luggageOptions: { carryOnOnly: 'Solo equipaje de mano', checkedBag: 'Maleta facturada' },
+    paceOptions: { relaxed: 'Relajado', normal: 'Normal', active: 'Activo' },
+    defaults: {
+      ticketPolicy:
+        'Pagar solo si el interior compensa claramente; si lo esencial se ve desde fuera o hay alternativas gratis equivalentes, recomendar visita exterior.',
+    },
+    errors: {
+      required: 'Este dato es obligatorio.',
+      date: 'Indica una fecha válida.',
+      dateTime: 'Indica la fecha y la hora.',
+      endBeforeStart: 'El último día no puede ser anterior al primero.',
+      tooManyDays: (maximumDays: number) =>
+        `Planifica como mucho ${String(maximumDays)} días de una vez: un viaje más largo no cabe en una respuesta de la IA.`,
+      outsideTrip: 'Tiene que estar entre el primer y el último día del viaje.',
+      departureBeforeArrival: 'El vuelo de vuelta tiene que ser posterior a la llegada.',
+      travelerCount: (maximum: number) => `Entre 1 y ${String(maximum)} viajeros.`,
+      formHasErrors: 'Revisa los datos marcados.',
+    },
+    generatePrompt: 'Preparar el prompt',
+    promptIntro:
+      'Copia este prompt y pégalo en tu asistente de IA (ChatGPT, Claude, Gemini…). Usa un modelo con búsqueda web para que los horarios y precios estén al día.',
+    promptTips: [
+      'Pégalo tal cual, en una conversación nueva.',
+      'Si la respuesta se corta, escribe «continúa» y pega después todas las partes seguidas.',
+      'Guarda la conversación: si hay errores, la app te dará un mensaje para pedir la corrección en ese mismo chat.',
+    ],
+    copyPrompt: 'Copiar prompt',
+    promptCopied: 'Prompt copiado. Pégalo en tu asistente de IA.',
+    promptCopyFailed: 'No se ha podido copiar. Selecciona el texto del prompt y cópialo a mano.',
+    showPrompt: 'Ver el prompt',
+    promptSize: (characterCount: number) =>
+      `${new Intl.NumberFormat('es-ES').format(characterCount)} caracteres`,
+    haveAnswer: 'Ya tengo la respuesta',
+    editTrip: 'Cambiar los datos del viaje',
+    answerIntro:
+      'Pega aquí la respuesta completa de la IA. La app la comprueba al momento y te dice qué corregir.',
+    backToPrompt: 'Volver al prompt',
+    discardDraft: 'Empezar de nuevo',
+    legacyImport: 'Importar un texto del formato anterior (v3)',
   },
 
   importScreen: {
@@ -253,6 +339,15 @@ export const es = {
     noDraftForCorrection:
       'No hay un borrador al que aplicar la corrección. Pega primero la respuesta completa.',
     discardDraft: 'Descartar borrador',
+    planPlaceholder: '{\n  "formato": "wayze-plan-v4",\n  "viaje": { … },\n  …\n}',
+    planCorrectionDetected:
+      'Has pegado una corrección: solo trae algunas partes del plan. Aplícala a la respuesta anterior para validar el viaje completo.',
+    planCorrectionApplied: 'Aplicar corrección',
+    noAnswerForCorrection:
+      'No hay una respuesta anterior a la que aplicar la corrección. Pega primero la respuesta completa.',
+    invalidRequest:
+      'Los datos del viaje guardados no son válidos. Vuelve al formulario y prepara el prompt otra vez.',
+    pathLabel: 'Dónde',
   },
 
   day: {
@@ -507,7 +602,7 @@ export const es = {
 
   /** What each v4 JSON value must look like, where it differs from the v3 CSV cell. */
   jsonFormats: {
-    text: 'un texto (si no se conoce, null y anotado en campos_sin_verificar)',
+    text: 'un texto',
     decimal: 'un número sin moneda, por ejemplo 12.5',
     latitude: 'una latitud en grados decimales con 6 decimales, por ejemplo 38.716677',
     longitude: 'una longitud en grados decimales con 6 decimales, por ejemplo -9.138248',
@@ -656,6 +751,16 @@ export const es = {
       threeOptions: '3 ids de restaurante distintos',
       indoorPlace: 'un lugar con cubierto = si',
       mapsUrl: (url: string) => url,
+    },
+    planCorrectionRequest: {
+      intro: (errorCount: number) =>
+        `Al importar tu respuesta, la app ha encontrado ${pluralize(errorCount, 'error', 'errores')}:`,
+      receivedLabel: 'recibido',
+      expectedLabel: 'esperado',
+      closingKeys: (correctionFormat: string, keys: readonly string[]) =>
+        `Corrige solo estos errores y responde con un único bloque \`\`\`json que contenga "formato": "${correctionFormat}" y únicamente las claves ${joinWithCommas(keys)}, cada una completa. No incluyas nada más.`,
+      closingWholeAnswer: (planFormat: string) =>
+        `Corrige estos errores y vuelve a enviar la respuesta completa: un único bloque \`\`\`json con "formato": "${planFormat}", que sea JSON válido.`,
     },
     correctionRequest: {
       intro: (errorCount: number) =>

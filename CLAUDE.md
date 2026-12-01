@@ -73,6 +73,8 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación c
 - Las incidencias v4 llevan `path` (la ruta en el JSON). Las reglas compartidas se localizan con el `RowPathIndex` de `deriveTrip`.
 - Cada código de incidencia declara sus `formats`. Las fixtures inválidas de v4 (`tests/fixtures/invalidV4Fixtures.ts`) están tipadas sobre los códigos v4.
 - Un viaje v4 se guarda como documento JSON (`buildTripDocumentText`). `parseStoredTrip` lee tanto v4 como v3.
+- El planificador (`features/planner`, ruta `/nuevo-viaje`) tiene tres pasos: formulario, prompt y respuesta. El prompt lo genera `buildTripPrompt` a partir de los contratos v4 (`planFieldGuide.ts` añade una pista por campo, tipada por registro). Su texto está en español dentro de `features/planner/model/prompt/` y no en `es.ts`, porque es el contrato con la IA. `tests/tripPrompt.test.ts` lo fija con una instantánea: si cambia, revisa el diff antes de actualizarla.
+- El paso de la respuesta es `PlanImportPanel` (`features/import`). El borrador del planificador se guarda con `savePlannerDraft`, aparte del borrador v3 de `/importar`.
 
 ### Pantallas y datos (ver [docs/adr/0003-local-trips-and-screens.md](docs/adr/0003-local-trips-and-screens.md))
 

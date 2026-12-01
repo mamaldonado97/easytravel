@@ -5,7 +5,7 @@ export {
   type CorrectionResult,
 } from './model/applyCorrection';
 export { buildAiCorrectionMessage } from './model/buildAiCorrectionMessage';
-export { ImportDraftStoreProvider } from './model/ImportDraftStoreContext';
+export { ImportDraftStoreProvider, useImportDraftStore } from './model/ImportDraftStoreContext';
 export type { SectionTable } from './model/parseStrictCsv';
 export {
   validateImportText,
@@ -28,6 +28,12 @@ export {
   type ValidationSeverity,
 } from './model/validationIssue';
 export { ImportScreen } from './ui/ImportScreen';
+export { PlanImportPanel } from './ui/PlanImportPanel';
+export {
+  applyPlanCorrection,
+  buildPlanCorrectionMessage,
+  formatJsonPath,
+} from './model/v4/planCorrection';
 export {
   buildTripDocumentText,
   isTripDocumentText,

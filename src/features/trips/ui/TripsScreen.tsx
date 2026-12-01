@@ -35,8 +35,11 @@ export function TripsScreen() {
       <InstallBanner />
       <DeviceTripsUpload />
       <div className={styles.actions}>
-        <ButtonLink to={routes.importTrip()} iconName="plus" isFullWidth>
+        <ButtonLink to={routes.planTrip()} iconName="plus" isFullWidth>
           {es.home.importNew}
+        </ButtonLink>
+        <ButtonLink to={routes.importTrip()} variant="ghost" isFullWidth>
+          {es.home.importLegacy}
         </ButtonLink>
       </div>
       {tripsQuery.isPending && <LoadingState />}

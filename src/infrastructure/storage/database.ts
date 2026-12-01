@@ -32,6 +32,20 @@ export const importDraftRecordSchema = z.object({
 export type ImportDraftRecord = z.infer<typeof importDraftRecordSchema>;
 
 /**
+ * The trip being planned (v4), kept until it becomes a trip. Its parts are
+ * `unknown` here: the planner validates them with its own schemas.
+ */
+export const plannerDraftRecordSchema = z.object({
+  draftId: z.string().min(1),
+  step: z.string(),
+  form: z.unknown(),
+  request: z.unknown().optional(),
+  answerText: z.string(),
+  updatedAt: z.string(),
+});
+export type PlannerDraftRecord = z.infer<typeof plannerDraftRecordSchema>;
+
+/**
  * IndexedDB through Dexie. Rows are typed `unknown` on purpose: whatever comes
  * back from the browser's storage is parsed with Zod before use.
  */

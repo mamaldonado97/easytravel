@@ -2,6 +2,7 @@
 export const routes = {
   home: () => '/',
   importTrip: () => '/importar',
+  planTrip: () => '/nuevo-viaje',
   trip: (tripId: string) => `/viaje/${encodeURIComponent(tripId)}`,
   day: (tripId: string, date: string) => `/viaje/${encodeURIComponent(tripId)}/dia/${date}`,
   place: (tripId: string, placeId: string) =>
@@ -19,6 +20,7 @@ export const routes = {
 export const ROUTE_PATTERNS = {
   home: '/',
   importTrip: '/importar',
+  planTrip: '/nuevo-viaje',
   trip: '/viaje/:tripId',
   day: 'dia/:date',
   place: 'lugar/:placeId',

@@ -1,0 +1,162 @@
+.page {
+  padding: 0 16px 40px;
+}
+
+.intro,
+.hint {
+  color: var(--color-text-muted);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.stepLabel {
+  margin: 0 0 4px;
+  color: var(--color-primary-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.stepTitle {
+  margin: 0 0 8px;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+
+.form {
+  display: grid;
+  gap: 20px;
+}
+
+.fieldset {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.legend {
+  padding: 0 4px;
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+textarea.input {
+  min-height: 72px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.input:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--chip-error-text);
+}
+
+.error {
+  margin: 0;
+  color: var(--chip-error-text);
+  font-size: 0.875rem;
+}
+
+.checkboxList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch-target);
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-background);
+}
+
+.checkbox input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-primary);
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+}
+
+.actions p {
+  margin: 0;
+}
+
+.tips {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  color: var(--color-text-muted);
+}
+
+.promptBox {
+  margin: 0 0 16px;
+}
+
+.promptBox summary {
+  min-height: var(--touch-target);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.promptText {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 240px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+}

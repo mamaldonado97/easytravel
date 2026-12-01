@@ -1,0 +1,36 @@
+import type { IsoDate, LocalDateTime } from '../schedule';
+import type { LuggageKind, TripPace } from './trip';
+
+/** A flight as the traveller enters it in the trip form. */
+export interface PlannedFlight {
+  readonly dateTime: LocalDateTime;
+  readonly airport: string;
+  readonly airline: string | undefined;
+}
+
+/**
+ * What the traveller asks for in the trip form. It becomes the variables of
+ * the prompt and the part of the trip the AI no longer has to repeat.
+ */
+export interface TripRequest {
+  readonly destination: string;
+  readonly startDate: IsoDate;
+  readonly endDate: IsoDate;
+  readonly travelerCount: number;
+  readonly luggage: LuggageKind;
+  readonly arrival: PlannedFlight;
+  readonly departure: PlannedFlight;
+  readonly accommodationAddress: string;
+  readonly pace: TripPace;
+  /** Dates with nothing planned but arriving, leaving or resting. */
+  readonly restDates: readonly IsoDate[];
+  readonly mustSee: string | undefined;
+  readonly avoid: string | undefined;
+  readonly interests: string | undefined;
+  readonly includesDayTrips: boolean;
+  readonly diet: string | undefined;
+  /** When paying for a ticket is worth it, in the traveller's words. */
+  readonly ticketPolicy: string | undefined;
+  /** The day the prompt was made; also the trip's verification date. */
+  readonly createdOn: IsoDate;
+}

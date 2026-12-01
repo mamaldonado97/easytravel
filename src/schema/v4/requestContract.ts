@@ -1,7 +1,8 @@
 import type { z } from 'zod';
+import type { TripRequest } from '../../domain/trip';
 import { es } from '../../shared/i18n';
 import { luggageEnum, tripPaceEnum } from '../enums';
-import { createListFormat, isoDateFormat } from '../formats';
+import { createListFormat, isoDateFormat, localDateTimeFormat } from '../formats';
 import {
   createJsonEnumFormat,
   createJsonIntegerFormat,
@@ -51,3 +52,61 @@ export const tripRequestRecord = defineJsonRecord({
 
 export const tripRequestSchema = tripRequestRecord.schema;
 export type ParsedTripRequest = z.output<typeof tripRequestSchema>;
+
+/** The form as the domain sees it, from its validated JSON. */
+export function toTripRequest(parsed: ParsedTripRequest): TripRequest {
+  return {
+    destination: parsed.destino,
+    startDate: parsed.fecha_inicio,
+    endDate: parsed.fecha_fin,
+    travelerCount: parsed.viajeros,
+    luggage: parsed.equipaje,
+    arrival: {
+      dateTime: parsed.llegada_fecha_hora,
+      airport: parsed.llegada_aeropuerto,
+      airline: parsed.llegada_aerolinea,
+    },
+    departure: {
+      dateTime: parsed.salida_fecha_hora,
+      airport: parsed.salida_aeropuerto,
+      airline: parsed.salida_aerolinea,
+    },
+    accommodationAddress: parsed.aloj_direccion,
+    pace: parsed.ritmo,
+    restDates: parsed.dias_sin_actividades ?? [],
+    mustSee: parsed.imprescindibles,
+    avoid: parsed.evitar,
+    interests: parsed.intereses,
+    includesDayTrips: parsed.excursiones,
+    diet: parsed.dieta,
+    ticketPolicy: parsed.criterio_entradas,
+    createdOn: parsed.creada_en,
+  };
+}
+
+/** The `solicitud` saved with a v4 trip: the form, in the contract's Spanish keys. */
+export function serializeTripRequest(request: TripRequest): Readonly<Record<string, unknown>> {
+  return {
+    destino: request.destination,
+    fecha_inicio: request.startDate,
+    fecha_fin: request.endDate,
+    viajeros: request.travelerCount,
+    equipaje: luggageEnum.format.serialize(request.luggage),
+    llegada_fecha_hora: localDateTimeFormat.serialize(request.arrival.dateTime),
+    llegada_aeropuerto: request.arrival.airport,
+    llegada_aerolinea: request.arrival.airline ?? null,
+    salida_fecha_hora: localDateTimeFormat.serialize(request.departure.dateTime),
+    salida_aeropuerto: request.departure.airport,
+    salida_aerolinea: request.departure.airline ?? null,
+    aloj_direccion: request.accommodationAddress,
+    ritmo: tripPaceEnum.format.serialize(request.pace),
+    dias_sin_actividades: request.restDates,
+    imprescindibles: request.mustSee ?? null,
+    evitar: request.avoid ?? null,
+    intereses: request.interests ?? null,
+    excursiones: request.includesDayTrips,
+    dieta: request.diet ?? null,
+    criterio_entradas: request.ticketPolicy ?? null,
+    creada_en: request.createdOn,
+  };
+}

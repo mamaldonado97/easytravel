@@ -1,0 +1,149 @@
+// The prompt is the contract with the AI, not interface copy: it lives here in Spanish, next to
+// the code that generates it, instead of in es.ts (ADR 0012).
+import {
+  planDayRecord,
+  planNoticeRecord,
+  planPlaceRecord,
+  planPracticalInfoRecord,
+  planRestaurantRecord,
+  planStopRecord,
+  planTransportRecord,
+  planTripRecord,
+  type JsonFieldMap,
+} from '../../../../schema';
+
+/** A record of the plan as the prompt documents it. */
+interface DocumentedRecord<Fields extends JsonFieldMap> {
+  readonly record: {
+    readonly fields: Fields;
+    readonly fieldNames: readonly (keyof Fields & string)[];
+  };
+  /** What the field means for the AI, beyond its format. Keyed by field so a typo does not compile. */
+  readonly hints: { readonly [FieldName in keyof Fields]?: string };
+}
+
+function documentRecord<Fields extends JsonFieldMap>(
+  documented: DocumentedRecord<Fields>,
+): DocumentedRecord<JsonFieldMap> {
+  return documented as unknown as DocumentedRecord<JsonFieldMap>;
+}
+
+/** Short marks explained once by {@link PLAN_STRUCTURE_LEGEND}, instead of a note on every field. */
+const PRESENCE_MARKS = {
+  required: '',
+  optional: ' [opcional]',
+  unverifiable: ' [verificable]',
+} as const;
+
+export const PLAN_STRUCTURE_LEGEND =
+  'Campos: sin marca, obligatorio; [opcional], omítelo si no aplica; [verificable], si no lo puedes contrastar escribe null y añade su nombre a campos_sin_verificar.';
+
+function describeFields(documented: DocumentedRecord<JsonFieldMap>, indent: string): string[] {
+  return documented.record.fieldNames.map((fieldName) => {
+    const field = documented.record.fields[fieldName];
+    const presence = field === undefined ? '' : PRESENCE_MARKS[field.presence];
+    const hint = documented.hints[fieldName];
+    const format = field?.format.expectedDescription ?? '';
+    return `${indent}- ${fieldName}${presence}: ${format}${hint === undefined ? '' : ` — ${hint}`}`;
+  });
+}
+
+const TRIP = documentRecord({
+  record: planTripRecord,
+  hints: {
+    pais: 'país del destino',
+    idioma: 'idioma local',
+    aloj_lat: 'coordenadas del alojamiento',
+    llegada_terminal:
+      'terminal de llegada; si no se indica la aerolínea, la habitual para ese vuelo, o se omite y se añade un aviso',
+    llegada_lat: 'coordenadas del aeropuerto de llegada',
+    salida_terminal: 'terminal de salida, con el mismo criterio',
+    salida_lat: 'coordenadas del aeropuerto de salida',
+  },
+});
+
+const DAY = documentRecord({
+  record: planDayRecord,
+  hints: {
+    fecha: 'una entrada por cada fecha del viaje, también las de solo llegada o salida',
+    festivo: 'festivo local o nacional',
+    eventos: 'eventos de ese día con su horario',
+  },
+});
+
+const STOP = documentRecord({
+  record: planStopRecord,
+  hints: {
+    ref_id: 'el id del lugar o restaurante; en las comidas, la opción principal',
+    hora_inicio:
+      'SOLO en la primera parada de cada día y cuando la hora importa (apertura, evento, atardecer, reserva). En las demás omítela: la app encadena cada parada tras la anterior y su traslado. La llegada toma la hora del vuelo',
+    opciones_ids: 'en las comidas, las 3 opciones (incluida la principal)',
+    plan_b_ref_id: 'lugar cubierto alternativo si llueve; omítelo si la parada ya es cubierta',
+    traslado_modo:
+      'cómo se va a la SIGUIENTE parada; en la última de cada día, al alojamiento; en la última del viaje, "ninguno"',
+    traslado_min: 'minutos totales del traslado, con esperas, transbordos y tramos a pie',
+    traslado_coste_pp:
+      'coste por persona: el billete más barato válido; en taxi/VTC, el total entre los viajeros; a pie, 0',
+    traslado_detalle: 'líneas, paradas o indicaciones',
+  },
+});
+
+const PLACE = documentRecord({
+  record: planPlaceRecord,
+  hints: {
+    descripcion: '1-2 frases sobre qué es y qué ver',
+    horario_dias_viaje: 'el horario de CADA fecha del viaje',
+    cierre_temporal: 'obras o cierres parciales que afecten a las fechas',
+    precio_adulto: '0 si es gratis',
+    recomendacion: 'pagar, exterior o gratis, según el criterio de entradas',
+    motivo_recomendacion: 'una frase que lo justifique',
+    duracion_min: 'duración recomendada de la visita',
+    fuente: 'la fuente más fiable consultada',
+  },
+});
+
+const RESTAURANT = documentRecord({
+  record: planRestaurantRecord,
+  hints: {
+    precio_pp_min: 'principal y bebida por persona',
+    horario_dias_viaje: 'el horario de cocina de CADA fecha del viaje',
+  },
+});
+
+const TRANSPORT = documentRecord({
+  record: planTransportRecord,
+  hints: {
+    descripcion: 'en el pase turístico, el cálculo: "Pase 48 h: X €; entradas + transporte: Y €"',
+    recomendado: 'si conviene usarlo en este viaje',
+  },
+});
+
+const PRACTICAL_INFO = documentRecord({ record: planPracticalInfoRecord, hints: {} });
+
+const NOTICE = documentRecord({
+  record: planNoticeRecord,
+  hints: { ref_id: 'a qué se refiere, si es a algo con id' },
+});
+
+/** The structure of the answer, field by field, generated from the v4 contracts. */
+export function describePlanStructure(): string {
+  return [
+    PLAN_STRUCTURE_LEGEND,
+    'viaje: un objeto con',
+    ...describeFields(TRIP, '  '),
+    'dias: una lista, en orden de fecha; cada día con',
+    ...describeFields(DAY, '  '),
+    '  - paradas: lista en orden cronológico; cada parada con',
+    ...describeFields(STOP, '    '),
+    'lugares: una lista; ids L01, L02… sin huecos; cada lugar con',
+    ...describeFields(PLACE, '  '),
+    'restaurantes: una lista; ids R01, R02… sin huecos; cada uno con',
+    ...describeFields(RESTAURANT, '  '),
+    'transporte: una lista; ids T01, T02… sin huecos; cada opción con',
+    ...describeFields(TRANSPORT, '  '),
+    'info_practica: una lista; cada dato con',
+    ...describeFields(PRACTICAL_INFO, '  '),
+    'avisos: una lista de 10 como máximo, por importancia; cada aviso con',
+    ...describeFields(NOTICE, '  '),
+  ].join('\n');
+}
