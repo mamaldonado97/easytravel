@@ -15,12 +15,27 @@ export {
   type LayerSummary,
 } from './model/validateImport';
 export {
+  canIssueArise,
   ISSUE_CODE_DEFINITIONS,
   VALIDATION_ISSUE_CODES,
   VALIDATION_LAYERS,
   type ValidationIssue,
+  type ImportFormat,
+  type V3ValidationIssueCode,
+  type V4ValidationIssueCode,
   type ValidationIssueCode,
   type ValidationLayer,
   type ValidationSeverity,
 } from './model/validationIssue';
 export { ImportScreen } from './ui/ImportScreen';
+export {
+  buildTripDocumentText,
+  isTripDocumentText,
+  parseStoredTrip,
+  parseTripDocument,
+} from './model/v4/tripDocument';
+export {
+  validatePlanText,
+  validatePlanValue,
+  type PlanValidationInput,
+} from './model/v4/validatePlan';

@@ -88,8 +88,9 @@ export interface TripDay {
   readonly weekday: Weekday;
   readonly isHoliday: boolean;
   readonly events: string | undefined;
-  readonly sunrise: MinutesOfDay;
-  readonly sunset: MinutesOfDay;
+  /** `undefined` during polar day or night. */
+  readonly sunrise: MinutesOfDay | undefined;
+  readonly sunset: MinutesOfDay | undefined;
   readonly notes: string | undefined;
 }
 

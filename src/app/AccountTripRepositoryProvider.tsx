@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useMemo, type ReactNode } from 'react';
 import type { TripRepository } from '../domain/trip';
 import { useAccount } from '../features/account';
-import { validateImportText } from '../features/import';
+import { parseStoredTrip } from '../features/import';
 import { TripSharingProvider } from '../features/sharing';
 import { TripRepositoryProvider } from '../features/trips';
 import type { AccountServices } from '../infrastructure/firebase';
@@ -29,7 +29,7 @@ interface AccountTripRepositoryProviderProps {
 
 const DEVICE_ONLY_KEY = 'deviceOnly';
 
-const parseTrip = (sourceText: string) => validateImportText(sourceText).trip;
+const parseTrip = parseStoredTrip;
 
 /**
  * Signed in, trips live in the account (each account sees only its own and

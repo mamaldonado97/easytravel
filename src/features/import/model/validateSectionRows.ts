@@ -8,6 +8,7 @@ import {
   type SectionName,
 } from '../../../schema';
 import { es } from '../../../shared/i18n';
+import { buildFieldMessage } from './fieldIssueMessages';
 import type { SectionTable } from './parseStrictCsv';
 import {
   createIssue,
@@ -38,16 +39,6 @@ function isValidationIssueCode(code: string): code is ValidationIssueCode {
   return Object.hasOwn(ISSUE_CODE_DEFINITIONS, code);
 }
 
-function buildCellMessage(code: ValidationIssueCode, column: string): string {
-  const { messages } = es.importValidation;
-  if (code === 'REQUIRED_FIELD_EMPTY') {
-    return messages.requiredFieldEmpty(column);
-  }
-  return code === 'PLACEHOLDER_VALUE'
-    ? messages.placeholderValue(column)
-    : messages.invalidField(column);
-}
-
 function toCellIssue(context: RowContext, zodIssue: z.core.$ZodIssue): ValidationIssue {
   const column = String(zodIssue.path[0] ?? '');
   const params = cellIssueParamsSchema.safeParse('params' in zodIssue ? zodIssue.params : {});
@@ -60,7 +51,7 @@ function toCellIssue(context: RowContext, zodIssue: z.core.$ZodIssue): Validatio
     column,
     receivedValue: context.rawRow[column] ?? '',
     ...(params.success ? { expectedDescription: params.data.expectedDescription } : {}),
-    message: buildCellMessage(code, column),
+    message: buildFieldMessage(code, column),
   });
 }
 

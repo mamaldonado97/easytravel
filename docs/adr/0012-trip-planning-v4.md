@@ -1,0 +1,120 @@
+# 0012 · Formato v4: prompt generado por la app, JSON y datos calculados
+
+- **Estado:** aceptada
+- **Fecha:** 2026-12-01
+- **Sustituye** en parte la decisión de entrada de datos de la sección 2 de `INICIO-PROYECTO.md` (pegar la salida de un prompt v3 escrito a mano).
+
+## Contexto
+
+El prompt v3 (`docs/prompt-viaje-v3.md`) tiene 155 líneas que el usuario edita a mano, y su salida casi siempre necesita varias rondas de corrección. Medido sobre la fixture de Lisboa (un viaje de solo dos días con actividades):
+
+- La salida ocupa unos 55 KB. La guía es el 53 % y el itinerario solo el 8 %. Un viaje de una semana obliga a varios «continúa».
+- De los 57 códigos de incidencia, unos 14 vienen del CSV y de los marcadores, y unos 12 de campos que la app podría calcular (`hora_fin`, `dia_semana`, `google_maps_url`, `dia`, `orden`, la antelación del aeropuerto…). Solo unos 15 son errores reales del plan: cerrado ese día, horas que no encadenan, referencias rotas…
+
+Hay una restricción: **sin coste para la app**. Cada usuario usa la IA que prefiera, con su propia cuenta, pegando un prompt.
+
+## Opciones valoradas
+
+| Opción                                                                      | Decisión                                                                                                       |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Que la app llame a la API de una IA (Cloud Functions o Firebase AI Logic)   | Descartada por ahora: requiere el plan Blaze y tiene coste por viaje. El contrato v4 sirve igual si se retoma. |
+| Conector MCP para Claude o ChatGPT                                          | Descartada: requiere alojar un servidor con OAuth y depende de cada plataforma y plan.                         |
+| Datos de lugares desde Google Places                                        | Descartada: sus condiciones no permiten guardar los datos, y eso choca con el modo sin conexión.               |
+| Seguir con CSV y solo acortar el prompt                                     | Descartada: siguen los errores de comillas y de número de campos.                                              |
+| **JSON, prompt generado desde un formulario y datos calculados por la app** | **Elegida.**                                                                                                   |
+
+## Decisiones
+
+### Qué escribe la IA y qué calcula la app
+
+- **Lo da el formulario, no la IA:** destino, fechas, viajeros, equipaje, vuelos (fecha y hora, aeropuerto y aerolínea), dirección del alojamiento, ritmo y preferencias.
+- **Lo calcula la app al leer el viaje, no la IA:**
+  - toda la tabla `meta`;
+  - de `viaje`, los campos que repiten el formulario y `antelacion_aeropuerto_min` (regla del equipaje);
+  - de `dias`, `dia_semana`, `amanecer` y `atardecer` (algoritmo solar de la NOAA con las coordenadas del alojamiento y la zona horaria, sin dependencias nuevas);
+  - de `lugares` y `restaurantes`, `google_maps_url` y `fecha_verificacion` (fecha en que se generó el prompt);
+  - del itinerario, `dia`, `fecha` y `orden` (salen del anidamiento), `hora_fin`, la `hora_inicio` de las paradas sin hora fija y `traslado_distancia_m` (línea recta × 1,35, la regla del prompt v3);
+  - de la guía, `orden` y `titulo` (salen de la posición).
+- **Lo escribe la IA:** solo lo que requiere investigar o decidir: lugares, restaurantes, horarios, precios, el orden de las paradas, duraciones, traslados, festivos, eventos, transporte, información práctica y avisos.
+
+### Horas del itinerario
+
+Cada parada lleva su duración y el traslado a la siguiente. `hora_inicio` es opcional, salvo en la primera parada de cada día: se escribe solo cuando la hora importa (apertura, evento, atardecer o reserva). La app encadena las demás. Si una hora fija es anterior a la que permite el encadenado, es un error real (`TIME_CHAINING_VIOLATION`). Si es posterior, queda tiempo libre. La parada de llegada toma la hora del vuelo si no trae hora.
+
+Así desaparecen por diseño `END_TIME_MISMATCH`, `STOP_ORDER_SEQUENCE_INVALID`, `DAY_NUMBER_DATE_MISMATCH`, `WEEKDAY_MISMATCH`, `GOOGLE_MAPS_URL_MISMATCH` y `AIRPORT_BUFFER_RULE_MISMATCH`. Hay dos más que también dejan de existir en v4:
+
+- `LAST_STOP_TRANSFER_NOT_NONE`: la app pone «ninguno» en el traslado de la última parada del viaje.
+- `ITINERARY_DATE_OUTSIDE_TRIP`: los días y las paradas son la misma lista, así que una fecha fuera del viaje ya da `DAYS_TABLE_DATES_MISMATCH`.
+
+Las reglas compartidas descartan en v4 las incidencias de los códigos que solo existen en v3.
+
+### Formato
+
+- La respuesta de la IA es un objeto JSON con `"formato": "wayze-plan-v4"` y las claves `viaje`, `dias` (cada día con sus `paradas`), `lugares`, `restaurantes`, `transporte`, `info_practica` y `avisos`. Las claves siguen en español, como en v3, y se traducen al dominio solo en `src/schema/v4/`.
+- Los nombres de campo son los de v3 siempre que se puede, para reutilizar los mensajes y las reglas.
+- Los horarios son un objeto por fecha (`{"2026-12-12": "10:00-18:00", "2026-12-13": "cerrado"}`) en lugar de una cadena con `"; "`.
+- Las listas son arrays. Los booleanos, números y coordenadas son valores JSON.
+- Los aeropuertos llevan coordenadas, para calcular la distancia de esos traslados (y, más adelante, para mostrarlos en el mapa: pendiente del ADR 0011).
+- **Lectura tolerante:**
+  - se extrae el JSON aunque venga dentro de un bloque de código o con texto alrededor;
+  - en los valores de enumeración se ignoran mayúsculas y acentos;
+  - los booleanos admiten `true` / `false` y `"si"` / `"no"`;
+  - los números admiten texto con coma decimal;
+  - las horas admiten `9:30`.
+
+  Son errores que se arreglan sin preguntar a nadie.
+
+- La precisión de las coordenadas solo se avisa con menos de 4 decimales (unos 11 m): en JSON, `38.7100` llega como `38.71` y no se puede saber cuántos decimales tenía.
+
+### Documento guardado
+
+`sourceText` sigue siendo un texto que se valida al leerlo (ADR 0007). En v4 es un JSON con:
+
+```json
+{ "formato": "wayze-v4", "solicitud": { … }, "plan": { … }, "guia": { … } }
+```
+
+- `solicitud`: los datos del formulario y la fecha de creación.
+- `plan`: la respuesta de la IA.
+- `guia`: opcional.
+
+Los datos calculados no se guardan: se vuelven a calcular al leer, así que un arreglo en el cálculo llega también a los viajes ya guardados.
+
+`parseTrip` mira el contenido y elige el lector v3 o el v4. Los viajes v3 se siguen leyendo, y pegar una salida v3 sigue funcionando.
+
+### Validación
+
+- Las capas 4 (referencias) y 5 (reglas) se reutilizan tal cual: trabajan sobre el `Trip` del dominio.
+- En v4 las capas son estructura (JSON), tipos, referencias y reglas. La capa CSV no existe.
+- Las incidencias de v4 llevan además una **ruta** (`dias[2].paradas[3].traslado.min`). Las reglas, que trabajan con filas del `Trip`, se traducen a esa ruta con el mapa que se construye al calcular el viaje. La ruta es lo que se muestra al usuario y lo que va en el mensaje para la IA.
+- Cada código indica en qué formatos puede aparecer. Las fixtures inválidas de v4 están tipadas sobre los códigos de v4, así que un código nuevo sin su fixture no compila (como en el ADR 0002).
+- **Corrección:** la IA devuelve un JSON con `"formato": "wayze-correccion-v4"` y solo las claves afectadas, completas. La app sustituye esas claves en el borrador. Tiene un valor de `formato` propio para que un plan completo al que le falta una clave dé `MISSING_SECTION` y no se tome por una corrección. Sin `formato`, una respuesta con solo algunas claves obligatorias se trata como corrección.
+- Los campos vacíos se pueden escribir como `null` u omitirse.
+
+### Guía opcional
+
+La guía sale del prompt principal. Una vez guardado el viaje, quien puede editarlo (el propietario o el viaje en el dispositivo) puede pedir **«Añadir guía»**. La app genera un segundo prompt con los lugares del itinerario y su contexto (día, hora y siguiente parada). La respuesta es `{"formato": "wayze-guia-v4", "guia": [{"lugar_id": "L01", "apartados": ["…", "…", "…", "…", "…"]}]}` y se guarda en el mismo documento. Sin guía, el detalle del lugar no muestra la tarjeta de guía.
+
+### Prompt
+
+- Lo genera la app (`features/planner`) a partir del formulario. Tiene tres partes: las variables, las reglas fijas y el formato, que se escribe a partir de las mismas definiciones de `src/schema/v4/`, así que no se puede desalinear.
+- El texto del prompt está en español dentro de `features/planner/model/prompt/` y no en `es.ts`. Es el contrato con la IA, no un texto de la interfaz, igual que antes lo era `docs/prompt-viaje-v3.md`. Un test de instantánea fija su contenido.
+
+## Fases
+
+- **A. Contrato y validador v4, sin interfaz:** `src/schema/v4/`, cálculo de los campos derivados en `domain/`, lectura tolerante, validación con rutas, lector doble v3/v4 en `parseTrip`, fixture válida de Lisboa en v4 y una inválida por cada código de v4.
+- **B. Formulario, prompt y pantalla:** el formulario (guardado en el borrador), el generador del prompt, pegar y validar la respuesta, la corrección por claves y guardar.
+- **C. Guía opcional:** el prompt de la guía, importarla a un viaje guardado (`TripRepository.replaceTripSource`) y la interfaz sin guía.
+- **D. Cierre:** documentación (`CLAUDE.md`, `docs/prompt-viaje-v4.md` de ejemplo generado), Playwright y retirar el prompt v3 de la interfaz.
+
+## Consecuencias
+
+- **Tamaño medido** con Lisboa:
+  - el plan v4 ocupa unos 34 KB en JSON compacto (30 KB omitiendo los vacíos), frente a 54 KB de la salida v3 completa;
+  - la guía, que ahora es opcional, ocupa otros 27 KB;
+  - el JSON pesa más que el CSV equivalente (las claves suponen unos 12 KB). Es el precio de no tener errores de comillas ni de número de columnas, y se compensa de sobra al sacar la guía.
+
+- El prompt deja de ser un documento que se edita a mano. Su fuente de verdad pasa a ser `src/schema/v4/` más el generador. `docs/prompt-viaje-v3.md` queda como referencia del formato antiguo.
+- Hay que mantener dos lectores (v3 y v4) mientras existan viajes v3 guardados.
+- La distancia de los traslados es una estimación en línea recta: ya no suma el 30 % de las cuestas que pedía el prompt v3.
+- Llegar en tren o en coche sigue fuera de alcance: el formulario, como el v3, asume vuelos.

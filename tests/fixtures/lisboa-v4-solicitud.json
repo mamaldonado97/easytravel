@@ -1,0 +1,25 @@
+{
+  "destino": "Lisboa",
+  "fecha_inicio": "2026-12-11",
+  "fecha_fin": "2026-12-13",
+  "viajeros": 2,
+  "equipaje": "solo mano",
+  "llegada_fecha_hora": "2026-12-11 23:55",
+  "llegada_aeropuerto": "Aeropuerto Humberto Delgado (LIS)",
+  "llegada_aerolinea": null,
+  "salida_fecha_hora": "2026-12-13 21:45",
+  "salida_aeropuerto": "Aeropuerto Humberto Delgado (LIS)",
+  "salida_aerolinea": null,
+  "aloj_direccion": "Rua Martim Vaz 80, Lisboa",
+  "ritmo": "activo",
+  "dias_sin_actividades": [
+    "2026-12-11"
+  ],
+  "imprescindibles": "Wonderland Lisboa (mercado navideño)",
+  "evitar": null,
+  "intereses": "turismo general, miradores, barrios con encanto, gastronomía local",
+  "excursiones": false,
+  "dieta": "ninguna",
+  "criterio_entradas": "pagar solo si el interior compensa claramente; si lo esencial se ve desde fuera o hay alternativas gratis equivalentes, recomendar visita exterior",
+  "creada_en": "2026-11-28"
+}

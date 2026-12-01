@@ -505,6 +505,21 @@ export const es = {
       'una entrada por fecha separadas por "; ": "AAAA-MM-DD HH:MM-HH:MM" (tramos separados por ","), "AAAA-MM-DD cerrado" o "AAAA-MM-DD 24h"',
   },
 
+  /** What each v4 JSON value must look like, where it differs from the v3 CSV cell. */
+  jsonFormats: {
+    text: 'un texto (si no se conoce, null y anotado en campos_sin_verificar)',
+    decimal: 'un número sin moneda, por ejemplo 12.5',
+    latitude: 'una latitud en grados decimales con 6 decimales, por ejemplo 38.716677',
+    longitude: 'una longitud en grados decimales con 6 decimales, por ejemplo -9.138248',
+    boolean: 'true o false',
+    restaurantIdList: 'una lista de ids de restaurante, por ejemplo ["R01", "R02", "R03"]',
+    columnNameList: 'una lista de nombres de campo, por ejemplo ["telefono", "precio_pp_max"]',
+    openingHours:
+      'un objeto con una entrada por fecha del viaje: {"2026-12-12": "10:00-14:00,16:00-19:00", "2026-12-13": "cerrado"} ("24h" si no cierra)',
+    object: 'un objeto JSON {…}',
+    list: 'una lista JSON […]',
+  },
+
   importValidation: {
     layerNames: {
       structure: 'Estructura',
@@ -529,6 +544,15 @@ export const es = {
         `La sección ${quote(sectionName)} no se cierra con ===FIN:${sectionName}===.`,
       resumeMarkerMismatch: (resumedSection: string, foundSection: string) =>
         `===REANUDA:${resumedSection}=== debería ir seguido de la sección ${quote(resumedSection)}, pero sigue ${quote(foundSection)}.`,
+      jsonNotFound:
+        'No hay ningún objeto JSON en el texto pegado. Pega la respuesta completa de la IA, que empieza por { y termina por }.',
+      jsonSyntaxError:
+        'El JSON no está bien escrito (falta una coma, una comilla o un cierre). Pide a la IA que lo devuelva completo y válido.',
+      jsonTypeMismatch: (path: string) => `${quote(path)} no tiene la forma esperada.`,
+      dayStartTimeMissing: (date: string) =>
+        `La primera parada del ${date} necesita hora_inicio: es la que fija el resto de horas del día.`,
+      unsupportedFormat: (receivedFormat: string, expectedFormat: string) =>
+        `El texto es de tipo ${quote(receivedFormat)}, pero aquí se espera ${quote(expectedFormat)}. Comprueba que has pegado la respuesta al prompt correcto.`,
       unsupportedSchemaVersion: (receivedVersion: string, supportedVersion: string) =>
         `La salida usa la versión de esquema ${quote(receivedVersion)}, pero la app solo admite la ${quote(supportedVersion)}. Vuelve a generarla con prompt-viaje-v3.`,
       csvMalformedLine:
@@ -549,7 +573,7 @@ export const es = {
       unknownUnverifiedColumn: (column: string) =>
         `campos_sin_verificar incluye ${quote(column)}, que no es una columna de esta tabla.`,
       coordinatePrecisionLow: (column: string) =>
-        `${quote(column)} no tiene 6 decimales; la posición en el mapa puede ser imprecisa.`,
+        `${quote(column)} tiene pocos decimales; la posición en el mapa puede ser imprecisa.`,
       unverifiedFieldsPresent: (columns: readonly string[]) =>
         `Datos sin verificar: ${joinWithCommas(columns)}. Compruébalos antes del viaje.`,
       duplicateId: (id: string) => `El id ${quote(id)} está repetido.`,

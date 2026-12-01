@@ -4,72 +4,14 @@ import { es } from '../../../shared/i18n';
 import { assembleTrip } from './assembleTrip';
 import { validateBusinessRules } from './businessRules/validateBusinessRules';
 import { checkTableShape } from './checkTableShape';
-import { parseImportStructure, type ImportTextKind } from './parseImportStructure';
+import { parseImportStructure } from './parseImportStructure';
 import { parseStrictCsvSection, type SectionTable } from './parseStrictCsv';
-import { sortIssues } from './sortIssues';
 import { validateReferences } from './validateReferences';
 import { validateSectionRows } from './validateSectionRows';
-import {
-  createIssue,
-  getIssueLayer,
-  isError,
-  VALIDATION_LAYERS,
-  type ValidationIssue,
-  type ValidationLayer,
-} from './validationIssue';
+import { createIssue, isError } from './validationIssue';
+import { buildReport, type ImportValidationReport, type PipelineState } from './validationReport';
 
-export type LayerStatus = 'passed' | 'passedWithWarnings' | 'failed' | 'skipped';
-
-export interface LayerSummary {
-  readonly layer: ValidationLayer;
-  readonly status: LayerStatus;
-  readonly errorCount: number;
-  readonly warningCount: number;
-}
-
-export interface ImportValidationReport {
-  readonly kind: ImportTextKind;
-  readonly layers: readonly LayerSummary[];
-  /** Errors first, then by section, row and column. */
-  readonly issues: readonly ValidationIssue[];
-  /** The parsed trip, present only when there are no errors. */
-  readonly trip: Trip | undefined;
-  readonly canCreateSheet: boolean;
-}
-
-interface PipelineState {
-  readonly issues: ValidationIssue[];
-  readonly layersRun: Set<ValidationLayer>;
-}
-
-function summarizeLayer(state: PipelineState, layer: ValidationLayer): LayerSummary {
-  const layerIssues = state.issues.filter((issue) => getIssueLayer(issue.code) === layer);
-  const errorCount = layerIssues.filter(isError).length;
-  const warningCount = layerIssues.length - errorCount;
-  const ranStatus = warningCount > 0 ? 'passedWithWarnings' : 'passed';
-  const status: LayerStatus = !state.layersRun.has(layer)
-    ? 'skipped'
-    : errorCount > 0
-      ? 'failed'
-      : ranStatus;
-  return { layer, status, errorCount, warningCount };
-}
-
-function buildReport(params: {
-  readonly kind: ImportTextKind;
-  readonly state: PipelineState;
-  readonly trip: Trip | undefined;
-}): ImportValidationReport {
-  const hasErrors = params.state.issues.some(isError);
-  const trip = hasErrors ? undefined : params.trip;
-  return {
-    kind: params.kind,
-    layers: VALIDATION_LAYERS.map((layer) => summarizeLayer(params.state, layer)),
-    issues: sortIssues(params.state.issues),
-    trip,
-    canCreateSheet: params.kind === 'fullOutput' && trip !== undefined,
-  };
-}
+export type { ImportValidationReport, LayerStatus, LayerSummary } from './validationReport';
 
 function runShapeAndTypeLayers(state: PipelineState, tables: readonly SectionTable[]) {
   state.layersRun.add('csv');
@@ -115,7 +57,7 @@ export function validateImportText(text: string): ImportValidationReport {
   const structure = parseImportStructure(text);
   const state: PipelineState = { issues: [...structure.issues], layersRun: new Set(['structure']) };
   if (structure.hasUnsupportedVersion) {
-    return buildReport({ kind: structure.kind, state, trip: undefined });
+    return buildReport({ format: 'v3', kind: structure.kind, state, trip: undefined });
   }
   const tables: SectionTable[] = [];
   for (const block of structure.blocks) {
@@ -130,7 +72,7 @@ export function validateImportText(text: string): ImportValidationReport {
     structure.kind === 'fullOutput'
       ? runCrossSectionLayers(state, assembleTrip(entitiesBySection))
       : undefined;
-  return buildReport({ kind: structure.kind, state, trip });
+  return buildReport({ format: 'v3', kind: structure.kind, state, trip });
 }
 
 /**
@@ -150,5 +92,5 @@ export function validateSectionTables(tables: readonly SectionTable[]): ImportVa
   const state: PipelineState = { issues: missingSectionIssues, layersRun: new Set(['structure']) };
   const entitiesBySection = runShapeAndTypeLayers(state, tables);
   const trip = runCrossSectionLayers(state, assembleTrip(entitiesBySection));
-  return buildReport({ kind: 'fullOutput', state, trip });
+  return buildReport({ format: 'v3', kind: 'fullOutput', state, trip });
 }

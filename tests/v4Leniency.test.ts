@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import { validatePlanText, validatePlanValue } from '../src/features/import';
+import { removeTrailingCommas } from '../src/features/import/model/v4/extractJsonValue';
+import { loadV4Plan, loadV4Request, type JsonObject } from './fixtures/v4Fixture';
+
+function getFirstPlace(plan: JsonObject): JsonObject {
+  return (plan.lugares as JsonObject[])[0] ?? {};
+}
+
+function getSaturdayBreakfast(plan: JsonObject): JsonObject {
+  const saturday = (plan.dias as JsonObject[])[1] ?? {};
+  return (saturday.paradas as JsonObject[])[0] ?? {};
+}
+
+function validate(plan: JsonObject) {
+  return validatePlanValue({ request: loadV4Request(), plan });
+}
+
+describe('v4 forgives what can be fixed without asking the AI', () => {
+  it('accepts empty optional fields left out instead of null', () => {
+    const plan = loadV4Plan();
+    const stripNulls = (value: unknown): unknown => {
+      if (Array.isArray(value)) {
+        return value.map(stripNulls);
+      }
+      if (typeof value === 'object' && value !== null) {
+        return Object.fromEntries(
+          Object.entries(value)
+            .filter(([, fieldValue]) => fieldValue !== null)
+            .map(([key, fieldValue]) => [key, stripNulls(fieldValue)]),
+        );
+      }
+      return value;
+    };
+    expect(validate(stripNulls(plan) as JsonObject).issues).toEqual([]);
+  });
+
+  it('ignores case and accents in enum values', () => {
+    const plan = loadV4Plan();
+    getFirstPlace(plan).categoria = 'Mirador';
+    getSaturdayBreakfast(plan).traslado_modo = 'A PIE';
+    const report = validate(plan);
+    expect(report.issues).toEqual([]);
+    expect(report.trip?.places[0]?.category).toBe('viewpoint');
+  });
+
+  it('reads yes-or-no, numbers, times and ids written loosely', () => {
+    const plan = loadV4Plan();
+    getFirstPlace(plan).cubierto = 'no';
+    getFirstPlace(plan).precio_adulto = '0,0';
+    getSaturdayBreakfast(plan).hora_inicio = '9:00';
+    getSaturdayBreakfast(plan).opciones_ids = 'r01;R02; R03';
+    const report = validate(plan);
+    expect(report.issues).toEqual([]);
+    expect(report.trip?.itinerary[2]?.startTime).toBe(9 * 60);
+    expect(report.trip?.itinerary[2]?.mealOptionIds).toEqual(['R01', 'R02', 'R03']);
+  });
+
+  it('accepts opening hours as v3 text too', () => {
+    const plan = loadV4Plan();
+    getFirstPlace(plan).horario_dias_viaje = '2026-12-11 24h; 2026-12-12 24h; 2026-12-13 24h';
+    expect(validate(plan).issues).toEqual([]);
+  });
+
+  it('drops trailing commas, but only outside strings', () => {
+    expect(removeTrailingCommas('{"a": [1, 2,], "b": "x,}",\n}')).toBe(
+      '{"a": [1, 2], "b": "x,}"\n}',
+    );
+    expect(removeTrailingCommas('{"a": "comillas \\" ,]"}')).toBe('{"a": "comillas \\" ,]"}');
+    const text = JSON.stringify(loadV4Plan(), null, 2).replace(/\n(\s*)\]/u, ',\n$1]');
+    expect(validatePlanText({ request: loadV4Request(), text }).issues).toEqual([]);
+  });
+});
+
+describe('v4 corrections', () => {
+  it('checks only the keys a correction brings and never yields a trip', () => {
+    const plan = loadV4Plan();
+    const report = validate({ formato: 'wayze-correccion-v4', avisos: plan.avisos });
+    expect(report.kind).toBe('correction');
+    expect(report.issues).toEqual([]);
+    expect(report.trip).toBeUndefined();
+  });
+
+  it('reports errors inside a correction with their path', () => {
+    const report = validate({
+      formato: 'wayze-correccion-v4',
+      avisos: [{ tipo: 'aviso', mensaje: 'Reserva' }],
+    });
+    expect(report.issues.map((issue) => [issue.code, issue.path])).toEqual([
+      ['ENUM_VALUE_NOT_ALLOWED', ['avisos', 0, 'tipo']],
+    ]);
+  });
+
+  it('treats an answer with only some keys and no format as a correction', () => {
+    expect(validate({ transporte: loadV4Plan().transporte }).kind).toBe('correction');
+  });
+
+  it('rejects an answer that is not an object', () => {
+    const report = validatePlanValue({ request: loadV4Request(), plan: [1, 2] });
+    expect(report.issues.map((issue) => issue.code)).toEqual(['JSON_TYPE_MISMATCH']);
+  });
+});

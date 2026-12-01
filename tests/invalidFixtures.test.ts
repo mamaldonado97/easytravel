@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canIssueArise,
   ISSUE_CODE_DEFINITIONS,
   VALIDATION_ISSUE_CODES,
   validateImportText,
@@ -10,8 +11,9 @@ import { loadFixture, VALID_LISBON_FIXTURE } from './fixtures/loadFixture';
 const validText = loadFixture(VALID_LISBON_FIXTURE);
 
 describe('invalid fixtures', () => {
-  it('cover every issue code', () => {
-    expect(Object.keys(INVALID_FIXTURES).sort()).toEqual([...VALIDATION_ISSUE_CODES].sort());
+  it('cover every issue code the v3 format can raise', () => {
+    const v3Codes = VALIDATION_ISSUE_CODES.filter((code) => canIssueArise(code, 'v3'));
+    expect(Object.keys(INVALID_FIXTURES).sort()).toEqual(v3Codes.sort());
   });
 
   describe.each(Object.entries(INVALID_FIXTURES))('%s', (code, fixture) => {

@@ -11,8 +11,9 @@ export const diasSection = defineSection({
     dia_semana: requiredColumn(weekdayEnum.format),
     festivo: requiredColumn(booleanFormat),
     eventos: optionalColumn(textFormat),
-    amanecer: requiredColumn(timeOfDayFormat),
-    atardecer: requiredColumn(timeOfDayFormat),
+    // Empty only where the sun does not rise or set that day (polar night or day).
+    amanecer: optionalColumn(timeOfDayFormat),
+    atardecer: optionalColumn(timeOfDayFormat),
     notas: optionalColumn(textFormat),
   },
   toDomain: (row): TripDay => ({

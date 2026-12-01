@@ -46,3 +46,4 @@ export {
 } from './sectionRegistry';
 export { GUIDE_SECTIONS_PER_PLACE } from './sections/guia';
 export { serializeGridsAsImportText, serializeTripToGrids, type SectionGrid } from './tripTables';
+export * from './v4';

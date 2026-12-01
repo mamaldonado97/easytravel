@@ -1,4 +1,4 @@
-import type { ValidationIssueCode } from '../../src/features/import';
+import type { V3ValidationIssueCode, ValidationIssueCode } from '../../src/features/import';
 import type { SectionName } from '../../src/schema';
 import {
   duplicateRow,
@@ -44,7 +44,7 @@ const TORRE_DE_BELEM_PLACE_ROW = 14;
 const RAIN_PLAN_PLACE_ROW = 15;
 const LAST_TRANSPORT_ROW = 5;
 
-export const INVALID_FIXTURES: Record<ValidationIssueCode, InvalidFixture> = {
+export const INVALID_FIXTURES: Record<V3ValidationIssueCode, InvalidFixture> = {
   MISSING_START_MARKER: {
     description: 'the first marker line is missing',
     build: (text) => replaceLine(text, START_MARKER, ''),

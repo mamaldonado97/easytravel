@@ -60,10 +60,19 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación c
 
 ### Formato v3 e importación
 
-- El formato v3 se define **solo** en `src/schema/sections/*.ts` con `defineSection`. El orden de las claves de `columns` es el orden de la cabecera CSV. Ver [docs/adr/0002-import-validation.md](docs/adr/0002-import-validation.md).
+- El formato v3 (el CSV anterior, que se sigue leyendo) se define **solo** en `src/schema/sections/*.ts` con `defineSection`. El orden de las claves de `columns` es el orden de la cabecera CSV. Ver [docs/adr/0002-import-validation.md](docs/adr/0002-import-validation.md).
 - Cada columna es `required`, `optional` o `unverifiable` (puede ir vacía solo si está en `campos_sin_verificar`).
 - Los códigos de incidencia, su capa y su gravedad están en `ISSUE_CODE_DEFINITIONS` (`src/features/import/model/validationIssue.ts`). Un código nuevo necesita su fixture en `tests/fixtures/invalidFixtures.ts` (si no, no compila) y su mensaje en `es.ts`.
 - `validateImportText` (texto pegado) y `validateSectionTables` (pestañas del Sheet) comparten las capas 2b a 5: un Sheet se valida igual que una importación.
+
+### Formato v4 (ver [docs/adr/0012-trip-planning-v4.md](docs/adr/0012-trip-planning-v4.md))
+
+- La IA responde en JSON. Los contratos están en `src/schema/v4/` (`defineJsonRecord`): `requestContract` (el formulario), `planContract` (la respuesta al prompt del viaje) y `guideContract` (la guía opcional).
+- La IA solo escribe lo que hay que investigar o decidir. Todo lo calculable (horas de fin, día de la semana, amanecer y atardecer, enlaces de mapas, distancias, antelación del aeropuerto…) lo calcula `deriveTrip` al leer el viaje, con funciones puras de `domain/`. No añadas al contrato campos que la app pueda calcular.
+- La lectura es tolerante (`jsonFormats.ts`): mayúsculas y acentos en las enumeraciones, `"si"` o `true`, coma decimal, campos omitidos… Lo que se puede arreglar sin preguntar a la IA no es un error.
+- Las incidencias v4 llevan `path` (la ruta en el JSON). Las reglas compartidas se localizan con el `RowPathIndex` de `deriveTrip`.
+- Cada código de incidencia declara sus `formats`. Las fixtures inválidas de v4 (`tests/fixtures/invalidV4Fixtures.ts`) están tipadas sobre los códigos v4.
+- Un viaje v4 se guarda como documento JSON (`buildTripDocumentText`). `parseStoredTrip` lee tanto v4 como v3.
 
 ### Pantallas y datos (ver [docs/adr/0003-local-trips-and-screens.md](docs/adr/0003-local-trips-and-screens.md))
 

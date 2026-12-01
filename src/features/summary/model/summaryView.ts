@@ -52,7 +52,7 @@ export function buildSummaryView(params: {
       link: routes.day(tripId, day.date),
       details: [
         es.summary.dayStops(stopCount),
-        es.summary.daySunset(formatTimeOfDay(day.sunset)),
+        ...(day.sunset === undefined ? [] : [es.summary.daySunset(formatTimeOfDay(day.sunset))]),
         ...(day.isHoliday ? [es.summary.holiday] : []),
       ],
       events: day.events,

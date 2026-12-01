@@ -1,3 +1,4 @@
+export { scheduleDayStops, type PlannedStopTiming } from './dayScheduling';
 export { buildDayTimeline, type TimedStopInput, type TimelineEntry } from './dayTimeline';
 export {
   addDaysToIsoDate,
@@ -19,6 +20,7 @@ export {
   type VisitOpeningStatus,
 } from './openingHours';
 export { getLocalDateTimeInZone } from './zonedNow';
+export { calculateSolarTimes, type SolarTimes, type SolarTimesRequest } from './solarTimes';
 export {
   formatDayOpeningHours,
   formatOpeningHoursOnDate,

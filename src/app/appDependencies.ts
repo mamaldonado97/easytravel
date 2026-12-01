@@ -1,5 +1,5 @@
 import type { TripRepository } from '../domain/trip';
-import { validateImportText } from '../features/import';
+import { parseStoredTrip } from '../features/import';
 import {
   createAccountServices,
   readFirebaseConfig,
@@ -40,7 +40,7 @@ export function createAppDependencies(overrides: AppDependencyOverrides = {}): A
   return {
     tripRepository: createTripRepository({
       database,
-      parseTrip: (sourceText) => validateImportText(sourceText).trip,
+      parseTrip: parseStoredTrip,
     }),
     importDraftStore: createImportDraftStore(database),
     accountServices: 'accountServices' in overrides ? overrides.accountServices : createAccounts(),

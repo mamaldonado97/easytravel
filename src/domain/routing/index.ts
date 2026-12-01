@@ -3,6 +3,11 @@ export {
   doesGoogleMapsUrlMatchCoordinates,
   parseGoogleMapsPlaceUrl,
 } from './googleMapsUrls';
+export {
+  calculateStraightLineMeters,
+  estimateTransferDistanceMeters,
+  STREET_DETOUR_FACTOR,
+} from './walkingDistance';
 export { buildGoogleMapsPlaceSearchUrl, buildPlaceQuery, type NamedLocation } from './placeSearch';
 export {
   buildGoogleMapsRouteUrl,

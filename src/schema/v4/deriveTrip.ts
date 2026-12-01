@@ -1,0 +1,435 @@
+import { estimateTransferDistanceMeters, buildGoogleMapsPlaceUrl } from '../../domain/routing';
+import {
+  calculateSolarTimes,
+  getWeekdayOfIsoDate,
+  listIsoDatesBetween,
+  scheduleDayStops,
+  MINUTES_PER_DAY,
+  type IsoDate,
+} from '../../domain/schedule';
+import {
+  getRequiredAirportBufferMinutes,
+  type Coordinates,
+  type GuideSection,
+  type ItineraryStop,
+  type Place,
+  type Restaurant,
+  type Trip,
+  type TripDay,
+  type TripOverview,
+} from '../../domain/trip';
+import { fail, succeed, type Result } from '../../shared/lib';
+import { GUIDE_SECTION_TOPICS_IN_ORDER } from '../enums';
+import { ACCOMMODATION_ID, ARRIVAL_AIRPORT_ID, DEPARTURE_AIRPORT_ID } from '../ids';
+import type { SectionName } from '../sectionDefinition';
+import type { ParsedGuidePlace } from './guideContract';
+import type {
+  ParsedPlan,
+  ParsedPlanDay,
+  ParsedPlanPlace,
+  ParsedPlanRestaurant,
+  ParsedPlanStop,
+} from './planContract';
+import type { ParsedTripRequest } from './requestContract';
+
+export const V4_SCHEMA_VERSION = '4';
+
+/** Where a value sits in the pasted JSON, as keys and list positions from its root. */
+export type JsonPath = readonly (string | number)[];
+
+/** For each section of the domain trip, the JSON path of each of its rows (1-based rows). */
+export type RowPathIndex = ReadonlyMap<SectionName, readonly JsonPath[]>;
+
+export interface DerivedTrip {
+  readonly trip: Trip;
+  readonly rowPaths: RowPathIndex;
+}
+
+/** A day whose first stop has no `hora_inicio`, so no time of that day can be worked out. */
+export interface DayStartTimeMissing {
+  readonly kind: 'dayStartTimeMissing';
+  readonly path: JsonPath;
+  readonly date: IsoDate;
+}
+
+export interface DerivationInput {
+  readonly request: ParsedTripRequest;
+  readonly plan: ParsedPlan;
+  readonly guide?: readonly ParsedGuidePlace[] | undefined;
+}
+
+function toCoordinates(latitude: number, longitude: number): Coordinates {
+  return { latitude, longitude };
+}
+
+function buildOverview({ request, plan }: DerivationInput): TripOverview {
+  const trip = plan.viaje;
+  return {
+    destination: request.destino,
+    country: trip.pais,
+    startDate: request.fecha_inicio,
+    endDate: request.fecha_fin,
+    travelerCount: request.viajeros,
+    luggage: request.equipaje,
+    accommodationAddress: request.aloj_direccion,
+    accommodationCoordinates: toCoordinates(trip.aloj_lat, trip.aloj_lng),
+    arrival: {
+      dateTime: request.llegada_fecha_hora,
+      airport: request.llegada_aeropuerto,
+      terminal: trip.llegada_terminal,
+    },
+    departure: {
+      dateTime: request.salida_fecha_hora,
+      airport: request.salida_aeropuerto,
+      terminal: trip.salida_terminal,
+    },
+    airportBufferMinutes: getRequiredAirportBufferMinutes(request.equipaje),
+    pace: request.ritmo,
+    currency: trip.moneda,
+    timeZone: trip.zona_horaria,
+    language: trip.idioma,
+    notes: trip.notas,
+  };
+}
+
+function buildTripDay(day: ParsedPlanDay, overview: TripOverview): TripDay {
+  const solarTimes = calculateSolarTimes({
+    date: day.fecha,
+    latitude: overview.accommodationCoordinates.latitude,
+    longitude: overview.accommodationCoordinates.longitude,
+    timeZone: overview.timeZone,
+  });
+  return {
+    date: day.fecha,
+    weekday: getWeekdayOfIsoDate(day.fecha),
+    isHoliday: day.festivo,
+    events: day.eventos,
+    sunrise: solarTimes?.sunrise,
+    sunset: solarTimes?.sunset,
+    notes: day.notas,
+  };
+}
+
+function buildPlace(place: ParsedPlanPlace, verifiedOn: IsoDate): Place {
+  const coordinates = toCoordinates(place.lat, place.lng);
+  return {
+    id: place.id,
+    name: place.nombre,
+    category: place.categoria,
+    description: place.descripcion,
+    address: place.direccion,
+    coordinates,
+    googleMapsUrl: buildGoogleMapsPlaceUrl(coordinates),
+    openingHours: place.horario_dias_viaje,
+    temporaryClosure: place.cierre_temporal,
+    isIndoor: place.cubierto,
+    adultPrice: place.precio_adulto,
+    requiresReservation: place.requiere_reserva,
+    ticketsUrl: place.url_entradas,
+    recommendation: place.recomendacion,
+    recommendationReason: place.motivo_recomendacion,
+    durationMinutes: place.duracion_min,
+    bestTime: place.mejor_momento,
+    sourceUrl: place.fuente,
+    verifiedOn,
+    unverifiedFields: place.campos_sin_verificar ?? [],
+  };
+}
+
+function buildRestaurant(restaurant: ParsedPlanRestaurant, verifiedOn: IsoDate): Restaurant {
+  const coordinates = toCoordinates(restaurant.lat, restaurant.lng);
+  return {
+    id: restaurant.id,
+    name: restaurant.nombre,
+    mealMoment: restaurant.momento,
+    cuisine: restaurant.cocina,
+    priceRange: restaurant.gama,
+    description: restaurant.descripcion,
+    recommendedDish: restaurant.plato_recomendado,
+    address: restaurant.direccion,
+    coordinates,
+    googleMapsUrl: buildGoogleMapsPlaceUrl(coordinates),
+    phone: restaurant.telefono,
+    openingHours: restaurant.horario_dias_viaje,
+    minimumPricePerPerson: restaurant.precio_pp_min,
+    maximumPricePerPerson: restaurant.precio_pp_max,
+    reservation: restaurant.reserva,
+    reservationUrl: restaurant.url_reserva,
+    sourceUrl: restaurant.fuente,
+    verifiedOn,
+    unverifiedFields: restaurant.campos_sin_verificar ?? [],
+  };
+}
+
+interface GuideRows {
+  readonly sections: GuideSection[];
+  readonly paths: JsonPath[];
+}
+
+function buildGuideRows(guide: readonly ParsedGuidePlace[]): GuideRows {
+  const sections: GuideSection[] = [];
+  const paths: JsonPath[] = [];
+  guide.forEach((guidePlace, placeIndex) => {
+    guidePlace.apartados.forEach((text, sectionIndex) => {
+      const topic = GUIDE_SECTION_TOPICS_IN_ORDER[sectionIndex];
+      if (topic !== undefined) {
+        sections.push({ placeId: guidePlace.lugar_id, order: sectionIndex + 1, topic, text });
+        paths.push(['guia', placeIndex, 'apartados', sectionIndex]);
+      }
+    });
+  });
+  return { sections, paths };
+}
+
+/** Coordinates of whatever a `ref_id` points at, to estimate transfer distances. */
+function buildCoordinatesIndex(params: {
+  readonly plan: ParsedPlan;
+  readonly places: readonly Place[];
+  readonly restaurants: readonly Restaurant[];
+}): ReadonlyMap<string, Coordinates> {
+  const trip = params.plan.viaje;
+  return new Map<string, Coordinates>([
+    [ACCOMMODATION_ID, toCoordinates(trip.aloj_lat, trip.aloj_lng)],
+    [ARRIVAL_AIRPORT_ID, toCoordinates(trip.llegada_lat, trip.llegada_lng)],
+    [DEPARTURE_AIRPORT_ID, toCoordinates(trip.salida_lat, trip.salida_lng)],
+    ...params.places.map((place): [string, Coordinates] => [place.id, place.coordinates]),
+    ...params.restaurants.map((restaurant): [string, Coordinates] => [
+      restaurant.id,
+      restaurant.coordinates,
+    ]),
+  ]);
+}
+
+interface DayStopsContext {
+  readonly day: ParsedPlanDay;
+  readonly dayIndex: number;
+  readonly dayNumber: number;
+  readonly request: ParsedTripRequest;
+  readonly coordinatesById: ReadonlyMap<string, Coordinates>;
+}
+
+/** The arrival stop takes the flight's time when the AI gives none. */
+function getFixedStartTime(stop: ParsedPlanStop, context: DayStopsContext) {
+  const arrival = context.request.llegada_fecha_hora;
+  const isArrivalOnItsDay = stop.tipo === 'arrival' && arrival.date === context.day.fecha;
+  return stop.hora_inicio ?? (isArrivalOnItsDay ? arrival.minutesOfDay : undefined);
+}
+
+/** The transfer after the last stop of a day goes back to the accommodation (v3 rule). */
+function estimateDistanceAfter(stopIndex: number, context: DayStopsContext): number {
+  const stops = context.day.paradas;
+  const stop = stops[stopIndex];
+  if (stop === undefined || stop.traslado_modo === 'none') {
+    return 0;
+  }
+  const nextReferenceId = stops[stopIndex + 1]?.ref_id ?? ACCOMMODATION_ID;
+  const from = context.coordinatesById.get(stop.ref_id);
+  const to = context.coordinatesById.get(nextReferenceId);
+  return from === undefined || to === undefined ? 0 : estimateTransferDistanceMeters(from, to);
+}
+
+function buildDayStops(context: DayStopsContext): Result<ItineraryStop[], DayStartTimeMissing> {
+  const stops = context.day.paradas;
+  const schedule = scheduleDayStops(
+    stops.map((stop) => ({
+      fixedStartTime: getFixedStartTime(stop, context),
+      durationMinutes: stop.duracion_min,
+      transferMinutes: stop.traslado_min,
+    })),
+  );
+  if (!schedule.ok) {
+    return fail({
+      kind: 'dayStartTimeMissing',
+      path: ['dias', context.dayIndex, 'paradas', 0, 'hora_inicio'],
+      date: context.day.fecha,
+    });
+  }
+  return succeed(
+    stops.map((stop, stopIndex) => {
+      const startTime = schedule.value[stopIndex] ?? 0;
+      return {
+        dayNumber: context.dayNumber,
+        date: context.day.fecha,
+        order: stopIndex + 1,
+        startTime,
+        endTime: (startTime + stop.duracion_min) % MINUTES_PER_DAY,
+        durationMinutes: stop.duracion_min,
+        kind: stop.tipo,
+        refId: stop.ref_id,
+        title: stop.titulo,
+        mealOptionIds: stop.opciones_ids ?? [],
+        rainPlanPlaceId: stop.plan_b_ref_id,
+        transferToNext: {
+          mode: stop.traslado_modo,
+          minutes: stop.traslado_min,
+          distanceMeters: estimateDistanceAfter(stopIndex, context),
+          costPerPerson: stop.traslado_coste_pp,
+          detail: stop.traslado_detalle,
+        },
+        notes: stop.notas,
+      };
+    }),
+  );
+}
+
+interface IndexedDay {
+  readonly day: ParsedPlanDay;
+  /** Position in the pasted list, for paths; days are used in date order. */
+  readonly dayIndex: number;
+}
+
+function sortDaysByDate(days: readonly ParsedPlanDay[]): IndexedDay[] {
+  return days
+    .map((day, dayIndex) => ({ day, dayIndex }))
+    .sort((first, second) => first.day.fecha.localeCompare(second.day.fecha));
+}
+
+/** Day number of a date: its position in the trip, or after the last day if it is outside it. */
+function getDayNumber(tripDates: readonly IsoDate[], date: IsoDate, fallbackIndex: number): number {
+  const index = tripDates.indexOf(date);
+  return index === -1 ? fallbackIndex + 1 : index + 1;
+}
+
+function buildItinerary(params: {
+  readonly input: DerivationInput;
+  readonly sortedDays: readonly IndexedDay[];
+  readonly coordinatesById: ReadonlyMap<string, Coordinates>;
+}): Result<{ stops: ItineraryStop[]; paths: JsonPath[] }, DayStartTimeMissing[]> {
+  const { request } = params.input;
+  const tripDates = listIsoDatesBetween(request.fecha_inicio, request.fecha_fin);
+  const stops: ItineraryStop[] = [];
+  const paths: JsonPath[] = [];
+  const failures: DayStartTimeMissing[] = [];
+  params.sortedDays.forEach(({ day, dayIndex }, sortedIndex) => {
+    const dayStops = buildDayStops({
+      day,
+      dayIndex,
+      dayNumber: getDayNumber(tripDates, day.fecha, sortedIndex),
+      request,
+      coordinatesById: params.coordinatesById,
+    });
+    if (!dayStops.ok) {
+      failures.push(dayStops.error);
+      return;
+    }
+    stops.push(...dayStops.value);
+    paths.push(...day.paradas.map((_, stopIndex) => ['dias', dayIndex, 'paradas', stopIndex]));
+  });
+  return failures.length > 0 ? fail(failures) : succeed({ stops: endTripTransfers(stops), paths });
+}
+
+/** Nothing comes after the last stop of the trip, whatever transfer the AI wrote for it. */
+function endTripTransfers(stops: readonly ItineraryStop[]): ItineraryStop[] {
+  return stops.map((stop, index) =>
+    index === stops.length - 1
+      ? {
+          ...stop,
+          transferToNext: {
+            mode: 'none',
+            minutes: 0,
+            distanceMeters: 0,
+            costPerPerson: 0,
+            detail: undefined,
+          },
+        }
+      : stop,
+  );
+}
+
+function listPaths(key: string, count: number): JsonPath[] {
+  return Array.from({ length: count }, (_, index) => [key, index]);
+}
+
+function buildListedEntities(plan: ParsedPlan) {
+  return {
+    transportOptions: plan.transporte.map((option) => ({
+      id: option.id,
+      kind: option.tipo,
+      description: option.descripcion,
+      price: option.precio,
+      schedule: option.horario,
+      isRecommended: option.recomendado,
+      url: option.url,
+      sourceUrl: option.fuente,
+    })),
+    practicalInfo: plan.info_practica.map((info) => ({
+      category: info.categoria,
+      fact: info.dato,
+      sourceUrl: info.fuente,
+    })),
+    notices: plan.avisos.map((notice) => ({
+      kind: notice.tipo,
+      message: notice.mensaje,
+      refId: notice.ref_id,
+    })),
+  };
+}
+
+function buildRowPaths(params: {
+  readonly trip: Trip;
+  readonly sortedDays: readonly IndexedDay[];
+  readonly stopPaths: readonly JsonPath[];
+  readonly guidePaths: readonly JsonPath[];
+}): RowPathIndex {
+  const { trip } = params;
+  return new Map<SectionName, readonly JsonPath[]>([
+    ['viaje', [['viaje']]],
+    ['dias', params.sortedDays.map(({ dayIndex }) => ['dias', dayIndex])],
+    ['lugares', listPaths('lugares', trip.places.length)],
+    ['restaurantes', listPaths('restaurantes', trip.restaurants.length)],
+    ['itinerario', params.stopPaths],
+    ['transporte', listPaths('transporte', trip.transportOptions.length)],
+    ['info_practica', listPaths('info_practica', trip.practicalInfo.length)],
+    ['avisos', listPaths('avisos', trip.notices.length)],
+    ['guia', params.guidePaths],
+  ]);
+}
+
+/**
+ * Builds the domain trip from the form and the AI's plan, working out every
+ * field the AI no longer writes: the trip's `meta`, the form's data, weekday,
+ * sunrise and sunset, map links, verification date, day numbers, stop order,
+ * start and end times and transfer distances. Also returns, for each row of
+ * the trip, where it came from in the JSON, so issues can point at it.
+ */
+export function deriveTrip(input: DerivationInput): Result<DerivedTrip, DayStartTimeMissing[]> {
+  const { request, plan } = input;
+  const overview = buildOverview(input);
+  const places = plan.lugares.map((place) => buildPlace(place, request.creada_en));
+  const restaurants = plan.restaurantes.map((restaurant) =>
+    buildRestaurant(restaurant, request.creada_en),
+  );
+  const sortedDays = sortDaysByDate(plan.dias);
+  const itinerary = buildItinerary({
+    input,
+    sortedDays,
+    coordinatesById: buildCoordinatesIndex({ plan, places, restaurants }),
+  });
+  if (!itinerary.ok) {
+    return itinerary;
+  }
+  const guideRows = buildGuideRows(input.guide ?? []);
+  const trip: Trip = {
+    meta: {
+      schemaVersion: V4_SCHEMA_VERSION,
+      destination: request.destino,
+      startDate: request.fecha_inicio,
+      endDate: request.fecha_fin,
+      generatedOn: request.creada_en,
+    },
+    overview,
+    days: sortedDays.map(({ day }) => buildTripDay(day, overview)),
+    places,
+    guideSections: guideRows.sections,
+    restaurants,
+    itinerary: itinerary.value.stops,
+    ...buildListedEntities(plan),
+  };
+  const rowPaths = buildRowPaths({
+    trip,
+    sortedDays,
+    stopPaths: itinerary.value.paths,
+    guidePaths: guideRows.paths,
+  });
+  return succeed({ trip, rowPaths });
+}
