@@ -11,6 +11,8 @@ type ButtonLinkProps = ButtonLook &
     readonly iconName?: IconName | undefined;
     readonly children?: ReactNode;
     readonly 'aria-label'?: string;
+    /** Extra styling from the caller (e.g. the back button's colour). */
+    readonly className?: string | undefined;
   };
 
 /** A real `<a>` that looks like a button: `to` for app routes, `href` for external sites. */
@@ -23,8 +25,9 @@ export function ButtonLink({
   to,
   href,
   'aria-label': ariaLabel,
+  className: extraClassName,
 }: ButtonLinkProps) {
-  const className = getButtonClassName({ variant, isFullWidth, isIconOnly });
+  const className = `${getButtonClassName({ variant, isFullWidth, isIconOnly })} ${extraClassName ?? ''}`;
   const content = (
     <>
       {iconName !== undefined && <Icon name={iconName} />}

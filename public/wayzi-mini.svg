@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Wayzi, versión mini">
+<rect x="0" y="0" width="48" height="48" rx="11" fill="#367C78"></rect>
+<path d="M7 11 L18 8 L30 11 L41 8 L41 38 L30 41 L18 38 L7 41 Z" fill="#FFFFFF" stroke="#293B39" stroke-width="3.2" stroke-linejoin="round"></path>
+<path d="M13 9.5 L13 39.5" stroke="#E58B68" stroke-width="4"></path>
+<ellipse cx="22" cy="21" rx="2.6" ry="3.6" fill="#293B39"></ellipse>
+<path d="M28 22.5 Q31 18.5 34 22.5" fill="none" stroke="#293B39" stroke-width="2.6" stroke-linecap="round"></path>
+<path d="M20 28 L35 27 Q34 35 27.5 35 Q21 35 20 28 Z" fill="#293B39"></path>
+</svg>

@@ -2,6 +2,7 @@
 .badge {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   padding: 2px 10px;
   border-radius: 999px;
   font-size: 0.8125rem;
@@ -11,38 +12,38 @@
 }
 
 .badge-free {
-  background: var(--tag-free-background);
-  color: var(--tag-free-text);
+  background: var(--chip-free-background);
+  color: var(--chip-free-text);
 }
 
 .badge-exterior {
-  background: var(--tag-exterior-background);
-  color: var(--tag-exterior-text);
+  background: var(--chip-exterior-background);
+  color: var(--chip-exterior-text);
 }
 
 .badge-paid {
-  background: var(--tag-paid-background);
-  color: var(--tag-paid-text);
+  background: var(--chip-paid-background);
+  color: var(--chip-paid-text);
 }
 
 .badge-meal {
-  background: var(--tag-meal-background);
-  color: var(--tag-meal-text);
+  background: var(--chip-meal-background);
+  color: var(--chip-meal-text);
 }
 
 .badge-done {
-  background: var(--status-done-background);
-  color: var(--status-done-text);
+  background: var(--chip-done-background);
+  color: var(--chip-done-text);
 }
 
 .badge-error {
-  background: var(--tag-error-background);
-  color: var(--tag-error-text);
+  background: var(--chip-error-background);
+  color: var(--chip-error-text);
 }
 
 .badge-neutral {
   background: var(--color-background);
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
 }
 
 /* Cards */
@@ -54,14 +55,15 @@
 }
 
 .cardDark {
-  border-color: var(--color-next-card);
-  background: var(--color-next-card);
-  color: var(--color-on-dark);
+  border-color: var(--card-featured-background);
+  background: var(--card-featured-background);
+  color: var(--card-featured-text);
 }
 
 .cardTitle {
   margin: 0 0 12px;
   font-family: var(--font-heading);
+  font-weight: 600;
   font-size: 1.125rem;
 }
 
@@ -72,7 +74,7 @@
   align-items: center;
   gap: 8px;
   padding: 48px 16px;
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   text-align: center;
 }
 
@@ -80,6 +82,7 @@
   margin: 0;
   color: var(--color-text);
   font-family: var(--font-heading);
+  font-weight: 600;
   font-size: 1.25rem;
 }
 
@@ -110,8 +113,8 @@
   gap: 8px;
   margin: 0;
   padding: 10px 16px;
-  background: var(--color-next-card);
-  color: var(--color-on-dark);
+  background: var(--card-featured-background);
+  color: var(--card-featured-text);
   font-size: 0.875rem;
 }
 
@@ -119,8 +122,14 @@
 .screenHeader {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 16px 0 8px;
+  gap: 4px;
+  padding: 16px 0 4px;
+}
+
+/* Nested, so it wins over the ghost button colour whatever order the stylesheets load in. */
+.screenHeader .backButton {
+  margin-left: -10px;
+  color: var(--color-primary);
 }
 
 .screenHeaderText {
@@ -131,16 +140,55 @@
 .screenTitle {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: 1.625rem;
+  font-weight: 600;
+  font-size: 1.875rem;
+  line-height: 1.15;
+}
+
+.screenTitleCompact {
+  font-size: 1.5rem;
   line-height: 1.2;
 }
 
 .screenSubtitle {
   margin: 2px 0 0;
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
 }
 
 /* Tabs */
+.tabRow {
+  position: relative;
+}
+
+/* A fade on an edge says there are more days that way. */
+.tabRow::before,
+.tabRow::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 8px;
+  z-index: 1;
+  width: 28px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tabRow::before {
+  left: 0;
+  background: linear-gradient(to right, var(--color-background), transparent);
+}
+
+.tabRow::after {
+  right: 0;
+  background: linear-gradient(to left, var(--color-background), transparent);
+}
+
+.tabRowHiddenStart::before,
+.tabRowHiddenEnd::after {
+  opacity: 1;
+}
+
 .tabs {
   display: flex;
   gap: 8px;
@@ -151,15 +199,18 @@
 
 .tab {
   display: flex;
+  /* A third of the row at least (two 8px gaps), growing to share it when there are fewer days. */
+  flex: 1 0 calc((100% - 16px) / 3);
   flex-direction: column;
   justify-content: center;
-  min-width: 88px;
+  align-items: flex-start;
   min-height: var(--touch-target);
-  padding: 6px 14px;
+  padding: 8px 12px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-medium);
+  border-radius: var(--radius-small);
   background: var(--color-surface);
   color: var(--color-text);
+  text-align: left;
   text-decoration: none;
 }
 
@@ -170,11 +221,12 @@
 }
 
 .tabLabel {
-  font-weight: 600;
+  font-size: 0.9375rem;
+  font-weight: 700;
 }
 
 .tabDetail {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   opacity: 0.85;
 }
 
@@ -202,14 +254,14 @@
   justify-content: center;
   gap: 2px;
   min-height: 60px;
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   font-size: 0.75rem;
   font-weight: 600;
   text-decoration: none;
 }
 
 .bottomNavItemActive {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 .bottomNavIcon {
@@ -228,14 +280,39 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: var(--tag-paid-text);
-  color: #ffffff;
+  background: var(--color-accent-strong);
+  color: var(--color-on-primary);
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 1;
 }
 
 /* Facts */
+.factStrip {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.factStrip .fact {
+  min-width: 0;
+}
+
+.factStrip dt {
+  font-size: 0.6875rem;
+}
+
+.factStrip dd {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .factTiles {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -267,7 +344,7 @@
 }
 
 .fact dt {
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
 }
 

@@ -19,7 +19,7 @@ function createPwaPlugin(): PluginOption {
   return VitePWA({
     registerType: 'autoUpdate',
     injectRegister: false,
-    includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+    includeAssets: ['wayzi-mini.svg', 'favicon-16.png', 'favicon-32.png', 'apple-touch-icon.png'],
     manifest: {
       name: 'Wayze',
       short_name: 'Wayze',
@@ -29,8 +29,9 @@ function createPwaPlugin(): PluginOption {
       scope: basePath,
       display: 'standalone',
       orientation: 'portrait',
-      background_color: '#F4F1EA',
-      theme_color: '#F4F1EA',
+      // The ivory background of the app (--color-background in src/app/styles.css).
+      background_color: '#F6F5EF',
+      theme_color: '#F6F5EF',
       icons: [
         { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
         { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

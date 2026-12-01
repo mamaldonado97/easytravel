@@ -11,7 +11,13 @@ import {
   type TransferMode,
   type Trip,
 } from '../../../domain/trip';
-import { es, formatDuration, formatMoney, formatShortDate } from '../../../shared/i18n';
+import {
+  es,
+  formatDuration,
+  formatMoney,
+  formatShortDate,
+  formatTimeSpan,
+} from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
 import { describeBooking } from '../../reservations';
 import type { Fact, TabLink } from '../../../shared/ui';
@@ -119,7 +125,7 @@ function buildFacts(trip: Trip, date: IsoDate, stops: readonly ItineraryStop[]):
       value:
         firstStop === undefined || lastStop === undefined
           ? es.day.noSchedule
-          : `${formatTimeOfDay(firstStop.startTime)}–${formatTimeOfDay(lastStop.endTime)}`,
+          : formatTimeSpan(firstStop.startTime, lastStop.endTime),
     },
     { label: es.day.facts.stops, value: String(visitCount) },
     {

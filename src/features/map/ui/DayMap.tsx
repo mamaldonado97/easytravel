@@ -14,11 +14,15 @@ const MAXIMUM_ZOOM = 19;
 const SINGLE_POINT_ZOOM = 16;
 const BOUNDS_PADDING_PIXELS = 32;
 const MARKER_SIZE_PIXELS = 30;
-// Leaflet draws the route outside React's styling, so it takes the colour directly: --color-primary.
-const ROUTE_COLOR = '#1D5BA8';
+// Leaflet draws the route outside CSS, so it is given the brand colour read from the tokens.
+const ROUTE_COLOR_TOKEN = '--color-primary';
 const ROUTE_WEIGHT_PIXELS = 4;
 // Only used if called without points, which the screen never does.
 const FALLBACK_CENTER: [number, number] = [0, 0];
+
+function readColorToken(token: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+}
 
 function createNumberedIcon(point: MapPoint) {
   return divIcon({
@@ -59,7 +63,7 @@ export default function DayMap({ points }: DayMapProps) {
       {hasSeveralPoints && (
         <Polyline
           positions={positions}
-          pathOptions={{ color: ROUTE_COLOR, weight: ROUTE_WEIGHT_PIXELS }}
+          pathOptions={{ color: readColorToken(ROUTE_COLOR_TOKEN), weight: ROUTE_WEIGHT_PIXELS }}
         />
       )}
       {points.map((point, index) => {

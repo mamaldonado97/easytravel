@@ -19,6 +19,6 @@ test('opens without a connection once it has been visited', async ({ page, conte
   await page.goto(tripUrl);
   await expect(page.getByRole('heading', { name: 'Lisboa', level: 1 })).toBeVisible();
   await expect(page.getByText(/Sin conexión · datos del/)).toBeVisible();
-  await page.getByRole('link', { name: /Día 3/ }).click();
+  await page.getByRole('tab', { name: /Día 3/ }).click();
   await expect(page.getByRole('link', { name: /Mosteiro dos Jerónimos/ })).toBeVisible();
 });

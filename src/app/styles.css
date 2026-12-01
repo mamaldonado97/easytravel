@@ -1,38 +1,54 @@
-/* Visual system (INICIO-PROYECTO.md §9). Components read these variables only. */
+/* Visual system: the only place with colour values. Components read these variables only. */
 :root {
-  --color-background: #f4f1ea;
-  --color-surface: #ffffff;
-  --color-text: #16202b;
-  --color-text-secondary: #5a6470;
-  --color-border: #d9d3c7;
-  --color-primary: #1d5ba8;
-  --color-primary-hover: #174a8a;
+  /* Brand: Mediterranean Fresh. */
+  --color-primary: #367c78; /* teal: buttons, active tab and navigation (white text on it: 4.9:1) */
+  --color-primary-hover: #2f6c68;
+  /* Teal for text on light backgrounds: #367C78 only reaches 4.4:1 on the ivory background. */
+  --color-primary-text: #2f6c68;
   --color-on-primary: #ffffff;
-  --color-next-card: #16202b;
-  --color-on-dark: #ffffff;
-  --color-accent: #f2a541;
-  --color-focus: #f2a541;
+  --color-secondary: #8fb5a8; /* sage: dotted line between stops, details */
+  --color-sand: #e3c9a6; /* sand: warm details */
+  /* Coral is for accents only (the "Siguiente" dot, icons): white text on it fails contrast. */
+  --color-accent: #e58b68;
+  --color-accent-strong: #b9532f; /* coral that does carry white text */
+  --color-background: #f6f5ef; /* ivory */
+  --color-surface: #ffffff;
+  --color-border: #e4e1d6;
+  --color-text: #293b39;
+  --color-text-muted: #5e6e6b;
+  /* Information panels: a teal tint with teal text. */
+  --color-tint-background: #e3efee;
+  --color-error-text: #a3302a;
+  /* Keyboard focus: 3:1 or more against ivory, white and teal surroundings. */
+  --color-focus: #2f6c68;
 
-  --tag-free-background: #e3ecf8;
-  --tag-free-text: #1d4f91;
-  --tag-exterior-background: #ece8df;
-  --tag-exterior-text: #4a4436;
-  --tag-paid-background: #fbe7cf;
-  --tag-paid-text: #8a4b0b;
-  --tag-meal-background: #e6f1ea;
-  --tag-meal-text: #245c3b;
-  /* Something done (a reservation made); the same greens as meals, named for what they mean here. */
-  --status-done-background: #e6f1ea;
-  --status-done-text: #245c3b;
-  --tag-error-background: #fdecea;
-  --tag-error-text: #8c1d18;
-  --color-error-text: #8c1d18;
+  /* The highlighted card ("Siguiente"). */
+  --card-featured-background: #293b39;
+  --card-featured-text: #f6f5ef;
+  --card-featured-text-secondary: #b9c9c4;
 
-  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  /* Chips: every pair passes AA (4.5:1) and each kind reads differently. */
+  --chip-meal-background: #e6efeb;
+  --chip-meal-text: #2f5f55;
+  --chip-free-background: #f6e9da;
+  --chip-free-text: #7a5126;
+  --chip-exterior-background: #eaf0e4;
+  --chip-exterior-text: #4a5e2e;
+  --chip-paid-background: #fbe7de;
+  --chip-paid-text: #9a4226;
+  --chip-done-background: #e3efee;
+  --chip-done-text: #2f6c68;
+  --chip-error-background: #fbe3e1;
+  --chip-error-text: #a3302a;
+
+  --font-heading: 'Fredoka', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
 
+  --radius-small: 14px;
   --radius-medium: 12px;
+  --radius-card: 16px;
   --radius-large: 18px;
+  --radius-featured: 20px;
   --touch-target: 44px;
   --content-width: 560px;
 
@@ -61,7 +77,7 @@ body {
 }
 
 a {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 a:focus-visible,
@@ -74,6 +90,7 @@ h1,
 h2,
 h3 {
   font-family: var(--font-heading);
+  font-weight: 600;
 }
 
 /* The bare trip layout wraps every nested screen. */

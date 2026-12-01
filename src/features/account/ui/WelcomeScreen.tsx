@@ -4,7 +4,7 @@ import { useAccount } from '../model/AccountContext';
 import { GoogleSignIn } from './GoogleSignIn';
 import styles from './account.module.css';
 
-const ICON_PATH = `${import.meta.env.BASE_URL}icon.svg`;
+const ICON_PATH = `${import.meta.env.BASE_URL}wayzi.svg`;
 
 /** First screen: sign in with Google to keep trips in the cloud, or use the app on this device only. */
 export function WelcomeScreen() {

@@ -35,7 +35,7 @@ export function DayScreen() {
         backTo={routes.home()}
       />
       <TabLinks label={es.day.tabsLabel} tabs={dayView.tabs} />
-      <FactList facts={dayView.facts} />
+      <FactList layout="strip" facts={dayView.facts} />
       <NextStopCard trip={trip} tripId={tripId} now={now} />
       {dayView.stops.length === 0 ? (
         <EmptyState message={es.day.noStops} />

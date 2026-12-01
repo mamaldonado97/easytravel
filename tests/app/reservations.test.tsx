@@ -130,7 +130,7 @@ describe('the Reservas tab', () => {
 
   it('shows on the day whether the stop is booked', async () => {
     await importLisbonTrip();
-    fireEvent.click(screen.getByRole('link', { name: /Día 3/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Día 3/ }));
     const stop = (await screen.findByText(JERONIMOS)).closest('li');
     expect(within(stop as HTMLElement).getByText('Sin reservar')).toBeInTheDocument();
 
@@ -143,7 +143,7 @@ describe('the Reservas tab', () => {
     await screen.findByText('Reservado · 14:00');
 
     fireEvent.click(getBottomNav().getByRole('link', { name: 'Día' }));
-    fireEvent.click(await screen.findByRole('link', { name: /Día 3/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: /Día 3/ }));
     const bookedStop = (await screen.findByText(JERONIMOS)).closest('li');
     expect(within(bookedStop as HTMLElement).getByText('Reservado · 14:00')).toBeInTheDocument();
   });

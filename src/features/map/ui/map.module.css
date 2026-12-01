@@ -17,7 +17,7 @@
  */
 .marker {
   box-sizing: border-box;
-  border: 2px solid #ffffff;
+  border: 2px solid var(--color-on-primary);
   border-radius: 50%;
   box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
   font-weight: 700;
@@ -34,28 +34,28 @@
 }
 
 .marker-free {
-  background: var(--tag-free-text);
-  color: #ffffff;
+  background: var(--chip-free-text);
+  color: var(--color-on-primary);
 }
 
 .marker-exterior {
-  background: var(--tag-exterior-text);
-  color: #ffffff;
+  background: var(--chip-exterior-text);
+  color: var(--color-on-primary);
 }
 
 .marker-paid {
-  background: var(--tag-paid-text);
-  color: #ffffff;
+  background: var(--chip-paid-text);
+  color: var(--color-on-primary);
 }
 
 .marker-meal {
-  background: var(--tag-meal-text);
-  color: #ffffff;
+  background: var(--chip-meal-text);
+  color: var(--color-on-primary);
 }
 
 .marker-accommodation {
-  background: var(--color-next-card);
-  color: #ffffff;
+  background: var(--card-featured-background);
+  color: var(--color-on-primary);
 }
 
 .pointList {
@@ -78,7 +78,7 @@
 }
 
 .pointItem a {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   font-weight: 600;
 }
 
@@ -93,13 +93,13 @@
 }
 
 .pointTime {
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .note {
   margin: 0;
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   font-size: 0.875rem;
 }
 
@@ -111,6 +111,7 @@
 .routesTitle {
   margin: 0;
   font-family: var(--font-heading);
+  font-weight: 600;
   font-size: 1.125rem;
 }
 

@@ -72,20 +72,20 @@ describe('importing and browsing the Lisbon trip', () => {
 
   it('shows a day with its facts, stops, tags and transfers', async () => {
     await importLisbonTrip();
-    fireEvent.click(screen.getByRole('link', { name: /Día 2/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
     const timeline = within(await screen.findByRole('list', { name: 'Paradas del día' }));
     expect(
       timeline.getByRole('link', { name: /Castelo de São Jorge \(exterior\)/ }),
     ).toBeInTheDocument();
     expect(timeline.getAllByText('Exterior').length).toBeGreaterThan(0);
     expect(timeline.getByText('A pie · 15 min · 950 m')).toBeInTheDocument();
-    expect(screen.getByText('09:00–22:45')).toBeInTheDocument();
+    expect(screen.getByText('9:00 a 22:45')).toBeInTheDocument();
     expect(screen.getByText('17:13')).toBeInTheDocument();
   });
 
   it('explains a place, reads the guide aloud and says whether to pay', async () => {
     await importLisbonTrip();
-    fireEvent.click(screen.getByRole('link', { name: /Día 2/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
     fireEvent.click(await screen.findByRole('link', { name: /Castelo de São Jorge \(exterior\)/ }));
     expect(
       await screen.findByRole('heading', { name: 'Castelo de São Jorge', level: 1 }),
@@ -126,7 +126,7 @@ describe('importing and browsing the Lisbon trip', () => {
     vi.unstubAllGlobals();
     Reflect.deleteProperty(window, 'speechSynthesis');
     await importLisbonTrip();
-    fireEvent.click(screen.getByRole('link', { name: /Día 2/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
     fireEvent.click(await screen.findByRole('link', { name: /Graça/ }));
     await screen.findByRole('heading', { name: 'Graça', level: 1 });
     expect(screen.queryByRole('button', { name: 'Escuchar' })).not.toBeInTheDocument();
@@ -134,7 +134,7 @@ describe('importing and browsing the Lisbon trip', () => {
 
   it('opens a meal like a place to choose among its options; the day shows only the chosen one', async () => {
     const { dependencies } = await importLisbonTrip();
-    fireEvent.click(screen.getByRole('link', { name: /Día 2/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
     const breakfast = await screen.findByRole('link', { name: /Desayuno en Martim Moniz/ });
     expect(within(breakfast).getByText('Elegido: Continental')).toBeInTheDocument();
     expect(screen.queryByText(/Doce Mila/)).not.toBeInTheDocument();
@@ -177,7 +177,7 @@ describe('importing and browsing the Lisbon trip', () => {
 
   it('ticks stops off as visited from the day and dims them, following the day in order', async () => {
     const { dependencies } = await importLisbonTrip();
-    fireEvent.click(screen.getByRole('link', { name: /Día 2/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
     const toggle = await screen.findByRole('button', { name: 'Marcar Graça como visitada' });
     const getToggle = (title: string) =>
       screen.getByRole('button', { name: `Marcar ${title} como visitada` });
@@ -220,7 +220,7 @@ describe('importing and browsing the Lisbon trip', () => {
     expect(await screen.findAllByTestId('marker')).toHaveLength(1);
     expect(screen.queryByRole('region', { name: 'Abrir en Google Maps' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('link', { name: /Día 2/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
     await waitFor(() => {
       expect(screen.getAllByTestId('marker')).toHaveLength(12);
     });
@@ -243,7 +243,7 @@ describe('importing and browsing the Lisbon trip', () => {
     expect(routes.getByRole('button', { name: 'Itinerario completo' })).toBeDisabled();
     expect(routes.getByText(/Tiene más de 11 paradas/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('link', { name: /Día 3/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Día 3/ }));
     const dayThreeRoutes = within(
       await screen.findByRole('region', { name: 'Abrir en Google Maps' }),
     );

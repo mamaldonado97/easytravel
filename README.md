@@ -36,7 +36,7 @@ npm run dev                  # http://localhost:5173
 | `npm run test:coverage` | Tests con cobertura (mínimo 90 % en `domain/` y `features/import/`)                    |
 | `npm run format`        | Formatea con Prettier                                                                  |
 | `npm run test:e2e`      | Tests de Playwright sobre el build (la primera vez: `npx playwright install chromium`) |
-| `npm run icons`         | Regenera los iconos PNG a partir de `public/icon.svg`                                  |
+| `npm run icons`         | Regenera los iconos PNG a partir de los SVG de Wayzi en `public/`                      |
 | `npm run format:check`  | Comprueba el formato sin cambiar archivos                                              |
 | `npm run test:rules`    | Prueba `firestore.rules` y el acceso a Firestore con el emulador (necesita Java 21)    |
 

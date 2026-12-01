@@ -8,9 +8,21 @@ interface ScreenHeaderProps {
   readonly subtitle?: string;
   readonly backTo?: string;
   readonly actions?: ReactNode;
+  /** `compact` for detail screens whose titles are long (a place, a meal), so they do not wrap. */
+  readonly titleSize?: 'large' | 'compact';
 }
 
-export function ScreenHeader({ title, subtitle, backTo, actions }: ScreenHeaderProps) {
+export function ScreenHeader({
+  title,
+  subtitle,
+  backTo,
+  actions,
+  titleSize = 'large',
+}: ScreenHeaderProps) {
+  const titleClassName =
+    titleSize === 'compact'
+      ? `${styles.screenTitle ?? ''} ${styles.screenTitleCompact ?? ''}`
+      : styles.screenTitle;
   return (
     <header className={styles.screenHeader}>
       {backTo !== undefined && (
@@ -20,10 +32,11 @@ export function ScreenHeader({ title, subtitle, backTo, actions }: ScreenHeaderP
           isIconOnly
           iconName="arrowLeft"
           aria-label={es.common.back}
+          className={styles.backButton}
         />
       )}
       <div className={styles.screenHeaderText}>
-        <h1 className={styles.screenTitle}>{title}</h1>
+        <h1 className={titleClassName}>{title}</h1>
         {subtitle !== undefined && <p className={styles.screenSubtitle}>{subtitle}</p>}
       </div>
       {actions}

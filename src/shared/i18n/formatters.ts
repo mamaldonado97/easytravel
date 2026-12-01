@@ -84,3 +84,20 @@ export function formatDistance(meters: number): string {
   );
   return `${kilometers} km`;
 }
+
+const HOURS_PER_DAY = 24;
+
+/**
+ * A time of day as people write it, without a leading zero: "9:00", "22:45".
+ * Minutes past midnight of the next day (an arrival at 00:35) wrap to "0:35".
+ */
+export function formatClockTime(minutesOfDay: number): string {
+  const hours = Math.floor(minutesOfDay / MINUTES_PER_HOUR) % HOURS_PER_DAY;
+  const minutes = String(minutesOfDay % MINUTES_PER_HOUR).padStart(2, '0');
+  return `${String(hours)}:${minutes}`;
+}
+
+/** "9:00 a 22:45": the span of a day, short enough to stay on one line. */
+export function formatTimeSpan(startMinutes: number, endMinutes: number): string {
+  return es.day.timeSpan(formatClockTime(startMinutes), formatClockTime(endMinutes));
+}

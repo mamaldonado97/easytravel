@@ -6,7 +6,7 @@ test('imports the Lisbon trip and walks through a day, a place, a meal and the s
 }) => {
   await importLisbonTrip(page);
 
-  await page.getByRole('link', { name: /Día 2/ }).click();
+  await page.getByRole('tab', { name: /Día 2/ }).click();
   const timeline = page.getByRole('list', { name: 'Paradas del día' });
   await expect(timeline.getByRole('link', { name: /Castelo de São Jorge/ })).toBeVisible();
 

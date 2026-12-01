@@ -11,6 +11,7 @@
 .sectionTitle {
   margin: 0;
   font-family: var(--font-heading);
+  font-weight: 600;
   font-size: 1.125rem;
 }
 
@@ -32,7 +33,7 @@
 }
 
 .today {
-  border: 2px solid var(--tag-meal-text);
+  border: 2px solid var(--chip-meal-text);
 }
 
 .details {
@@ -43,6 +44,7 @@
 .title {
   margin: 0;
   font-family: var(--font-heading);
+  font-weight: 600;
   font-size: 1.0625rem;
 }
 
@@ -63,7 +65,7 @@
 }
 
 .facts dt {
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
 }
 
 .facts dt::after {
@@ -79,7 +81,7 @@
 .note,
 .hint {
   margin: 0;
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
 }
 
 .note {
@@ -100,8 +102,8 @@
 }
 
 .justBooked {
-  border: 2px solid var(--status-done-text);
-  background: var(--status-done-background);
+  border: 2px solid var(--chip-done-text);
+  background: var(--chip-done-background);
 }
 
 .doneLabel {
@@ -109,7 +111,7 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  color: var(--status-done-text);
+  color: var(--chip-done-text);
   font-weight: 700;
 }
 
@@ -131,7 +133,7 @@
 }
 
 .fieldLabel {
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   font-size: 0.875rem;
   font-weight: 600;
 }

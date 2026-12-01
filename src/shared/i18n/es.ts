@@ -260,6 +260,7 @@ export const es = {
       tickets: 'Entradas',
     },
     noSchedule: '—',
+    timeSpan: (start: string, end: string) => `${start} a ${end}`,
     nextTitle: 'Siguiente',
     nextAt: (time: string, date: string) => `${time} · ${date}`,
     timelineLabel: 'Paradas del día',

@@ -35,7 +35,7 @@ export function PlaceScreen() {
   const { place } = view;
   return (
     <div className={styles.screen}>
-      <ScreenHeader title={place.name} backTo={backTo} />
+      <ScreenHeader title={place.name} backTo={backTo} titleSize="compact" />
       <div className={styles.photoPlaceholder} role="img" aria-label={es.place.photoPlaceholder}>
         <Icon name="pin" size={32} />
       </div>

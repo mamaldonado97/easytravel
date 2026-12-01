@@ -13,7 +13,7 @@
   - Los 7 días coinciden con lo que su servidor permite servir desde caché (`stale-while-revalidate` y `stale-if-error` = 604800 s).
   - Las teselas se piden con CORS (`crossOrigin`); OSM responde `Access-Control-Allow-Origin: *`. Así se guardan como respuestas normales y no opacas, que en Chrome ocupan varios MB de cuota cada una.
 - **Google no se cachea:** sus scripts y sus API siempre van a la red.
-- **Iconos:** un SVG maestro (`public/icon.svg`) del que `npm run icons` genera los PNG (192, 512, maskable 512 con zona segura y `apple-touch-icon` 180). Para pintarlos se usa el Chromium de Playwright, así que no hace falta ninguna librería de imágenes.
+- **Iconos:** los SVG de Wayzi (`public/wayzi-app-icon.svg` y, para 16 y 32 px, `public/wayzi-mini.svg`), de los que `npm run icons` genera los PNG (favicons 16 y 32, 192, 512, maskable 512 con zona segura y `apple-touch-icon` 180). Para pintarlos se usa el Chromium de Playwright, así que no hace falta ninguna librería de imágenes.
 - **Instalar:** en Mis viajes aparece un aviso para instalar la app.
   - En Chrome/Android captura `beforeinstallprompt` y ofrece el botón **Instalar**.
   - En iOS, que no tiene ese evento, explica "Compartir → Añadir a pantalla de inicio".

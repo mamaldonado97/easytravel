@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Wayzi, la mascota de Wayze: un mapa plegado con mochila que guiña un ojo y levanta el puño">
+<defs><clipPath id="wz-icon-clip"><rect x="0" y="0" width="200" height="200" rx="46"></rect></clipPath></defs>
+<rect x="0" y="0" width="200" height="200" rx="46" fill="#367C78"></rect>
+<g clip-path="url(#wz-icon-clip)">
+<circle cx="168" cy="20" r="96" fill="#FFFFFF" opacity="0.12"></circle>
+<g transform="translate(9 4) scale(0.82)">
+<ellipse cx="112" cy="212" rx="60" ry="6" fill="#000000" opacity="0"></ellipse>
+<path d="M92 168 L74 193" fill="none" stroke="#293B39" stroke-width="12" stroke-linecap="round"></path>
+<ellipse cx="68" cy="198" rx="14" ry="8" fill="#293B39" transform="rotate(-14 68 198)"></ellipse>
+<path d="M128 170 L146 189" fill="none" stroke="#293B39" stroke-width="12" stroke-linecap="round"></path>
+<ellipse cx="154" cy="193" rx="14" ry="8" fill="#293B39" transform="rotate(10 154 193)"></ellipse>
+<g transform="rotate(8 110 170)">
+<rect x="14" y="56" width="50" height="108" rx="22" fill="#E58B68" stroke="#293B39" stroke-width="6"></rect>
+<path d="M17 94 Q39 81 61 94" fill="none" stroke="#293B39" stroke-width="5" stroke-linecap="round"></path>
+<path d="M48 56 L80 48 L124 56 L162 46 L162 164 L124 174 L80 166 L48 172 Z" fill="#FFFFFF"></path>
+<path d="M48 56 L80 48 L80 166 L48 172 Z" fill="#F6F5EF"></path>
+<path d="M124 56 L162 46 L162 164 L124 174 Z" fill="#F6F5EF" opacity="0.5"></path>
+<path d="M80 48 L80 166 M124 56 L124 174" stroke="#293B39" stroke-width="3" opacity="0.3"></path>
+<path d="M56 156 C 74 145, 92 163, 116 150" fill="none" stroke="#367C78" stroke-width="6" stroke-linecap="round" stroke-dasharray="0.1 12"></path>
+<path d="M85 54 Q81 100 85 150" fill="none" stroke="#C9643F" stroke-width="10" stroke-linecap="round"></path>
+<path d="M48 56 L80 48 L124 56 L162 46 L162 164 L124 174 L80 166 L48 172 Z" fill="none" stroke="#293B39" stroke-width="6" stroke-linejoin="round"></path>
+<path d="M144 50 L162 46 L159 64 Z" fill="#F6F5EF" stroke="#293B39" stroke-width="4" stroke-linejoin="round"></path>
+<ellipse cx="106" cy="94" rx="7" ry="10" fill="#293B39"></ellipse>
+<circle cx="108.5" cy="89.5" r="2.6" fill="#FFFFFF"></circle>
+<path d="M128 97 Q137 86 146 97" fill="none" stroke="#293B39" stroke-width="5.5" stroke-linecap="round"></path>
+<ellipse cx="151" cy="113" rx="8" ry="5" fill="#F2B8A0"></ellipse>
+<ellipse cx="95" cy="114" rx="5.5" ry="4" fill="#F2B8A0"></ellipse>
+<path d="M106 114 L142 111 Q140 136 124 137 Q108 136 106 114 Z" fill="#293B39" stroke="#293B39" stroke-width="3" stroke-linejoin="round"></path>
+<ellipse cx="125" cy="130" rx="8.5" ry="4.5" fill="#E58B68"></ellipse>
+<path d="M160 106 Q174 94 176 74" fill="none" stroke="#293B39" stroke-width="11" stroke-linecap="round"></path>
+<circle cx="177" cy="66" r="10" fill="#FFFFFF" stroke="#293B39" stroke-width="5"></circle>
+<path d="M166 48 L163 38 M182 49 L188 41 M191 62 L200 59" fill="none" stroke="#E3C9A6" stroke-width="5" stroke-linecap="round"></path>
+</g>
+</g>
+</g>
+</svg>

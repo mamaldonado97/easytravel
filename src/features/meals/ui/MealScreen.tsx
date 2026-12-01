@@ -31,6 +31,7 @@ export function MealScreen() {
   return (
     <div className={styles.screen}>
       <ScreenHeader
+        titleSize="compact"
         title={stop.title}
         subtitle={`${formatShortDate(stop.date)} · ${formatTimeOfDay(stop.startTime)}`}
         backTo={routes.day(tripId, stop.date)}
