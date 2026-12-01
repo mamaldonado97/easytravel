@@ -1,12 +1,18 @@
 import { useNow } from '../../../shared/hooks';
 import { es } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
-import { ButtonLink, EmptyState, ErrorState, LoadingState, ScreenHeader } from '../../../shared/ui';
+import {
+  ButtonLink,
+  EmptyState,
+  ErrorState,
+  InstallBanner,
+  LoadingState,
+  ScreenHeader,
+} from '../../../shared/ui';
 import { buildTripCardModel, describeTripDeletion, type TripCardModel } from '../model/tripCard';
 import { useDeleteTrip, useTripList } from '../model/tripQueries';
 import { AccountMenu } from '../../account';
 import { DeviceTripsUpload } from './DeviceTripsUpload';
-import { InstallBanner } from './InstallBanner';
 import { TripCard } from './TripCard';
 import styles from './trips.module.css';
 

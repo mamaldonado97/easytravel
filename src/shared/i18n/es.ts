@@ -59,6 +59,11 @@ export const es = {
       'Ábrela desde la pantalla de inicio como una app y úsala sin conexión durante el viaje.',
     iosInstructions:
       'En Safari, pulsa el botón Compartir y elige «Añadir a pantalla de inicio». Así se abre como una app y funciona sin conexión.',
+    iosOpenInSafari:
+      'En iPhone solo se puede instalar desde Safari. Copia el enlace, ábrelo en Safari y pulsa Compartir → «Añadir a pantalla de inicio».',
+    copyLink: 'Copiar enlace',
+    linkCopied: 'Enlace copiado. Pégalo en Safari.',
+    copyLinkFailed: 'No se ha podido copiar. Copia la dirección de la barra del navegador.',
     action: 'Instalar',
     notNow: 'Ahora no',
     understood: 'Entendido',

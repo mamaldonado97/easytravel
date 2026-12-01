@@ -8,6 +8,10 @@ interface BeforeInstallPromptEvent extends Event {
 
 const DISMISSED_STORAGE_KEY = 'easytravel.installPromptDismissed';
 const IOS_DEVICE_PATTERN = /iPhone|iPad|iPod/;
+// Chrome, Firefox, Edge, Opera, the Google app and the in-app browsers of Facebook, Instagram
+// and Line: on iOS only Safari offers "Add to Home Screen", so these must send the user there.
+const IOS_OTHER_BROWSER_PATTERN = /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Line\//;
+const SAFARI_PATTERN = /Safari\//;
 
 function isRunningInstalled(): boolean {
   // Some embedded browsers (and test environments) have no matchMedia at all.
@@ -23,15 +27,22 @@ function isIosDevice(): boolean {
   return IOS_DEVICE_PATTERN.test(navigator.userAgent);
 }
 
+/** In-app web views (WhatsApp, Gmail…) leave "Safari/" out of their user agent. */
+function isIosSafari(): boolean {
+  const userAgent = navigator.userAgent;
+  return SAFARI_PATTERN.test(userAgent) && !IOS_OTHER_BROWSER_PATTERN.test(userAgent);
+}
+
 function wasDismissed(): boolean {
   return localStorage.getItem(DISMISSED_STORAGE_KEY) === 'true';
 }
 
-export type InstallOption = 'none' | 'browserPrompt' | 'iosInstructions';
+export type InstallOption = 'none' | 'browserPrompt' | 'iosInstructions' | 'iosOpenInSafari';
 
 /**
  * How the app can be installed here: Chrome/Android offer a prompt the app
- * can trigger; iOS needs the user to use Safari's share menu.
+ * can trigger; iOS needs the user to use Safari's share menu, so any other
+ * iOS browser is asked to open the app in Safari first.
  */
 export function useInstallPrompt() {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | undefined>();
@@ -61,7 +72,7 @@ export function useInstallPrompt() {
     if (promptEvent !== undefined) {
       option = 'browserPrompt';
     } else if (isIosDevice()) {
-      option = 'iosInstructions';
+      option = isIosSafari() ? 'iosInstructions' : 'iosOpenInSafari';
     }
   }
 

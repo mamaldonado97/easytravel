@@ -1,5 +1,5 @@
 import { es } from '../../../shared/i18n';
-import { Button } from '../../../shared/ui';
+import { Button, InstallBanner } from '../../../shared/ui';
 import { useAccount } from '../model/AccountContext';
 import { GoogleSignIn } from './GoogleSignIn';
 import styles from './account.module.css';
@@ -19,6 +19,7 @@ export function WelcomeScreen() {
           <li key={benefit}>{benefit}</li>
         ))}
       </ul>
+      <InstallBanner />
       <GoogleSignIn />
       <Button variant="ghost" isFullWidth onClick={account.continueWithoutAccount}>
         {es.account.continueWithoutAccount}

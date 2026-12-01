@@ -1,0 +1,23 @@
+.installBanner {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 14px;
+  border-radius: var(--radius-large);
+  background: var(--color-tint-background);
+  color: var(--color-primary-text);
+  text-align: start;
+}
+
+.installText p {
+  margin: 4px 0 0;
+}
+
+.installActions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 8px;
+}
