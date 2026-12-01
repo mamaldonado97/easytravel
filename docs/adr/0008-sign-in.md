@@ -22,6 +22,20 @@ Quien abra la app tiene que poder entrar con su cuenta de Google y no volver a h
 - **Pantalla de bienvenida:** solo aparece si Firebase está configurado. Sin las variables `VITE_FIREBASE_*`, la app entra directamente, como en la v1 (útil para tests y desarrollo).
 - **Interfaz:** `AccountSession` (`infrastructure/firebase`) y `GoogleAccountPicker` aíslan a Firebase y a Google; los tests usan dobles en memoria (`tests/fakes/fakeAccount.ts`).
 
+### Corrección: login en la app instalada en iPhone (2026-12-01)
+
+En la app añadida a la pantalla de inicio de un iPhone, «Entrar con Google» volvía a la pantalla de bienvenida sin sesión, en bucle. La causa:
+
+- El login por redirección pasaba por `authDomain = *.firebaseapp.com`, otro sitio distinto del de la app (`*.web.app`).
+- iOS aísla el almacenamiento de cada sitio, así que el resultado de la redirección se quedaba en el de `firebaseapp.com` y la app no lo veía al volver.
+
+Siguiendo la [guía de Firebase](https://firebase.google.com/docs/auth/web/redirect-best-practices), se cambian dos cosas:
+
+- **`resolveAuthDomain`:** publicada en Firebase Hosting, la app usa su propio dominio como `authDomain`. Hosting sirve `/__/auth/handler` en ese mismo dominio. En local se mantiene el configurado.
+- **Service worker:** no responde a las URLs reservadas `/__/` (`navigateFallbackDenylist`). Si no, devolvería `index.html` en lugar del handler de Firebase.
+
+Hace falta añadir `https://<proyecto>.web.app/__/auth/handler` a los URIs de redirección del cliente OAuth (`docs/firebase-setup.md`, paso 5).
+
 ## Consecuencias
 
 - En iPhone no hay cuentas "del dispositivo" para la web: se entra con la cuenta de Google que haya en Safari o escribiéndola una vez. Después la sesión queda abierta.

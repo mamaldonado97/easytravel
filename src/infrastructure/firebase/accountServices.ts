@@ -12,7 +12,7 @@ import type { AccountSession, AccountUser } from './accountSession';
 import { createCloudTripRepository } from './cloudTripRepository';
 import { createCloudTripSharing } from './cloudTripSharing';
 import { createFirebaseAccountSession } from './firebaseAccountSession';
-import type { FirebaseConfig } from './firebaseConfig';
+import { resolveAuthDomain, type FirebaseConfig } from './firebaseConfig';
 import { createGoogleAccountPicker, type GoogleAccountPicker } from './googleAccountPicker';
 
 export interface AccountTripRepositoryRequest {
@@ -77,7 +77,7 @@ function withLocalDataErasedOnSignOut(
 export function createAccountServices(config: FirebaseConfig): AccountServices {
   const app = initializeApp({
     apiKey: config.apiKey,
-    authDomain: config.authDomain,
+    authDomain: resolveAuthDomain(config.authDomain, window.location.host),
     projectId: config.projectId,
     appId: config.appId,
   });
