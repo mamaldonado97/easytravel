@@ -62,6 +62,8 @@ VITE_FIREBASE_GOOGLE_CLIENT_ID=123-abc.apps.googleusercontent.com
 
 Sin este paso la app funciona igual, pero "Entrar con Google" abre la página de Google en lugar del selector de cuentas del móvil.
 
+4. En ese mismo cliente, en **URIs de redirección autorizados**, añade `https://tu-proyecto.web.app/__/auth/handler`. Publicada en Firebase Hosting, la app inicia sesión a través de su propio dominio (`resolveAuthDomain`), y Google solo vuelve a las direcciones de esta lista. Sin ella, el login falla con `redirect_uri_mismatch`. Es lo que hace funcionar el login en la app instalada en un iPhone (ADR 0008).
+
 ## 6. Dominios autorizados
 
 En **Authentication → Configuración → Dominios autorizados** ya aparecen `localhost`, `tu-proyecto.firebaseapp.com` y `tu-proyecto.web.app`, que es donde se publicará la app. No hace falta tocar nada salvo que uses un dominio propio.

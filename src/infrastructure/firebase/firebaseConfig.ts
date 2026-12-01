@@ -50,3 +50,19 @@ export function readFirebaseConfig(environment: unknown): FirebaseConfig | undef
   }
   return { apiKey, authDomain, projectId, appId, googleClientId };
 }
+
+const FIREBASE_HOSTING_SUFFIXES = ['.web.app', '.firebaseapp.com'];
+
+/**
+ * The domain Firebase signs in through. On Firebase Hosting it is the app's own
+ * domain, which serves `/__/auth/handler` too: with the default
+ * `*.firebaseapp.com`, an iPhone home-screen app keeps the redirect's result in
+ * another site's storage, never sees it and returns to the sign-in screen.
+ * Elsewhere (local development, tests) the configured domain is kept.
+ */
+export function resolveAuthDomain(configuredAuthDomain: string, currentHost: string): string {
+  const isFirebaseHosting = FIREBASE_HOSTING_SUFFIXES.some((suffix) =>
+    currentHost.endsWith(suffix),
+  );
+  return isFirebaseHosting ? currentHost : configuredAuthDomain;
+}

@@ -41,6 +41,9 @@ function createPwaPlugin(): PluginOption {
     workbox: {
       globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
       navigateFallback: `${basePath}index.html`,
+      // Firebase Hosting's reserved URLs, such as the sign-in handler (/__/auth/handler), must
+      // reach the network: answered with the app's index.html, an iPhone home-screen sign-in loops.
+      navigateFallbackDenylist: [/^\/__\//],
       // Google's scripts and APIs are not listed here, so they always go to the network.
       runtimeCaching: [
         {
