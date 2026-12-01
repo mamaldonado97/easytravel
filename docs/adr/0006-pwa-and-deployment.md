@@ -19,7 +19,7 @@
   - En iOS, que no tiene ese evento, explica "Compartir → Añadir a pantalla de inicio".
   - Si ya está instalada o se descarta, no vuelve a salir.
 
-### Despliegue: GitHub Pages
+### Despliegue: GitHub Pages (v1; sustituido en la v2 por Firebase Hosting, ver abajo)
 
 - **Elegido** porque el repositorio ya está en GitHub, es gratis, no hace falta otra cuenta y despliega con el mismo GitHub Actions que la CI. **Descartado Vercel:** daría previsualizaciones por rama y reescrituras de rutas, pero exige otra cuenta y otra configuración. Para una app estática de uso personal no compensa.
 - **Workflow `deploy.yml`:**
@@ -28,6 +28,14 @@
   3. Copia `index.html` como `404.html` para que los enlaces profundos funcionen en la primera visita (Pages no tiene reescrituras).
   4. Publica.
 - **Credenciales de Google:** se pasan como **variables del repositorio**, no como secretos. Acaban en el bundle público igualmente; su protección son los orígenes autorizados del ID de cliente y las restricciones de la clave de API.
+
+### Despliegue en la v2: Firebase Hosting
+
+- **Por qué cambia:** el login de Firebase solo admite dominios autorizados, y en un iPhone con la app instalada el login por redirección necesita que la app y Firebase compartan dominio. Hosting sirve la app en `web.app`, que ya es un dominio de Firebase. Además tiene reescrituras: los enlaces profundos (`/unirse/…`) funcionan sin el truco del `404.html`.
+- **`firebase.json`:** sirve `dist`, reescribe todas las rutas a `index.html`, guarda en caché un año los archivos con hash (`/assets/**`) y nunca el service worker, el manifest ni `index.html`, para que una versión nueva llegue en la siguiente visita.
+- **Workflow `deploy.yml`:** en cada push a `main` pasa lint, tipos y tests, compila con las variables `VITE_FIREBASE_*` del repositorio y publica Hosting y reglas con `firebase-tools` (ya era una dependencia) y la cuenta de servicio del secreto `FIREBASE_SERVICE_ACCOUNT`. Si falta algo, falla antes de publicar.
+- **Ramas:** `main` es la versión publicada; el trabajo se hace en `develop`.
+- GitHub Pages queda retirado.
 
 ### Tests de extremo a extremo
 
@@ -43,5 +51,5 @@ Lighthouse 12 (2024) eliminó la categoría PWA, así que el criterio "Lighthous
 
 ## Consecuencias
 
-- Hay que habilitar Pages con origen "GitHub Actions" y añadir el dominio de Pages en Google Cloud (ver `docs/google-setup.md`).
+- v1: había que habilitar Pages con origen "GitHub Actions". v2: hay que configurar las variables y el secreto de GitHub (`docs/firebase-setup.md`, paso 8) y desactivar Pages.
 - `npm audit` avisa de 4 vulnerabilidades moderadas en `workbox-build` → `glob` → `minimatch`. Son dependencias que solo se usan al compilar y no llegan a la app. No se fuerza la corrección porque bajaría de versión el plugin.

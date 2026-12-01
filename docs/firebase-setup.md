@@ -75,6 +75,22 @@ npx firebase login
 npx firebase deploy --only firestore --project tu-proyecto
 ```
 
+## 8. Publicar la app (Firebase Hosting)
+
+La app se publica en `https://tu-proyecto.web.app`. Hay dos formas:
+
+- **Desde tu ordenador**, con la sesión de `npx firebase login` y los valores de `.env.local`:
+
+  ```bash
+  npm run deploy   # build + Hosting + reglas de Firestore
+  ```
+
+- **Automática:** cada push a `main` la publica (`.github/workflows/deploy.yml`) si antes pasan lint, tipos y tests. Necesita, una vez, dos cosas en GitHub (**Settings → Secrets and variables → Actions**):
+  1. **Variables** (pestaña _Variables_): `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` y `VITE_FIREBASE_GOOGLE_CLIENT_ID`, con los mismos valores que `.env.local`. Son públicos: acaban en la app.
+  2. **Secreto** (pestaña _Secrets_) `FIREBASE_SERVICE_ACCOUNT`: en la consola de Firebase, **Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada**, y pega el contenido entero del JSON que se descarga. Ese archivo **sí es secreto**: no lo guardes en el repositorio y bórralo de tu ordenador después de pegarlo.
+
+Sin ellos, el workflow falla con un mensaje que dice cuál falta, y la app publicada no cambia.
+
 ## Comprobar las reglas en local
 
 ```bash

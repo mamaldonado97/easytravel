@@ -36,6 +36,7 @@ npm run dev                  # http://localhost:5173
 | `npm run test:coverage` | Tests con cobertura (mínimo 90 % en `domain/` y `features/import/`)                    |
 | `npm run format`        | Formatea con Prettier                                                                  |
 | `npm run test:e2e`      | Tests de Playwright sobre el build (la primera vez: `npx playwright install chromium`) |
+| `npm run deploy`        | Build y publicación en Firebase Hosting, con las reglas de Firestore                   |
 | `npm run icons`         | Regenera los iconos PNG a partir de los SVG de Wayzi en `public/`                      |
 | `npm run format:check`  | Comprueba el formato sin cambiar archivos                                              |
 | `npm run test:rules`    | Prueba `firestore.rules` y el acceso a Firestore con el emulador (necesita Java 21)    |
@@ -58,6 +59,6 @@ docs/adr/          decisiones de arquitectura
 
 ## Publicación e instalación
 
-Cada push a `main` publica la app en GitHub Pages (`.github/workflows/deploy.yml`). Es una PWA: se instala en Android desde el aviso de "Mis viajes" y en iPhone con Safari → Compartir → "Añadir a pantalla de inicio", y funciona sin conexión. Los pasos de configuración de Firebase están en [`docs/firebase-setup.md`](docs/firebase-setup.md).
+La app está publicada en **https://wayze-e29f8.web.app** (Firebase Hosting). Cada push a `main` la vuelve a publicar (`.github/workflows/deploy.yml`), y `npm run deploy` lo hace desde tu ordenador. Las mejoras se hacen en la rama `develop` y pasan a `main` cuando una versión está lista. Es una PWA: se instala en Android desde el aviso de "Mis viajes" y en iPhone con Safari → Compartir → "Añadir a pantalla de inicio", y funciona sin conexión. Los pasos de configuración de Firebase están en [`docs/firebase-setup.md`](docs/firebase-setup.md).
 
 Las normas de código están en [`CLAUDE.md`](CLAUDE.md).

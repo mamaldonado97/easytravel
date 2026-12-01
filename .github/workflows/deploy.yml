@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Deploy to Firebase Hosting
 
 on:
   push:
@@ -7,16 +7,17 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: deploy
   cancel-in-progress: false
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://wayze-e29f8.web.app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,8 +31,6 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          # Pages serves the repository at https://<user>.github.io/<repository>/
-          VITE_BASE_PATH: /${{ github.event.repository.name }}/
           # Repository variables (Settings → Secrets and variables → Actions → Variables).
           # They end up in the public bundle anyway; see docs/firebase-setup.md.
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
@@ -39,19 +38,23 @@ jobs:
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_FIREBASE_GOOGLE_CLIENT_ID: ${{ vars.VITE_FIREBASE_GOOGLE_CLIENT_ID }}
-      # Pages has no rewrites: serving the app as the 404 page makes deep links work on a first visit.
-      - run: cp dist/index.html dist/404.html
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      # A build without Firebase would publish a device-only app over the real one.
+      - name: Check that the build has the Firebase settings
+        env:
+          HAS_FIREBASE_SETTINGS: ${{ vars.VITE_FIREBASE_PROJECT_ID != '' && vars.VITE_FIREBASE_API_KEY != '' }}
+        run: |
+          if [ "$HAS_FIREBASE_SETTINGS" != "true" ]; then
+            echo "::error::Set the VITE_FIREBASE_* repository variables (docs/firebase-setup.md)."
+            exit 1
+          fi
+      - name: Deploy hosting and Firestore rules
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::Add the FIREBASE_SERVICE_ACCOUNT secret (docs/firebase-setup.md)."
+            exit 1
+          fi
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npx firebase deploy --only hosting,firestore --project wayze-e29f8 --non-interactive
