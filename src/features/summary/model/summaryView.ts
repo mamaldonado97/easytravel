@@ -1,4 +1,5 @@
 import { calculateTripBudget, type TripBudget } from '../../../domain/budget';
+import { buildAddressQuery, buildGoogleMapsDirectionsUrl } from '../../../domain/routing';
 import { formatTimeOfDay } from '../../../domain/schedule';
 import { getStopsOfDate, type MealSelections, type Trip } from '../../../domain/trip';
 import { es, formatMoney, formatMoneyRange, formatShortDate } from '../../../shared/i18n';
@@ -13,7 +14,14 @@ export interface DaySummaryView {
   readonly events: string | undefined;
 }
 
+/** Where the travellers sleep, with directions to it from wherever they are. */
+export interface AccommodationView {
+  readonly address: string;
+  readonly directionsUrl: string;
+}
+
 export interface SummaryView {
+  readonly accommodation: AccommodationView;
   readonly budget: TripBudget;
   readonly budgetFacts: readonly Fact[];
   readonly days: readonly DaySummaryView[];
@@ -58,5 +66,16 @@ export function buildSummaryView(params: {
       events: day.events,
     };
   });
-  return { budget, budgetFacts: buildBudgetFacts(budget, trip.overview.currency), days };
+  const { accommodationAddress, destination } = trip.overview;
+  return {
+    accommodation: {
+      address: accommodationAddress,
+      directionsUrl: buildGoogleMapsDirectionsUrl(
+        buildAddressQuery(accommodationAddress, destination),
+      ),
+    },
+    budget,
+    budgetFacts: buildBudgetFacts(budget, trip.overview.currency),
+    days,
+  };
 }

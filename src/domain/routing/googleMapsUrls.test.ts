@@ -4,6 +4,8 @@ import {
   doesGoogleMapsUrlMatchCoordinates,
   parseGoogleMapsPlaceUrl,
 } from './googleMapsUrls';
+import { buildAddressQuery } from './placeSearch';
+import { buildGoogleMapsDirectionsUrl } from './routeUrls';
 
 const accommodation = { latitude: 38.716677, longitude: -9.138248 };
 const accommodationUrl = 'https://www.google.com/maps/search/?api=1&query=38.716677,-9.138248';
@@ -30,5 +32,20 @@ describe('Google Maps place URLs', () => {
       }),
     ).toBe(false);
     expect(doesGoogleMapsUrlMatchCoordinates('not a url', accommodation)).toBe(false);
+  });
+});
+
+describe('directions to the accommodation', () => {
+  it('adds the destination to an address that does not name it', () => {
+    expect(buildAddressQuery('Csengery u. 11', 'Budapest')).toBe('Csengery u. 11, Budapest');
+    expect(buildAddressQuery('Rua Martim Vaz 80, Lisboa', 'Lisboa')).toBe(
+      'Rua Martim Vaz 80, Lisboa',
+    );
+  });
+
+  it('opens directions from where the traveller is', () => {
+    expect(buildGoogleMapsDirectionsUrl('Rua Martim Vaz 80, Lisboa')).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=Rua%20Martim%20Vaz%2080%2C%20Lisboa',
+    );
   });
 });

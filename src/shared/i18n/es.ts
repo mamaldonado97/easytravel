@@ -433,6 +433,8 @@ export const es = {
 
   summary: {
     title: 'Resumen',
+    accommodationTitle: 'Alojamiento',
+    directionsToAccommodation: 'Cómo llegar',
     budgetTitle: 'Presupuesto por persona',
     meals: 'Comidas (opciones elegidas)',
     transfers: 'Traslados',

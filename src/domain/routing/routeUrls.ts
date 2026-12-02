@@ -46,3 +46,11 @@ export function buildGoogleMapsRouteUrl(
     `travelmode=${travelMode}`,
   ].join('&');
 }
+
+/**
+ * Directions to one place from wherever the traveller is: without an origin,
+ * Google Maps starts from the device's location.
+ */
+export function buildGoogleMapsDirectionsUrl(destinationQuery: string): string {
+  return `${GOOGLE_MAPS_DIRECTIONS_BASE_URL}&destination=${encodeURIComponent(destinationQuery)}`;
+}

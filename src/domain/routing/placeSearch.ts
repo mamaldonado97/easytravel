@@ -22,3 +22,10 @@ export function buildPlaceQuery(location: NamedLocation, destination: string): s
 export function buildGoogleMapsPlaceSearchUrl(placeQuery: string): string {
   return `${GOOGLE_MAPS_SEARCH_BASE_URL}${encodeURIComponent(placeQuery)}`;
 }
+
+/** An address to search for, with the trip's destination added unless it already names it. */
+export function buildAddressQuery(address: string, destination: string): string {
+  return address.toLowerCase().includes(destination.toLowerCase())
+    ? address
+    : `${address}, ${destination}`;
+}
