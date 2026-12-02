@@ -163,6 +163,12 @@ La mayoría de los errores eran de horarios que no hacían el plan imposible. Ha
   - comidas y cenas con hora;
   - el horario es el de lo que se visita (mercadillo, plaza o fachada), no el del interior.
 
+### Pruebas: Marrakech y Vigo (2026-12-02)
+
+- **Hora de las comidas orientativa.** La hora de una comida es un deseo, no una reserva: si la parada anterior termina más tarde, la comida se retrasa (`isFixedTimeFlexible`) en lugar de dar `TIME_CHAINING_VIOLATION`. Las horas de visitas, llegada y salida siguen siendo fijas.
+- **Plan vacío.** Un plan sin ninguna visita es el error `EMPTY_ITINERARY`, el único que se muestra en ese caso, y la corrección pide la respuesta completa. Una IA sin búsqueda web devolvió un plan vacío que, tras corregir detalles de forma, se llegó a importar.
+- **Datos opcionales:** un día sin `paradas` y unos aeropuertos sin coordenadas. Sin coordenadas, la distancia de esos traslados es 0.
+
 ## Fases
 
 - **A. Contrato y validador v4, sin interfaz:** `src/schema/v4/`, cálculo de los campos derivados en `domain/`, lectura tolerante, validación con rutas, lector doble v3/v4 en `parseTrip`, fixture válida de Lisboa en v4 y una inválida por cada código de v4.

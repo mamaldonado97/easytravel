@@ -1,5 +1,6 @@
 import type { Trip } from '../../../../domain/trip';
-import type { ValidationIssue } from '../validationIssue';
+import { es } from '../../../../shared/i18n';
+import { createIssue, type ValidationIssue } from '../validationIssue';
 import { validateAirportDeparture } from './airportRules';
 import { validateGuide } from './guideRules';
 import { buildItineraryTimelines } from './itineraryTimeline';
@@ -19,6 +20,15 @@ export function validateBusinessRules(
   trip: Trip,
   options: BusinessRuleOptions = { isGuideExpected: true },
 ): ValidationIssue[] {
+  // With nothing planned, every other rule would only add noise to the one thing to fix.
+  if (!trip.itinerary.some((stop) => stop.kind === 'activity')) {
+    return [
+      createIssue({
+        code: 'EMPTY_ITINERARY',
+        message: es.importValidation.messages.emptyItinerary,
+      }),
+    ];
+  }
   const timelines = buildItineraryTimelines(trip.itinerary);
   return [
     ...validateTripCalendar(trip),

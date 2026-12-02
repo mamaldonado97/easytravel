@@ -86,4 +86,12 @@ describe('scheduleDayStops', () => {
     ]);
     expect(result).toEqual({ ok: true, value: [540] });
   });
+
+  it('moves a flexible fixed time back when the previous stop ends later', () => {
+    const result = scheduleDayStops([
+      stop({ fixedStartTime: NINE }),
+      stop({ fixedStartTime: 560, isFixedTimeFlexible: true }),
+    ]);
+    expect(result).toEqual({ ok: true, value: [540, 610] });
+  });
 });

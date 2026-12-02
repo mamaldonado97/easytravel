@@ -64,11 +64,11 @@ viaje: un objeto con
   - aloj_lat [opcional]: una latitud en grados decimales con 6 decimales, por ejemplo 38.716677 — coordenadas del alojamiento; si la dirección no basta para situarlo, omítelas (no las inventes)
   - aloj_lng [opcional]: una longitud en grados decimales con 6 decimales, por ejemplo -9.138248
   - llegada_terminal [opcional]: un texto — la terminal habitual para ese vuelo; si no se puede deducir, omítela y añade un aviso
-  - llegada_lat: una latitud en grados decimales con 6 decimales, por ejemplo 38.716677 — coordenadas del aeropuerto de llegada
-  - llegada_lng: una longitud en grados decimales con 6 decimales, por ejemplo -9.138248
+  - llegada_lat [opcional]: una latitud en grados decimales con 6 decimales, por ejemplo 38.716677 — coordenadas del aeropuerto de llegada
+  - llegada_lng [opcional]: una longitud en grados decimales con 6 decimales, por ejemplo -9.138248
   - salida_terminal [opcional]: un texto — terminal de salida, con el mismo criterio
-  - salida_lat: una latitud en grados decimales con 6 decimales, por ejemplo 38.716677 — coordenadas del aeropuerto de salida
-  - salida_lng: una longitud en grados decimales con 6 decimales, por ejemplo -9.138248
+  - salida_lat [opcional]: una latitud en grados decimales con 6 decimales, por ejemplo 38.716677 — coordenadas del aeropuerto de salida
+  - salida_lng [opcional]: una longitud en grados decimales con 6 decimales, por ejemplo -9.138248
   - notas [opcional]: un texto
 dias: una lista, en orden de fecha; cada día con
   - fecha: una fecha AAAA-MM-DD, por ejemplo 2026-12-11 — una entrada por cada fecha del viaje, también las de solo llegada o salida
@@ -79,7 +79,7 @@ dias: una lista, en orden de fecha; cada día con
     - tipo: uno de: llegada, actividad, comida, alojamiento, salida
     - ref_id: un id de lugar (L01), de restaurante (R01) o uno de: ALOJAMIENTO, AEROPUERTO_LLEGADA, AEROPUERTO_SALIDA — el id del lugar o restaurante; en las comidas, la opción principal
     - titulo: un texto
-    - hora_inicio [opcional]: una hora HH:MM en 24 h, por ejemplo 09:30 — en la primera parada de cada día, en cada desayuno, comida y cena (a la hora local habitual) y cuando la hora importa (apertura, evento, atardecer, reserva). En las demás omítela: la app encadena cada parada tras la anterior y su traslado, y espera a que abra si llega antes. La llegada toma la hora del vuelo
+    - hora_inicio [opcional]: una hora HH:MM en 24 h, por ejemplo 09:30 — en la primera parada de cada día, en cada desayuno, comida y cena (a la hora local habitual; si la parada anterior se alarga, la app la retrasa) y cuando la hora importa (apertura, evento, atardecer, reserva). En las demás omítela: la app encadena cada parada tras la anterior y su traslado, y espera a que abra si llega antes. La llegada toma la hora del vuelo
     - duracion_min: un número entero mayor o igual que 0
     - opciones_ids [opcional]: una lista de ids de restaurante, por ejemplo ["R01", "R02", "R03"] — en las comidas, las 3 opciones (incluida la principal)
     - plan_b_ref_id [opcional]: un id de lugar L01, L02… — lugar cubierto alternativo si llueve; omítelo si la parada ya es cubierta

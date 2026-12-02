@@ -68,6 +68,15 @@ function toCoordinates(latitude: number, longitude: number): Coordinates {
   return { latitude, longitude };
 }
 
+function toOptionalCoordinates(
+  latitude: number | undefined,
+  longitude: number | undefined,
+): Coordinates | undefined {
+  return latitude === undefined || longitude === undefined
+    ? undefined
+    : toCoordinates(latitude, longitude);
+}
+
 interface AccommodationLocation {
   readonly coordinates: Coordinates;
   /** No coordinates came with the plan; these are the middle of the trip's places. */
@@ -89,7 +98,8 @@ function locateAccommodation(plan: ParsedPlan): AccommodationLocation {
     return { coordinates: toCoordinates(trip.aloj_lat, trip.aloj_lng), isApproximate: false };
   }
   if (plan.lugares.length === 0) {
-    return { coordinates: toCoordinates(trip.llegada_lat, trip.llegada_lng), isApproximate: true };
+    const arrivalAirport = toOptionalCoordinates(trip.llegada_lat, trip.llegada_lng);
+    return { coordinates: arrivalAirport ?? toCoordinates(0, 0), isApproximate: true };
   }
   const coordinates = toCoordinates(
     averageOf(plan.lugares.map((place) => place.lat)),
@@ -236,6 +246,10 @@ function buildGuideRows(guide: readonly ParsedGuidePlace[]): GuideRows {
   return { sections, paths };
 }
 
+function optionalEntry(id: string, coordinates: Coordinates | undefined): [string, Coordinates][] {
+  return coordinates === undefined ? [] : [[id, coordinates]];
+}
+
 /** Coordinates of whatever a `ref_id` points at, to estimate transfer distances. */
 function buildCoordinatesIndex(params: {
   readonly plan: ParsedPlan;
@@ -246,8 +260,8 @@ function buildCoordinatesIndex(params: {
   const trip = params.plan.viaje;
   return new Map<string, Coordinates>([
     [ACCOMMODATION_ID, params.accommodation.coordinates],
-    [ARRIVAL_AIRPORT_ID, toCoordinates(trip.llegada_lat, trip.llegada_lng)],
-    [DEPARTURE_AIRPORT_ID, toCoordinates(trip.salida_lat, trip.salida_lng)],
+    ...optionalEntry(ARRIVAL_AIRPORT_ID, toOptionalCoordinates(trip.llegada_lat, trip.llegada_lng)),
+    ...optionalEntry(DEPARTURE_AIRPORT_ID, toOptionalCoordinates(trip.salida_lat, trip.salida_lng)),
     ...params.places.map((place): [string, Coordinates] => [place.id, place.coordinates]),
     ...params.restaurants.map((restaurant): [string, Coordinates] => [
       restaurant.id,
@@ -320,6 +334,7 @@ function buildDayStops(context: DayStopsContext): Result<ItineraryStop[], DaySta
       durationMinutes: stop.duracion_min,
       transferMinutes: stop.traslado_min,
       openingIntervals: getOpeningIntervals(stop, context),
+      isFixedTimeFlexible: stop.tipo === 'meal',
     })),
   );
   if (!schedule.ok) {

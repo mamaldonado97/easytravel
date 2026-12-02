@@ -220,6 +220,15 @@ export const INVALID_V4_FIXTURES: Record<ValidationIssueCode, InvalidV4Fixture> 
     expectedPath: [...SENHORA_DO_MONTE_STOP, 'plan_b_ref_id'],
   },
 
+  EMPTY_ITINERARY: {
+    description: 'the AI planned no visit at all',
+    build: ({ plan }) => {
+      for (const day of plan.dias as JsonObject[]) {
+        Reflect.deleteProperty(day, 'paradas');
+      }
+      return { plan };
+    },
+  },
   DAYS_TABLE_DATES_MISMATCH: {
     description: 'a day after the trip',
     build: ({ plan }) => {

@@ -77,7 +77,7 @@ const STOP = documentRecord({
   hints: {
     ref_id: 'el id del lugar o restaurante; en las comidas, la opción principal',
     hora_inicio:
-      'en la primera parada de cada día, en cada desayuno, comida y cena (a la hora local habitual) y cuando la hora importa (apertura, evento, atardecer, reserva). En las demás omítela: la app encadena cada parada tras la anterior y su traslado, y espera a que abra si llega antes. La llegada toma la hora del vuelo',
+      'en la primera parada de cada día, en cada desayuno, comida y cena (a la hora local habitual; si la parada anterior se alarga, la app la retrasa) y cuando la hora importa (apertura, evento, atardecer, reserva). En las demás omítela: la app encadena cada parada tras la anterior y su traslado, y espera a que abra si llega antes. La llegada toma la hora del vuelo',
     opciones_ids: 'en las comidas, las 3 opciones (incluida la principal)',
     plan_b_ref_id: 'lugar cubierto alternativo si llueve; omítelo si la parada ya es cubierta',
     traslado_modo:

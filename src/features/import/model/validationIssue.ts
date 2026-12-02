@@ -61,6 +61,7 @@ export const ISSUE_CODE_DEFINITIONS = {
   REFERENCE_TYPE_MISMATCH: error('references'),
   PLAN_B_NOT_COVERED: warning('references'),
 
+  EMPTY_ITINERARY: error('businessRules'),
   DAYS_TABLE_DATES_MISMATCH: error('businessRules'),
   TIME_CHAINING_VIOLATION: error('businessRules'),
   OPENING_HOURS_DATES_MISMATCH: warning('businessRules'),

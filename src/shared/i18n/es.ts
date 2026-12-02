@@ -611,6 +611,8 @@ export const es = {
         'El JSON no está bien escrito (falta una coma, una comilla o un cierre). Pide a la IA que lo devuelva completo y válido.',
       jsonTruncated:
         'La respuesta está cortada: le falta el final. En el mismo chat escribe «continúa» y pega aquí la continuación justo después de lo que ya hay.',
+      emptyItinerary:
+        'La IA no ha planificado el viaje: la respuesta no trae ninguna visita. Pídele de nuevo el plan completo. Si vuelve a pasar, usa un modelo con búsqueda web (suele fallar en las versiones gratuitas).',
       jsonTypeMismatch: (path: string) => `${quote(path)} no tiene la forma esperada.`,
       dayStartTimeMissing: (date: string) =>
         `La primera parada del ${date} necesita hora_inicio: es la que fija el resto de horas del día.`,

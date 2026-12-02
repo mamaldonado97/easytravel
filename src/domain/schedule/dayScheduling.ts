@@ -12,6 +12,11 @@ export interface PlannedStopTiming {
    * without a fixed time that would arrive before opening waits for it.
    */
   readonly openingIntervals?: readonly OpeningInterval[] | undefined;
+  /**
+   * The fixed time is only a wish (a meal at the usual hour): when the
+   * previous stop runs later, the stop moves back instead of overlapping it.
+   */
+  readonly isFixedTimeFlexible?: boolean;
 }
 
 // A fixed time more than half a day before the running time is read as after midnight
@@ -66,6 +71,13 @@ export function scheduleDayStops(
         earliestStart === undefined
           ? stop.fixedStartTime
           : placeOnRunningAxis(stop.fixedStartTime, earliestStart);
+      if (
+        stop.isFixedTimeFlexible === true &&
+        earliestStart !== undefined &&
+        axisStart < earliestStart
+      ) {
+        axisStart = waitUntilOpen(earliestStart, stop);
+      }
     } else if (earliestStart === undefined) {
       return fail('firstStopWithoutTime');
     } else {

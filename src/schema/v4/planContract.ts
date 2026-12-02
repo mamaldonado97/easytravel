@@ -67,11 +67,12 @@ export const planTripRecord = defineJsonRecord({
   aloj_lat: optionalField(jsonLatitudeFormat),
   aloj_lng: optionalField(jsonLongitudeFormat),
   llegada_terminal: optionalField(jsonTextFormat),
-  llegada_lat: requiredField(jsonLatitudeFormat),
-  llegada_lng: requiredField(jsonLongitudeFormat),
+  // Airport coordinates only serve the distance of the airport transfers: optional.
+  llegada_lat: optionalField(jsonLatitudeFormat),
+  llegada_lng: optionalField(jsonLongitudeFormat),
   salida_terminal: optionalField(jsonTextFormat),
-  salida_lat: requiredField(jsonLatitudeFormat),
-  salida_lng: requiredField(jsonLongitudeFormat),
+  salida_lat: optionalField(jsonLatitudeFormat),
+  salida_lng: optionalField(jsonLongitudeFormat),
   notas: optionalField(jsonTextFormat),
 });
 
@@ -192,7 +193,8 @@ const listOrEmpty = <Item extends z.ZodType>(item: Item) => z.array(item).option
 
 const planDaySchema = z.object({
   ...planDayRecord.shape,
-  paradas: z.array(planStopRecord.schema),
+  // A day without stops (arrival, rest) may leave the list out.
+  paradas: z.array(planStopRecord.schema).optional().default([]),
 });
 
 /** Validates the whole answer. Issues carry `JsonFieldIssueParams`, or are Zod's own type issues. */

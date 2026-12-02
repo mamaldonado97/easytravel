@@ -115,6 +115,29 @@ describe('v4 forgives what can be fixed without asking the AI', () => {
     expect(report.trip?.notices.at(-1)).toMatchObject({ kind: 'unverified', refId: 'ALOJAMIENTO' });
   });
 
+  it('moves a meal back when the previous stop runs later than its time', () => {
+    const plan = loadV4Plan();
+    // Saturday's lunch comes after the Praça do Comércio stop, which ends at 12:50 plus 5 min.
+    const saturday = (plan.dias as JsonObject[])[1] ?? {};
+    const lunch = (saturday.paradas as JsonObject[])[7] ?? {};
+    lunch.hora_inicio = '12:30';
+    const report = validate(plan);
+    expect(report.issues).toEqual([]);
+    const lunchStop = report.trip?.itinerary.find((stop) => stop.refId === 'R04');
+    expect(lunchStop?.startTime).toBe(12 * 60 + 55);
+  });
+
+  it('accepts airports without coordinates', () => {
+    const plan = loadV4Plan();
+    const trip = plan.viaje as JsonObject;
+    for (const field of ['llegada_lat', 'llegada_lng', 'salida_lat', 'salida_lng']) {
+      Reflect.deleteProperty(trip, field);
+    }
+    const report = validate(plan);
+    expect(report.issues).toEqual([]);
+    expect(report.trip?.itinerary[0]?.transferToNext.distanceMeters).toBe(0);
+  });
+
   it('joins an answer cut and resumed in a second code block', () => {
     const text = JSON.stringify(loadV4Plan(), null, 2);
     const cutAt = text.indexOf('"lugares"');
