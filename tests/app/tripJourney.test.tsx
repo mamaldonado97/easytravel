@@ -254,6 +254,12 @@ describe('importing and browsing the Lisbon trip', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/^128,20\s€ – 175,20\s€$/)).toBeInTheDocument();
     expect(screen.getByText('Sin vuelos ni alojamiento.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Alojamiento' })).toBeInTheDocument();
+    expect(screen.getByText('Rua Martim Vaz 80, Lisboa')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cómo llegar' })).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/dir/?api=1&destination=Rua%20Martim%20Vaz%2080%2C%20Lisboa',
+    );
     expect(screen.getByText(/Compra online la entrada al claustro/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /sáb, 12 dic/ })).toBeInTheDocument();
     expect(

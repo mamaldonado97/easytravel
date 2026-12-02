@@ -8,8 +8,14 @@ export {
   estimateTransferDistanceMeters,
   STREET_DETOUR_FACTOR,
 } from './walkingDistance';
-export { buildGoogleMapsPlaceSearchUrl, buildPlaceQuery, type NamedLocation } from './placeSearch';
 export {
+  buildAddressQuery,
+  buildGoogleMapsPlaceSearchUrl,
+  buildPlaceQuery,
+  type NamedLocation,
+} from './placeSearch';
+export {
+  buildGoogleMapsDirectionsUrl,
   buildGoogleMapsRouteUrl,
   canBuildGoogleMapsRoute,
   MAXIMUM_STOPS_PER_ROUTE_URL,
