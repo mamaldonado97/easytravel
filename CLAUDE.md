@@ -69,6 +69,7 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación i
 - Un viaje se guarda como documento JSON (`buildTripDocumentText`: formulario, plan y guía) y se lee con `parseStoredTrip`, que lo vuelve a validar y a calcular.
 - El planificador (`features/planner`, ruta `/nuevo-viaje`) tiene tres pasos: formulario, prompt y respuesta. El prompt lo genera `buildTripPrompt` a partir de los contratos v4 (`planFieldGuide.ts` añade una pista por campo, tipada por registro). Su texto está en español dentro de `features/planner/model/prompt/` y no en `es.ts`, porque es el contrato con la IA. `tests/tripPrompt.test.ts` lo fija con una instantánea: si cambia, revisa el diff antes de actualizarla.
 - El paso de la respuesta es `PlanImportPanel` (`features/import`). El borrador del planificador se guarda con `savePlannerDraft`.
+- La guía es opcional y se añade a un viaje guardado (`features/guide`, ruta `/viaje/:id/guia`): `buildGuidePrompt`, `GuideImportPanel` y `validateGuideText`, y se guarda con `TripRepository.replaceTripSource`. Solo puede hacerlo quien `canReplaceTripContent`. `tests/guide.test.ts` fija su prompt con una instantánea.
 
 ### Pantallas y datos (ver [docs/adr/0003-local-trips-and-screens.md](docs/adr/0003-local-trips-and-screens.md))
 

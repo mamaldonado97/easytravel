@@ -6,6 +6,7 @@ export {
   mealMomentEnum,
   priceRangeEnum,
   stopKindEnum,
+  ticketRecommendationEnum,
   transferModeEnum,
   tripPaceEnum,
   type CsvEnum,

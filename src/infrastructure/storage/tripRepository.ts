@@ -63,6 +63,19 @@ export function createTripRepository(dependencies: TripRepositoryDependencies): 
         );
     },
     getTrip: async (tripId) => toStoredTrip(await database.trips.get(tripId)),
+    replaceTripSource: async ({ tripId, sourceText }) => {
+      const record = await readRecord(tripId);
+      if (record === undefined) {
+        return fail('notFound');
+      }
+      if (parseTrip(sourceText) === undefined) {
+        return fail('invalidTrip');
+      }
+      const updatedRecord: StoredTripRecord = { ...record, sourceText, savedAt: timestamp() };
+      await database.trips.put(updatedRecord);
+      const storedTrip = toStoredTrip(updatedRecord);
+      return storedTrip === undefined ? fail('invalidTrip') : succeed(storedTrip);
+    },
     saveTrip: async (sourceText) => {
       if (parseTrip(sourceText) === undefined) {
         return fail('invalidTrip');

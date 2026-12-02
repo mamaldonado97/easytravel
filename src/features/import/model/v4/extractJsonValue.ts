@@ -118,6 +118,19 @@ export function isCutShort(jsonText: string): boolean {
   return isInString || depth > 0;
 }
 
+/**
+ * Where the JSON starts and ends: an object, or a list when one comes first
+ * (a guide answered as the bare list of places).
+ */
+function findJsonBounds(text: string): { readonly start: number; readonly end: number } {
+  const objectStart = text.indexOf('{');
+  const listStart = text.indexOf('[');
+  const isList = listStart !== -1 && (objectStart === -1 || listStart < objectStart);
+  return isList
+    ? { start: listStart, end: text.lastIndexOf(']') }
+    : { start: objectStart, end: text.lastIndexOf('}') };
+}
+
 function createTruncatedIssue(): ValidationIssue {
   return createIssue({
     code: 'JSON_TRUNCATED',
@@ -133,8 +146,7 @@ function createTruncatedIssue(): ValidationIssue {
  */
 export function extractJsonValue(answerText: string): Result<unknown, ValidationIssue> {
   const text = keepCodeBlocks(answerText);
-  const start = text.indexOf('{');
-  const end = text.lastIndexOf('}');
+  const { start, end } = findJsonBounds(text);
   if (start === -1) {
     return fail(
       createIssue({ code: 'JSON_NOT_FOUND', message: es.importValidation.messages.jsonNotFound }),

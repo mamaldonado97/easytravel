@@ -4,6 +4,7 @@ import {
   TRIP_DOCUMENT_FORMAT,
   tripDocumentEnvelopeSchema,
   tripRequestSchema,
+  type ParsedTripRequest,
 } from '../../../../schema';
 import { validatePlanValue } from './validatePlan';
 
@@ -15,12 +16,17 @@ function readJson(text: string): unknown {
   }
 }
 
-/**
- * The trip of a saved document (`sourceText`), validated exactly as when it was imported
- * (and with its calculated fields worked out again), or `undefined` if it is
- * no longer valid.
- */
-export function parseStoredTrip(sourceText: string): Trip | undefined {
+/** The parts of a saved trip document, its form already read. */
+export interface TripDocumentParts {
+  readonly request: ParsedTripRequest;
+  /** The form exactly as saved, to save it again unchanged. */
+  readonly requestValue: unknown;
+  readonly plan: unknown;
+  readonly guide: unknown;
+}
+
+/** Splits a saved `sourceText` into its parts, or `undefined` if it is not a trip document. */
+export function readTripDocument(sourceText: string): TripDocumentParts | undefined {
   const envelope = tripDocumentEnvelopeSchema.safeParse(readJson(sourceText));
   if (!envelope.success) {
     return undefined;
@@ -29,11 +35,24 @@ export function parseStoredTrip(sourceText: string): Trip | undefined {
   if (!request.success) {
     return undefined;
   }
-  return validatePlanValue({
+  return {
     request: request.data,
+    requestValue: envelope.data.solicitud,
     plan: envelope.data.plan,
     guide: envelope.data.guia,
-  }).trip;
+  };
+}
+
+/**
+ * The trip of a saved document (`sourceText`), validated exactly as when it was imported
+ * (and with its calculated fields worked out again), or `undefined` if it is
+ * no longer valid.
+ */
+export function parseStoredTrip(sourceText: string): Trip | undefined {
+  const parts = readTripDocument(sourceText);
+  return parts === undefined
+    ? undefined
+    : validatePlanValue({ request: parts.request, plan: parts.plan, guide: parts.guide }).trip;
 }
 
 /** The `sourceText` to save for a validated v4 plan, optionally with its guide. */

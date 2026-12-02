@@ -7,6 +7,7 @@ import {
   type BookingChange,
   type StopVisitChange,
   type StoredTrip,
+  type TripSourceChange,
 } from '../../../domain/trip';
 import { useTripRepository } from './TripRepositoryContext';
 
@@ -35,6 +36,21 @@ export function useSaveTrip() {
   return useMutation({
     mutationFn: (sourceText: string) => repository.saveTrip(sourceText),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tripQueryKeys.all }),
+  });
+}
+
+/** Replaces what a saved trip is made of (its guide, say) and refreshes it everywhere. */
+export function useReplaceTripSource() {
+  const repository = useTripRepository();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (change: TripSourceChange) => repository.replaceTripSource(change),
+    onSuccess: async (result, change) => {
+      if (result.ok) {
+        queryClient.setQueryData(tripQueryKeys.detail(change.tripId), result.value);
+      }
+      await queryClient.invalidateQueries({ queryKey: tripQueryKeys.all });
+    },
   });
 }
 

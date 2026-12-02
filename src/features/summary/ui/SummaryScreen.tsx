@@ -4,11 +4,13 @@ import { es, formatDateRange, formatMoney } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
 import { Badge, ButtonLink, Card, FactList, ScreenHeader } from '../../../shared/ui';
 import { buildSummaryView } from '../model/summaryView';
+import { TripGuideCard } from './TripGuideCard';
 import styles from './summary.module.css';
 
 /** Budget per person, notices, a card per day and the practical information. */
 export function SummaryScreen() {
-  const { tripId, trip, mealSelections, storage } = useCurrentTrip();
+  const storedTrip = useCurrentTrip();
+  const { tripId, trip, mealSelections, storage } = storedTrip;
   const view = buildSummaryView({ trip, tripId, selections: mealSelections });
   return (
     <div className={styles.screen}>
@@ -30,6 +32,8 @@ export function SummaryScreen() {
           {es.summary.directionsToAccommodation}
         </ButtonLink>
       </Card>
+
+      <TripGuideCard storedTrip={storedTrip} />
 
       <Card title={es.summary.budgetTitle}>
         <FactList layout="table" facts={view.budgetFacts} />

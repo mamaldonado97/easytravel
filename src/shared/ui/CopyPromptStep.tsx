@@ -1,22 +1,30 @@
-import { useCopyToClipboard } from '../../../shared/hooks';
-import { es } from '../../../shared/i18n';
-import { Button } from '../../../shared/ui';
-import styles from './planner.module.css';
+import { useCopyToClipboard } from '../hooks';
+import { es } from '../i18n';
+import { Button } from './Button';
+import styles from './CopyPromptStep.module.css';
 
-interface PromptStepProps {
+interface CopyPromptStepProps {
+  readonly intro: string;
+  readonly tips: readonly string[];
   readonly prompt: string;
   readonly onEnterAnswer: () => void;
   readonly onCancel: () => void;
 }
 
-/** Step 2: how to use the prompt, the button to copy it and the way on to the answer. */
-export function PromptStep({ prompt, onEnterAnswer, onCancel }: PromptStepProps) {
+/** How to use a prompt for the AI, the button to copy it and the way on to its answer. */
+export function CopyPromptStep({
+  intro,
+  tips,
+  prompt,
+  onEnterAnswer,
+  onCancel,
+}: CopyPromptStepProps) {
   const clipboard = useCopyToClipboard();
   return (
     <>
-      <p className={styles.intro}>{es.planner.promptIntro}</p>
+      <p className={styles.intro}>{intro}</p>
       <ul className={styles.tips}>
-        {es.planner.promptTips.map((tip) => (
+        {tips.map((tip) => (
           <li key={tip}>{tip}</li>
         ))}
       </ul>
@@ -32,12 +40,12 @@ export function PromptStep({ prompt, onEnterAnswer, onCancel }: PromptStepProps)
               className={styles.promptText}
               readOnly
               value={prompt}
-              aria-label={es.planner.steps.prompt}
+              aria-label={es.planner.copyPrompt}
             />
           </div>
         )}
       </div>
-      <div className={`${styles.actions ?? ''} ${styles.stepFooter ?? ''}`}>
+      <div className={`${styles.actions ?? ''} ${styles.footer ?? ''}`}>
         <Button variant="secondary" isFullWidth onClick={onEnterAnswer}>
           {es.planner.enterAnswer}
         </Button>

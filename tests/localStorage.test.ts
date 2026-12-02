@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { parseStoredTrip } from '../src/features/import';
+import { buildTripDocumentText, parseStoredTrip } from '../src/features/import';
 import {
   createImportDraftStore,
   createTripRepository,
   EasyTravelDatabase,
 } from '../src/infrastructure/storage';
 import { lisbonText } from './fixtures/lisbonTrip';
+import { loadV4Plan, loadV4RequestValue } from './fixtures/v4Fixture';
 
 function createTestDatabase() {
   return new EasyTravelDatabase(`test-${crypto.randomUUID()}`);
@@ -29,6 +30,30 @@ describe('trip repository on this device', () => {
     expect(storedTrip?.trip.overview.destination).toBe('Lisboa');
     expect(storedTrip?.sourceText).toBe(lisbonText);
     expect(await repository.listTrips()).toHaveLength(1);
+  });
+
+  it('replaces what a trip is made of, keeping the choices made on it', async () => {
+    const repository = createRepository();
+    const withoutGuide = buildTripDocumentText({
+      request: loadV4RequestValue(),
+      plan: loadV4Plan(),
+    });
+    await repository.saveTrip(withoutGuide);
+    await repository.selectMealOption({ tripId: 'trip-1', stopId: '2-1', restaurantId: 'R02' });
+    const replaced = await repository.replaceTripSource({
+      tripId: 'trip-1',
+      sourceText: lisbonText,
+    });
+    expect(replaced.ok && replaced.value.trip.guideSections).toHaveLength(70);
+    const storedTrip = await repository.getTrip('trip-1');
+    expect(storedTrip?.sourceText).toBe(lisbonText);
+    expect(storedTrip?.mealSelections).toEqual({ '2-1': 'R02' });
+    expect(
+      await repository.replaceTripSource({ tripId: 'trip-1', sourceText: 'no es un viaje' }),
+    ).toEqual({ ok: false, error: 'invalidTrip' });
+    expect(
+      await repository.replaceTripSource({ tripId: 'missing', sourceText: lisbonText }),
+    ).toEqual({ ok: false, error: 'notFound' });
   });
 
   it('refuses an invalid trip', async () => {

@@ -1,4 +1,10 @@
-import { PLAN_CORRECTION_FORMAT, PLAN_FORMAT, PLAN_KEYS, type PlanKey } from '../../../../schema';
+import {
+  GUIDE_FORMAT,
+  PLAN_CORRECTION_FORMAT,
+  PLAN_FORMAT,
+  PLAN_KEYS,
+  type PlanKey,
+} from '../../../../schema';
 import { es } from '../../../../shared/i18n';
 import { fail, succeed, type Result } from '../../../../shared/lib';
 import { sortIssues } from '../sortIssues';
@@ -65,6 +71,22 @@ export function buildPlanCorrectionMessage(issues: readonly ValidationIssue[]): 
     ...errors.map((issue, index) => describeIssue(issue, index + 1)),
     '',
     getClosing({ isCut, needsWholeAnswer, affectedKeys }),
+  ].join('\n');
+}
+
+/**
+ * Text for "Generar corrección" on the guide: its errors, and the request to
+ * send the whole guide again (it is one list), or to continue it if it was cut.
+ */
+export function buildGuideCorrectionMessage(issues: readonly ValidationIssue[]): string {
+  const errors = sortIssues(issues.filter(isError));
+  const isCut = errors.some((issue) => issue.code === 'JSON_TRUNCATED');
+  return [
+    labels.intro(errors.length),
+    '',
+    ...errors.map((issue, index) => describeIssue(issue, index + 1)),
+    '',
+    isCut ? labels.closingTruncated : labels.closingWholeGuide(GUIDE_FORMAT),
   ].join('\n');
 }
 

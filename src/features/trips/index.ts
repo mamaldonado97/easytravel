@@ -3,6 +3,7 @@ export { buildTripCardModel, type TripCardModel } from './model/tripCard';
 export {
   tripQueryKeys,
   useDeleteTrip,
+  useReplaceTripSource,
   useSaveTrip,
   useSelectMealOption,
   useSetBooking,

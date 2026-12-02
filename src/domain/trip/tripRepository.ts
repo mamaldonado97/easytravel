@@ -32,6 +32,15 @@ export interface StoredTrip {
 
 export type SaveTripFailure = 'invalidTrip';
 
+/** Why the content of a saved trip could not be replaced. */
+export type ReplaceTripFailure = 'invalidTrip' | 'notFound' | 'notAllowed';
+
+/** New content for a saved trip, such as the same plan with its guide added. */
+export interface TripSourceChange {
+  readonly tripId: string;
+  readonly sourceText: string;
+}
+
 /** Reader can only look; writer can also change the trip (e.g. choose meals). */
 export type ShareRole = 'reader' | 'writer';
 
@@ -64,6 +73,11 @@ export interface TripRepository {
   getTrip(tripId: string): Promise<StoredTrip | undefined>;
   /** Saves a validated prompt output as a new trip. */
   saveTrip(sourceText: string): Promise<Result<StoredTrip, SaveTripFailure>>;
+  /**
+   * Replaces what the trip is made of (its saved document), keeping meal
+   * choices, reservations and visits. Only its owner, or this device, may.
+   */
+  replaceTripSource(change: TripSourceChange): Promise<Result<StoredTrip, ReplaceTripFailure>>;
   /** Deletes the trip; someone it is shared with only leaves it. */
   deleteTrip(tripId: string): Promise<void>;
   selectMealOption(change: MealSelectionChange): Promise<void>;
@@ -86,4 +100,12 @@ export interface TripRepository {
  */
 export function canEditTrip(storage: TripStorage): boolean {
   return storage.kind === 'device' || storage.role !== 'reader';
+}
+
+/**
+ * Whether this person may change what the trip is made of (add its guide),
+ * not only the choices on it: the owner, or anyone for a trip on this device.
+ */
+export function canReplaceTripContent(storage: TripStorage): boolean {
+  return storage.kind === 'device' || storage.role === 'owner';
 }

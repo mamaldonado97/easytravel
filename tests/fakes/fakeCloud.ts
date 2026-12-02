@@ -16,7 +16,8 @@ import { createFakeCloudSharing } from './fakeCloudSharing';
 interface CloudTrip {
   readonly ownerId: string;
   readonly ownerEmail: string;
-  readonly sourceText: string;
+  // Writable: the owner may replace it (replaceTripSource).
+  sourceText: string;
   mealSelections: Record<string, string>;
   bookings: Record<string, StoredBooking>;
   updatedAt: string;
@@ -140,6 +141,22 @@ function createFakeCloudRepository(params: {
       cloud.addTrip(tripId, newCloudTrip(user, sourceText));
       const storedTrip = read(tripId);
       return Promise.resolve(storedTrip === undefined ? fail('invalidTrip') : succeed(storedTrip));
+    },
+    replaceTripSource: ({ tripId, sourceText }) => {
+      const cloudTrip = cloud.trips.get(tripId);
+      if (cloudTrip === undefined || roleOf(cloudTrip) === undefined) {
+        return Promise.resolve(fail('notFound'));
+      }
+      if (roleOf(cloudTrip) !== 'owner') {
+        return Promise.resolve(fail('notAllowed'));
+      }
+      if (parseTrip(sourceText) === undefined) {
+        return Promise.resolve(fail('invalidTrip'));
+      }
+      cloudTrip.sourceText = sourceText;
+      cloud.notify(tripId);
+      const storedTrip = read(tripId);
+      return Promise.resolve(storedTrip === undefined ? fail('notFound') : succeed(storedTrip));
     },
     deleteTrip: (tripId) => {
       const trip = cloud.trips.get(tripId);

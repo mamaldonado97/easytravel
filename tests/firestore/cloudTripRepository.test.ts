@@ -3,9 +3,10 @@ import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/
 import { doc, setDoc, waitForPendingWrites, type Firestore } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { TripRepository } from '../../src/domain/trip';
-import { parseStoredTrip } from '../../src/features/import';
+import { buildTripDocumentText, parseStoredTrip } from '../../src/features/import';
 import { createCloudTripRepository, type AccountUser } from '../../src/infrastructure/firebase';
 import { lisbonText } from '../fixtures/lisbonTrip';
+import { loadV4Plan, loadV4RequestValue } from '../fixtures/v4Fixture';
 
 const PROJECT_ID = 'demo-easytravel';
 const NOW = new Date('2026-11-29T10:00:00Z');
@@ -96,6 +97,28 @@ describe('the account trip repository against firestore.rules', () => {
 
     expect(await repositoryFor(luis).repository.listTrips()).toEqual([]);
     expect(await repositoryFor(luis).repository.getTrip(tripId)).toBeUndefined();
+  });
+
+  it('lets only the owner replace what the trip is made of', async () => {
+    const owner = await saveAnasTrip();
+    await shareWith(owner.tripId, luis, 'writer');
+    const writer = repositoryFor(luis);
+    expect(
+      await writer.repository.replaceTripSource({ tripId: owner.tripId, sourceText: lisbonText }),
+    ).toEqual({ ok: false, error: 'notAllowed' });
+
+    const withoutGuide = buildTripDocumentText({
+      request: loadV4RequestValue(),
+      plan: loadV4Plan(),
+    });
+    const replaced = await owner.repository.replaceTripSource({
+      tripId: owner.tripId,
+      sourceText: withoutGuide,
+    });
+    expect(replaced.ok && replaced.value.trip.guideSections).toEqual([]);
+    await waitForPendingWrites(owner.firestore);
+    expect(owner.errors).toEqual([]);
+    expect((await writer.repository.getTrip(owner.tripId))?.sourceText).toBe(withoutGuide);
   });
 
   it('keeps meal choices shared and visited stops private', async () => {

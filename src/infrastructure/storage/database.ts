@@ -37,6 +37,15 @@ export const plannerDraftRecordSchema = z.object({
 });
 export type PlannerDraftRecord = z.infer<typeof plannerDraftRecordSchema>;
 
+/** The guide being added to a trip, one per trip, kept until it is saved. */
+export const guideDraftRecordSchema = z.object({
+  draftId: z.string().min(1),
+  step: z.string(),
+  answerText: z.string(),
+  updatedAt: z.string(),
+});
+export type GuideDraftRecord = z.infer<typeof guideDraftRecordSchema>;
+
 /**
  * IndexedDB through Dexie. Rows are typed `unknown` on purpose: whatever comes
  * back from the browser's storage is parsed with Zod before use.

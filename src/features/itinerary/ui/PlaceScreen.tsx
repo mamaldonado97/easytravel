@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router';
+import { canReplaceTripContent } from '../../../domain/trip';
 import { useCurrentTrip } from '../../trips';
 import { useNow } from '../../../shared/hooks';
 import { es, formatShortDate } from '../../../shared/i18n';
@@ -18,7 +19,7 @@ import styles from './itinerary.module.css';
 
 /** Detail of a place: opening status, the guide's explanation, whether to pay, and how to get there. */
 export function PlaceScreen() {
-  const { tripId, trip } = useCurrentTrip();
+  const { tripId, trip, storage } = useCurrentTrip();
   const { placeId = '' } = useParams();
   const now = useNow();
   const view = buildPlaceView({ trip, placeId, now });
@@ -46,6 +47,13 @@ export function PlaceScreen() {
       </div>
       {place.description !== undefined && <p>{place.description}</p>}
       <GuideCard sections={view.guideSections} />
+      {view.guideSections.length === 0 &&
+        trip.guideSections.length === 0 &&
+        canReplaceTripContent(storage) && (
+          <p className={styles.guideNotice}>
+            {es.guide.placeNotice} <Link to={routes.guide(tripId)}>{es.guide.add}</Link>
+          </p>
+        )}
       {view.worthPaying !== undefined && (
         <Card title={es.place.worthPayingTitle}>
           <p className={styles.verdict}>{view.worthPaying.verdict}</p>

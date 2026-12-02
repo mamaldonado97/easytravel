@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router';
 import type { PlannerDraftRecord } from '../../../infrastructure/storage';
 import { es } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
-import { LoadingState, ScreenHeader } from '../../../shared/ui';
+import { CopyPromptStep, LoadingState, ScreenHeader } from '../../../shared/ui';
 import { PlanImportPanel, useImportDraftStore } from '../../import';
 import {
   PLANNER_STEPS,
@@ -10,7 +10,6 @@ import {
   usePlannerScreen,
   type PlannerStep,
 } from '../model/usePlannerScreen';
-import { PromptStep } from './PromptStep';
 import { TripForm } from './TripForm';
 import styles from './planner.module.css';
 
@@ -58,7 +57,9 @@ function Planner({ initialDraft }: { readonly initialDraft: PlannerDraftRecord |
         />
       )}
       {planner.step === 'prompt' && (
-        <PromptStep
+        <CopyPromptStep
+          intro={es.planner.promptIntro}
+          tips={es.planner.promptTips}
           prompt={planner.prompt}
           onEnterAnswer={() => {
             planner.goToStep('answer');

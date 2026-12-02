@@ -11,6 +11,7 @@ export const routes = {
   map: (tripId: string, date: string) => `/viaje/${encodeURIComponent(tripId)}/mapa/${date}`,
   summary: (tripId: string) => `/viaje/${encodeURIComponent(tripId)}/resumen`,
   reservations: (tripId: string) => `/viaje/${encodeURIComponent(tripId)}/reservas`,
+  guide: (tripId: string) => `/viaje/${encodeURIComponent(tripId)}/guia`,
   joinTrip: (code: string) => `/unirse/${encodeURIComponent(code)}`,
   share: (tripId: string) => `/viaje/${encodeURIComponent(tripId)}/compartir`,
 } as const;
@@ -26,6 +27,7 @@ export const ROUTE_PATTERNS = {
   map: 'mapa/:date',
   summary: 'resumen',
   reservations: 'reservas',
+  guide: 'guia',
   joinTrip: '/unirse/:code',
   share: 'compartir',
 } as const;

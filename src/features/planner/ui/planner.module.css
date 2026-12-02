@@ -129,26 +129,3 @@ textarea.input {
 .actions p {
   margin: 0;
 }
-
-.stepFooter {
-  margin-top: 24px;
-}
-
-.tips {
-  margin: 0 0 16px;
-  padding-left: 20px;
-  color: var(--color-text-muted);
-}
-
-.promptText {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 240px;
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-medium);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 0.8125rem;
-}

@@ -169,11 +169,26 @@ La mayoría de los errores eran de horarios que no hacían el plan imposible. Ha
 - **Plan vacío.** Un plan sin ninguna visita es el error `EMPTY_ITINERARY`, el único que se muestra en ese caso, y la corrección pide la respuesta completa. Una IA sin búsqueda web devolvió un plan vacío que, tras corregir detalles de forma, se llegó a importar.
 - **Datos opcionales:** un día sin `paradas` y unos aeropuertos sin coordenadas. Sin coordenadas, la distancia de esos traslados es 0.
 
+### Guía opcional (fase C, 2026-12-02)
+
+- **Entradas:**
+  - una tarjeta «Guía de los lugares» en el Resumen, con «Añadir guía» o «Volver a generar»;
+  - un aviso con enlace en el detalle de un lugar sin guía.
+
+  Solo las ve quien puede cambiar el contenido del viaje (`canReplaceTripContent`): el propietario, o cualquiera si el viaje está solo en el dispositivo.
+
+- **Pantalla `/viaje/:id/guia`,** con dos pasos, como el planificador (`CopyPromptStep` y `AnswerCheckPanel` son compartidos):
+  - el prompt (`buildGuidePrompt`), con los lugares visitados, una vez cada uno, cuándo se visitan y qué va después;
+  - la respuesta.
+- **Respuesta:** se pide para todos los lugares. Se valida contra el viaje guardado (`validateGuideText`): el viaje entero se vuelve a validar con la guía dentro. La corrección pide la guía completa, o que continúe si se cortó. Se acepta también la lista sin envoltorio.
+- **Guardar:** `TripRepository.replaceTripSource` sustituye el documento del viaje y mantiene comidas elegidas, reservas y visitas. En Firestore solo lo permite al propietario, como ya decían las reglas.
+- **Borrador:** la respuesta pegada se guarda por viaje (`saveGuideDraft`), porque en el iPhone la app puede recargarse al volver de la app de la IA.
+
 ## Fases
 
 - **A. Contrato y validador v4, sin interfaz:** `src/schema/v4/`, cálculo de los campos derivados en `domain/`, lectura tolerante, validación con rutas, lector doble v3/v4 en `parseTrip`, fixture válida de Lisboa en v4 y una inválida por cada código de v4.
 - **B. Formulario, prompt y pantalla:** el formulario (guardado en el borrador), el generador del prompt, pegar y validar la respuesta, la corrección por claves y guardar.
-- **C. Guía opcional:** el prompt de la guía, importarla a un viaje guardado (`TripRepository.replaceTripSource`) y la interfaz sin guía.
+- **C. Guía opcional:** hecha (ver «Guía opcional»).
 - **D. Cierre:** documentación y Playwright. Retirar v3 se adelantó (ver «Cambios tras probarlo»).
 
 ## Consecuencias

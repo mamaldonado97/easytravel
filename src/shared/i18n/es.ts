@@ -278,6 +278,31 @@ export const es = {
       'Pega aquí la respuesta completa de la IA. La app la comprueba al momento y te dice qué corregir.',
   },
 
+  guide: {
+    title: 'Guía de los lugares',
+    cardEmpty:
+      'Este viaje aún no tiene guía. La IA puede escribir la explicación de cada lugar, para leerla o escucharla durante la visita.',
+    cardReady: (placeCount: number) =>
+      `${pluralize(placeCount, 'lugar tiene guía', 'lugares tienen guía')}.`,
+    add: 'Añadir guía',
+    regenerate: 'Volver a generar',
+    placeNotice: 'Este viaje aún no tiene guía de los lugares.',
+    steps: { prompt: 'Prompt para tu IA', answer: 'Respuesta de la IA' },
+    promptIntro: (placeCount: number) =>
+      `Copia este prompt y pégalo en tu asistente de IA: escribirá la explicación de ${pluralize(placeCount, 'lugar', 'lugares')} del itinerario.`,
+    promptTips: [
+      'Pégalo tal cual, en una conversación nueva.',
+      'La respuesta es larga: si se corta, escribe «continúa» y pega aquí todas las partes seguidas.',
+      'No cierres la conversación: si hay errores, la app te dará un mensaje para pedir la corrección en ese mismo chat.',
+    ],
+    answerIntro:
+      'Pega aquí la respuesta completa de la IA. La app la comprueba con los lugares del viaje.',
+    placeholder: '{\n  "formato": "wayze-guia-v4",\n  "guia": [ … ]\n}',
+    save: 'Guardar guía',
+    saveFailed: 'No se ha podido guardar la guía.',
+    notAllowed: 'Solo quien creó el viaje puede añadir su guía.',
+  },
+
   importScreen: {
     textareaLabel: 'Respuesta de la IA',
     emptyState: 'Cuando pegues la respuesta, la validación aparecerá aquí.',
@@ -696,6 +721,8 @@ export const es = {
         `Corrige solo estos errores y responde con un único bloque \`\`\`json que contenga "formato": "${correctionFormat}" y únicamente las claves ${joinWithCommas(keys)}, cada una completa. No incluyas nada más.`,
       closingTruncated:
         'Tu respuesta se ha cortado. Continúa exactamente desde el último carácter, sin repetir nada ni volver a empezar.',
+      closingWholeGuide: (guideFormat: string) =>
+        `Corrige estos errores y vuelve a enviar la guía completa, de todos los lugares: un único bloque \`\`\`json con "formato": "${guideFormat}", que sea JSON válido.`,
       closingWholeAnswer: (planFormat: string) =>
         `Corrige estos errores y vuelve a enviar la respuesta completa: un único bloque \`\`\`json con "formato": "${planFormat}", que sea JSON válido.`,
     },

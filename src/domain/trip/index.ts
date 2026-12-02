@@ -54,12 +54,14 @@ export type {
 } from './trip';
 export type { PlannedFlight, TripRequest } from './tripRequest';
 export { isValidEmailAddress, normalizeEmailAddress } from './emailAddress';
-export { canEditTrip } from './tripRepository';
+export { canEditTrip, canReplaceTripContent } from './tripRepository';
 export type {
   MealSelectionChange,
   BookingChange,
   ShareRole,
+  ReplaceTripFailure,
   SaveTripFailure,
+  TripSourceChange,
   StopVisitChange,
   StoredTrip,
   TripRepository,

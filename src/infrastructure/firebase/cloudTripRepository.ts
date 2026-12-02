@@ -244,6 +244,24 @@ export function createCloudTripRepository(
       );
     },
 
+    // Only the owner may change what the trip is made of (firestore.rules).
+    replaceTripSource: async ({ tripId, sourceText }) => {
+      const storedTrip = await readTrip(tripId, true);
+      if (storedTrip === undefined) {
+        return fail('notFound');
+      }
+      if (storedTrip.storage.kind !== 'cloud' || storedTrip.storage.role !== 'owner') {
+        return fail('notAllowed');
+      }
+      const trip = parseTrip(sourceText);
+      if (trip === undefined) {
+        return fail('invalidTrip');
+      }
+      const now = timestamp();
+      queueWrite(updateDoc(tripReference(tripId), { sourceText, updatedAt: now }));
+      return succeed({ ...storedTrip, trip, sourceText, savedAt: now });
+    },
+
     // The owner deletes the trip for everyone; anyone else just leaves it.
     deleteTrip: async (tripId) => {
       const storedTrip = await readTrip(tripId, false);
