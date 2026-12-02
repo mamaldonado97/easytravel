@@ -23,7 +23,11 @@ function warning(layer: ValidationLayer): IssueCodeDefinition {
   return { layer, severity: 'warning' };
 }
 
-/** Every issue the validator can raise, with the layer that raises it and its severity. */
+/**
+ * Every issue the validator can raise, with the layer that raises it and its
+ * severity. Only what makes the trip unreadable or wrong is an error; a detail
+ * of form is a warning, since each error costs the traveller a round with the AI.
+ */
 export const ISSUE_CODE_DEFINITIONS = {
   JSON_NOT_FOUND: error('structure'),
   JSON_SYNTAX_ERROR: error('structure'),
@@ -44,27 +48,28 @@ export const ISSUE_CODE_DEFINITIONS = {
   INVALID_PHONE: error('types'),
   INVALID_TIME_ZONE: error('types'),
   INVALID_CURRENCY: error('types'),
-  UNKNOWN_UNVERIFIED_COLUMN: error('types'),
+  UNKNOWN_UNVERIFIED_COLUMN: warning('types'),
   JSON_TYPE_MISMATCH: error('types'),
   DAY_START_TIME_MISSING: error('types'),
   COORDINATE_PRECISION_LOW: warning('types'),
   UNVERIFIED_FIELDS_PRESENT: warning('types'),
 
   DUPLICATE_ID: error('references'),
-  ID_SEQUENCE_GAP: error('references'),
+  ID_SEQUENCE_GAP: warning('references'),
   REFERENCE_NOT_FOUND: error('references'),
   REFERENCE_TYPE_MISMATCH: error('references'),
-  PLAN_B_NOT_COVERED: error('references'),
+  PLAN_B_NOT_COVERED: warning('references'),
 
   DAYS_TABLE_DATES_MISMATCH: error('businessRules'),
   TIME_CHAINING_VIOLATION: error('businessRules'),
-  OPENING_HOURS_DATES_MISMATCH: error('businessRules'),
+  OPENING_HOURS_DATES_MISMATCH: warning('businessRules'),
   CLOSED_ON_DATE: error('businessRules'),
   OUTSIDE_OPENING_HOURS: error('businessRules'),
   DEPARTURE_STOP_MISSING: error('businessRules'),
   AIRPORT_ARRIVAL_TOO_LATE: error('businessRules'),
-  MEAL_OPTIONS_COUNT_INVALID: error('businessRules'),
   GUIDE_SECTIONS_INCOMPLETE: error('businessRules'),
+  // Fewer alternatives than asked is not worth another round with the AI.
+  MEAL_OPTIONS_COUNT_INVALID: warning('businessRules'),
   MEAL_PRICE_RANGE_MIX: warning('businessRules'),
   GUIDE_TEXT_LENGTH_OUT_OF_RANGE: warning('businessRules'),
   PLAN_B_MISSING: warning('businessRules'),

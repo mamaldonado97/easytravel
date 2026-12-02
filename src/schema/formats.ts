@@ -244,10 +244,17 @@ export const columnNameListFormat = createListFormat<string>(
   es.formats.columnNameList,
 );
 
+/** "24:00" is how places write that they close at midnight; it is not a valid time of day. */
+const MIDNIGHT_CLOSING_TIME = '24:00';
+
+function parseClosingTime(text: string) {
+  return text === MIDNIGHT_CLOSING_TIME ? succeed(MINUTES_PER_DAY) : parseTimeOfDay(text);
+}
+
 function parseOpeningInterval(text: string): OpeningInterval | undefined {
   const [, startText = '', endText = ''] = OPENING_INTERVAL_PATTERN.exec(text) ?? [];
   const start = parseTimeOfDay(startText);
-  const end = parseTimeOfDay(endText);
+  const end = parseClosingTime(endText);
   if (!start.ok || !end.ok || start.value === end.value) {
     return undefined;
   }

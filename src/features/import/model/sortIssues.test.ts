@@ -23,7 +23,7 @@ describe('sortIssues', () => {
       message: 'place',
     });
     const wholeList = createIssue({
-      code: 'ID_SEQUENCE_GAP',
+      code: 'DUPLICATE_ID',
       section: 'lugares',
       path: ['lugares', 'id'],
       message: 'whole list',

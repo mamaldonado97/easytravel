@@ -120,6 +120,32 @@ La guía sale del prompt principal. Una vez guardado el viaje, quien puede edita
   - **Paso 3:** la respuesta y su validación; «Generar corrección» solo si hay errores; abajo «Guardar viaje» y «Cancelar», que vuelve al prompt.
   - «Cancelar» nunca borra nada: el borrador se conserva hasta guardar el viaje.
 
+### Primera prueba con una respuesta real (2026-12-01)
+
+Un viaje real a Lisboa necesitó tres rondas de corrección. Ninguna se debía a un fallo de la IA:
+
+- Cerró horarios con `24:00`, que no era una hora válida.
+- Dio una sola opción para una merienda, que el prompt no pedía triplicar.
+
+Se cambian dos cosas:
+
+- **Lectura.** `24:00` se acepta como cierre a medianoche. Una comida sin `opciones_ids` ofrece su restaurante principal. Un campo verificable vacío y no anotado se marca como sin verificar por su cuenta.
+- **Gravedad.** Solo es error lo que deja el viaje ilegible o mal planificado:
+  - JSON y tipos;
+  - referencias e ids repetidos;
+  - fechas;
+  - horario de apertura;
+  - encadenado de horas y aeropuerto.
+
+  Los detalles de forma pasan a ser avisos, que no se muestran (el panel solo enseña una nota para revisar el viaje):
+  - número de opciones de una comida;
+  - huecos en los ids;
+  - un plan B al aire libre;
+  - fechas que faltan en un horario;
+  - nombres desconocidos en `campos_sin_verificar`.
+
+Cada error obliga a otra ronda con la IA, así que solo debe serlo lo que de verdad hay que corregir.
+
 ## Fases
 
 - **A. Contrato y validador v4, sin interfaz:** `src/schema/v4/`, cálculo de los campos derivados en `domain/`, lectura tolerante, validación con rutas, lector doble v3/v4 en `parseTrip`, fixture válida de Lisboa en v4 y una inválida por cada código de v4.

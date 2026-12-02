@@ -37,7 +37,11 @@ function readUnverifiedFields(value: unknown): string[] {
   return typeof value === 'string' && value.trim() !== '' ? value.split(';') : [];
 }
 
-/** Empty values are allowed in `unverifiable` fields only if the object declares them unverified. */
+/**
+ * Unverified fields: those the object lists that it does not have are only
+ * warned about. Empty verifiable fields it forgot to list are not an error:
+ * `deriveTrip` marks them unverified itself.
+ */
 function checkUnverifiedFields({ record, value, path }: RecordToCheck): ValidationIssue[] {
   if (!Object.hasOwn(record.fields, UNVERIFIED_FIELDS_COLUMN)) {
     return [];
@@ -55,22 +59,6 @@ function checkUnverifiedFields({ record, value, path }: RecordToCheck): Validati
         message: messages.unknownUnverifiedColumn(field),
       }),
     );
-  for (const field of record.fieldNames) {
-    const isUndeclaredEmpty =
-      record.fields[field]?.presence === 'unverifiable' &&
-      isEmptyJsonValue(value[field]) &&
-      !unverifiedFields.includes(field);
-    if (isUndeclaredEmpty) {
-      issues.push(
-        createIssue({
-          code: 'REQUIRED_FIELD_EMPTY',
-          ...locateInJson([...path, field]),
-          receivedValue: '',
-          message: messages.unverifiableFieldEmpty(field),
-        }),
-      );
-    }
-  }
   if (unverifiedFields.length > 0) {
     issues.push(
       createIssue({

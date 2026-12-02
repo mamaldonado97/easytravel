@@ -134,14 +134,10 @@ describe('reference edge cases', () => {
 });
 
 describe('type edge cases', () => {
-  it('rejects an unverifiable field left empty without declaring it', () => {
-    const empty = changePlan([[['lugares', 0, 'descripcion'], undefined]]);
-    expect(validate(empty).issues).toEqual([
-      expect.objectContaining({
-        code: 'REQUIRED_FIELD_EMPTY',
-        path: ['lugares', 0, 'descripcion'],
-      }),
-    ]);
+  it('marks a verifiable field left empty as unverified, without blocking the import', () => {
+    const report = validate(changePlan([[['lugares', 0, 'descripcion'], undefined]]));
+    expect(report.issues).toEqual([]);
+    expect(report.trip?.places[0]?.unverifiedFields).toEqual(['descripcion']);
   });
 
   it('does not judge the price mix when a range is unverified', () => {

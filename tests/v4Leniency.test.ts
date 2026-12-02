@@ -62,6 +62,31 @@ describe('v4 forgives what can be fixed without asking the AI', () => {
     expect(validate(plan).issues).toEqual([]);
   });
 
+  it('reads 24:00 as closing at midnight, as places write it', () => {
+    const plan = loadV4Plan();
+    getFirstPlace(plan).horario_dias_viaje = {
+      '2026-12-11': '08:00-24:00',
+      '2026-12-12': '08:00-24:00',
+      '2026-12-13': '08:00-24:00',
+    };
+    const report = validate(plan);
+    expect(report.issues).toEqual([]);
+    expect(report.trip?.places[0]?.openingHours?.[0]?.hours).toEqual({
+      kind: 'intervals',
+      intervals: [{ startMinutes: 480, endMinutes: 1440 }],
+    });
+  });
+
+  it('accepts a meal with a single restaurant, offering it as its only option', () => {
+    const plan = loadV4Plan();
+    // A snack in a real answer: one place, no alternatives.
+    Reflect.deleteProperty(getSaturdayBreakfast(plan), 'opciones_ids');
+    const report = validate(plan);
+    expect(report.canCreateSheet).toBe(true);
+    expect(report.issues.map((issue) => issue.severity)).toEqual(['warning']);
+    expect(report.trip?.itinerary[2]?.mealOptionIds).toEqual(['R01']);
+  });
+
   it('drops trailing commas, but only outside strings', () => {
     expect(removeTrailingCommas('{"a": [1, 2,], "b": "x,}",\n}')).toBe(
       '{"a": [1, 2], "b": "x,}"\n}',

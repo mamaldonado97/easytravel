@@ -36,7 +36,7 @@ const PRESENCE_MARKS = {
 } as const;
 
 export const PLAN_STRUCTURE_LEGEND =
-  'Campos: sin marca, obligatorio; [opcional], omítelo si no aplica; [verificable], si no lo puedes contrastar escribe null y añade su nombre a campos_sin_verificar.';
+  'Campos: sin marca, obligatorio; [opcional], omítelo si no aplica; [verificable], si no lo puedes contrastar escribe null (no lo inventes).';
 
 function describeFields(documented: DocumentedRecord<JsonFieldMap>, indent: string): string[] {
   return documented.record.fieldNames.map((fieldName) => {

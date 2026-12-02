@@ -23,12 +23,15 @@ import { GUIDE_SECTION_TOPICS_IN_ORDER } from '../enums';
 import { ACCOMMODATION_ID, ARRIVAL_AIRPORT_ID, DEPARTURE_AIRPORT_ID } from '../ids';
 import type { SectionName } from '../sectionDefinition';
 import type { ParsedGuidePlace } from './guideContract';
-import type {
-  ParsedPlan,
-  ParsedPlanDay,
-  ParsedPlanPlace,
-  ParsedPlanRestaurant,
-  ParsedPlanStop,
+import type { JsonFieldMap } from './jsonRecord';
+import {
+  planPlaceRecord,
+  planRestaurantRecord,
+  type ParsedPlan,
+  type ParsedPlanDay,
+  type ParsedPlanPlace,
+  type ParsedPlanRestaurant,
+  type ParsedPlanStop,
 } from './planContract';
 import type { ParsedTripRequest } from './requestContract';
 
@@ -110,6 +113,22 @@ function buildTripDay(day: ParsedPlanDay, overview: TripOverview): TripDay {
   };
 }
 
+/** The fields listed as unverified plus the verifiable ones left empty without saying so. */
+function listUnverifiedFields(
+  record: { readonly fields: JsonFieldMap; readonly fieldNames: readonly string[] },
+  parsed: ParsedPlanPlace | ParsedPlanRestaurant,
+): string[] {
+  const listed = parsed.campos_sin_verificar ?? [];
+  const values: Readonly<Record<string, unknown>> = parsed;
+  const emptyVerifiable = record.fieldNames.filter(
+    (fieldName) =>
+      record.fields[fieldName]?.presence === 'unverifiable' &&
+      values[fieldName] === undefined &&
+      !listed.includes(fieldName),
+  );
+  return [...listed, ...emptyVerifiable];
+}
+
 function buildPlace(place: ParsedPlanPlace, verifiedOn: IsoDate): Place {
   const coordinates = toCoordinates(place.lat, place.lng);
   return {
@@ -132,7 +151,7 @@ function buildPlace(place: ParsedPlanPlace, verifiedOn: IsoDate): Place {
     bestTime: place.mejor_momento,
     sourceUrl: place.fuente,
     verifiedOn,
-    unverifiedFields: place.campos_sin_verificar ?? [],
+    unverifiedFields: listUnverifiedFields(planPlaceRecord, place),
   };
 }
 
@@ -157,7 +176,7 @@ function buildRestaurant(restaurant: ParsedPlanRestaurant, verifiedOn: IsoDate):
     reservationUrl: restaurant.url_reserva,
     sourceUrl: restaurant.fuente,
     verifiedOn,
-    unverifiedFields: restaurant.campos_sin_verificar ?? [],
+    unverifiedFields: listUnverifiedFields(planRestaurantRecord, restaurant),
   };
 }
 
@@ -257,7 +276,8 @@ function buildDayStops(context: DayStopsContext): Result<ItineraryStop[], DaySta
         kind: stop.tipo,
         refId: stop.ref_id,
         title: stop.titulo,
-        mealOptionIds: stop.opciones_ids ?? [],
+        // A meal with no alternatives (a snack, say) still offers its own restaurant.
+        mealOptionIds: stop.opciones_ids ?? (stop.tipo === 'meal' ? [stop.ref_id] : []),
         rainPlanPlaceId: stop.plan_b_ref_id,
         transferToNext: {
           mode: stop.traslado_modo,

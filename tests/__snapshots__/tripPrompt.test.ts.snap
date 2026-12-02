@@ -23,7 +23,7 @@ exports[`buildTripPrompt > is fixed by a snapshot, so any change to what the AI 
 ## REGLAS FIJAS
 - Hay que estar en el aeropuerto 90 min antes de la salida del vuelo: la parada "salida" empieza a esa hora como tarde.
 - Con solo equipaje de mano, el último día no se vuelve al alojamiento.
-- 3 opciones por cada desayuno, comida y cena, mezclando gamas: al menos una económica y no más de una alta.
+- 3 opciones por cada desayuno, comida y cena, mezclando gamas: al menos una económica y no más de una alta. A una merienda le basta una.
 - Nunca incluyas lugares de la lista "Evitar".
 
 ## HORARIO DE CADA DÍA
@@ -52,9 +52,10 @@ Ajústalo a los horarios de apertura, a los horarios de comida locales, a la hor
 - La primera clave es "formato": "wayze-plan-v4". Después: viaje, dias, lugares, restaurantes, transporte, info_practica y avisos.
 - No escribas lo que calcula la app: horas de fin, día de la semana, amanecer y atardecer, enlaces de mapas, distancias, número de día ni orden de las paradas.
 - Nunca escribas textos de relleno como "VERIFICAR", "N/A" o "?".
+- Horas en formato 24 h; si un sitio cierra a medianoche, escribe 24:00.
 - Si la respuesta se corta, cuando te escriban "continúa" sigue exactamente desde el último carácter, sin repetir nada.
 
-Campos: sin marca, obligatorio; [opcional], omítelo si no aplica; [verificable], si no lo puedes contrastar escribe null y añade su nombre a campos_sin_verificar.
+Campos: sin marca, obligatorio; [opcional], omítelo si no aplica; [verificable], si no lo puedes contrastar escribe null (no lo inventes).
 viaje: un objeto con
   - pais: un texto — país del destino
   - moneda: un código de moneda ISO 4217 de tres letras, por ejemplo EUR
