@@ -22,7 +22,7 @@ Guía para las sesiones de Claude Code en este repositorio. La especificación i
 
 - Identificadores, comentarios y commits en **inglés**.
 - Textos de la interfaz en **español**, siempre en `src/shared/i18n/es.ts`, nunca escritos dentro de los componentes.
-- Las columnas del CSV están en español (vienen del prompt) y se traducen a propiedades en inglés **solo** en `src/schema/` (`toDomain` / `fromDomain`).
+- Los campos del JSON que escribe la IA están en español (vienen del prompt) y se traducen a propiedades en inglés **solo** en `src/schema/` (`deriveTrip`, `toTripRequest`, `serializeTripRequest`).
 
 ### Nombres
 

@@ -1,5 +1,12 @@
 # App de viajes — Documento de arranque para Claude Code
 
+> **Nota (v3.0.0, diciembre de 2026):** este documento es la especificación inicial. Varias decisiones se han sustituido desde entonces:
+>
+> - Firebase en lugar de Google Sheets (ADR 0007).
+> - Un prompt generado por la app con respuesta en JSON, en lugar de `prompt-viaje-v3.md` y su CSV (ADR 0012).
+>
+> Las decisiones vigentes están en `docs/adr/` y las normas, en `CLAUDE.md`.
+
 > **Para Claude Code:** este documento es la especificación completa del proyecto. Léelo entero antes de escribir código. Junto a él, en la raíz del repositorio, está `prompt-viaje-v3.md`: es el prompt que genera los datos de cada viaje y **la fuente de verdad del formato de importación**. Sigue el plan por fases de la sección 12 y **para al final de cada fase** para que el usuario la revise.
 
 ---

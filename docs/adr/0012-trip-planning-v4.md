@@ -189,7 +189,7 @@ La mayoría de los errores eran de horarios que no hacían el plan imposible. Ha
 - **A. Contrato y validador v4, sin interfaz:** `src/schema/v4/`, cálculo de los campos derivados en `domain/`, lectura tolerante, validación con rutas, lector doble v3/v4 en `parseTrip`, fixture válida de Lisboa en v4 y una inválida por cada código de v4.
 - **B. Formulario, prompt y pantalla:** el formulario (guardado en el borrador), el generador del prompt, pegar y validar la respuesta, la corrección por claves y guardar.
 - **C. Guía opcional:** hecha (ver «Guía opcional»).
-- **D. Cierre:** documentación y Playwright. Retirar v3 se adelantó (ver «Cambios tras probarlo»).
+- **D. Cierre:** hecha. Documentación, Playwright del planificador y de la guía, y versión `v3.0.0`. Retirar v3 se adelantó (ver «Cambios tras probarlo»).
 
 ## Consecuencias
 
