@@ -146,6 +146,23 @@ Se cambian dos cosas:
 
 Cada error obliga a otra ronda con la IA, así que solo debe serlo lo que de verdad hay que corregir.
 
+### Pruebas con otras IAs: Budapest y Praga (2026-12-02)
+
+La mayoría de los errores eran de horarios que no hacían el plan imposible. Hay más formas de responder que la app tiene que entender. Se cambia lo siguiente:
+
+- **Horarios:**
+  - No se comprueban en los lugares recomendados como «exterior».
+  - En una comida solo tiene que estar abierto el restaurante planificado. Las alternativas cerradas son un aviso (`MEAL_OPTION_CLOSED`).
+  - Una comida puede terminar hasta 15 min después del cierre (`MEAL_CLOSING_MARGIN_MINUTES`).
+- **Esperar a la apertura:** una parada sin hora fija que llegaría antes de que abra su lugar (o el restaurante planificado) espera a la apertura (`scheduleDayStops`), como haría el viajero.
+- **Respuestas cortadas:** se reconocen (`JSON_TRUNCATED`) y se pide «continúa», no la respuesta entera. Si la respuesta trae bloques de código, se une solo lo que hay dentro de ellos, así que se pueden pegar seguidas todas las partes.
+- **Datos que faltan:**
+  - `null` en una fecha de un horario es un horario desconocido ese día.
+  - Sin coordenadas del alojamiento (por una dirección vaga), se usa el centro de los lugares y se añade un aviso. El formulario pide calle, número y ciudad.
+- **Prompt:**
+  - comidas y cenas con hora;
+  - el horario es el de lo que se visita (mercadillo, plaza o fachada), no el del interior.
+
 ## Fases
 
 - **A. Contrato y validador v4, sin interfaz:** `src/schema/v4/`, cálculo de los campos derivados en `domain/`, lectura tolerante, validación con rutas, lector doble v3/v4 en `parseTrip`, fixture válida de Lisboa en v4 y una inválida por cada código de v4.

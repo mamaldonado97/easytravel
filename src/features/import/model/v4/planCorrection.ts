@@ -32,6 +32,19 @@ function describeIssue(issue: ValidationIssue, position: number): string {
     .join(' — ');
 }
 
+function getClosing(params: {
+  readonly isCut: boolean;
+  readonly needsWholeAnswer: boolean;
+  readonly affectedKeys: readonly PlanKey[];
+}): string {
+  if (params.isCut) {
+    return labels.closingTruncated;
+  }
+  return params.needsWholeAnswer
+    ? labels.closingWholeAnswer(PLAN_FORMAT)
+    : labels.closingKeys(PLAN_CORRECTION_FORMAT, params.affectedKeys);
+}
+
 function isPlanKey(segment: unknown): segment is PlanKey {
   return PLAN_KEYS.some((key) => key === segment);
 }
@@ -44,15 +57,14 @@ function isPlanKey(segment: unknown): segment is PlanKey {
 export function buildPlanCorrectionMessage(issues: readonly ValidationIssue[]): string {
   const errors = sortIssues(issues.filter(isError));
   const affectedKeys = PLAN_KEYS.filter((key) => errors.some((issue) => issue.path?.[0] === key));
+  const isCut = errors.some((issue) => issue.code === 'JSON_TRUNCATED');
   const needsWholeAnswer = errors.some((issue) => !isPlanKey(issue.path?.[0]));
   return [
     labels.intro(errors.length),
     '',
     ...errors.map((issue, index) => describeIssue(issue, index + 1)),
     '',
-    needsWholeAnswer
-      ? labels.closingWholeAnswer(PLAN_FORMAT)
-      : labels.closingKeys(PLAN_CORRECTION_FORMAT, affectedKeys),
+    getClosing({ isCut, needsWholeAnswer, affectedKeys }),
   ].join('\n');
 }
 

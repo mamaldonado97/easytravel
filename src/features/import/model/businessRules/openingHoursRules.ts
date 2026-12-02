@@ -62,62 +62,90 @@ function getBestOpeningStatus(location: VerifiedLocation, visit: VisitInterval) 
   return nextDayStatus === 'open' ? nextDayStatus : status;
 }
 
+/**
+ * A meal may run a little past closing time: diners already seated finish,
+ * and a few minutes either way is noise in the AI's estimates.
+ */
+export const MEAL_CLOSING_MARGIN_MINUTES = 15;
+
+interface VisitedLocation {
+  readonly location: VerifiedLocation;
+  /** One of the other options of a meal, not the one planned. */
+  readonly isMealAlternative: boolean;
+}
+
 function createOpeningIssue(params: {
   readonly entry: RowedTimelineEntry;
-  readonly location: VerifiedLocation;
+  readonly visited: VisitedLocation;
   readonly status: VisitOpeningStatus;
 }): ValidationIssue | undefined {
   const { stop, rowNumber } = params.entry.stop;
-  const column = stop.kind === 'meal' ? 'opciones_ids' : 'ref_id';
+  const { location: place, isMealAlternative } = params.visited;
+  if (params.status === 'open' || params.status === 'unknownDate') {
+    return undefined;
+  }
   const visitTimes = `${formatTimeOfDay(params.entry.startMinutes)}-${formatTimeOfDay(params.entry.endMinutes)}`;
   const location = {
     section: 'itinerario',
     rowNumber,
-    column,
-    receivedValue: params.location.id,
+    column: stop.kind === 'meal' ? 'opciones_ids' : 'ref_id',
+    receivedValue: place.id,
   } as const;
-  if (params.status === 'closedAllDay') {
+  if (isMealAlternative) {
     return createIssue({
       ...location,
-      code: 'CLOSED_ON_DATE',
-      message: messages.closedOnDate(params.location.name, stop.date),
+      code: 'MEAL_OPTION_CLOSED',
+      message: messages.mealOptionClosed(place.name, stop.date),
     });
   }
-  if (params.status === 'outsideOpeningHours') {
-    return createIssue({
-      ...location,
-      code: 'OUTSIDE_OPENING_HOURS',
-      message: messages.outsideOpeningHours(params.location.name, stop.date, visitTimes),
-    });
-  }
-  // 'unknownDate' is already reported as OPENING_HOURS_DATES_MISMATCH.
-  return undefined;
+  return params.status === 'closedAllDay'
+    ? createIssue({
+        ...location,
+        code: 'CLOSED_ON_DATE',
+        message: messages.closedOnDate(place.name, stop.date),
+      })
+    : createIssue({
+        ...location,
+        code: 'OUTSIDE_OPENING_HOURS',
+        message: messages.outsideOpeningHours(place.name, stop.date, visitTimes),
+      });
 }
 
-function findVisitedLocations(trip: Trip, entry: RowedTimelineEntry): VerifiedLocation[] {
+/**
+ * What a stop visits, as far as opening hours go. A place seen only from
+ * outside does not depend on them. In a meal only the planned restaurant has
+ * to be open; the alternatives are just warned about.
+ */
+function findVisitedLocations(trip: Trip, entry: RowedTimelineEntry): VisitedLocation[] {
   const { stop } = entry.stop;
   if (stop.kind === 'activity') {
-    return trip.places.filter((place) => place.id === stop.refId);
+    return trip.places
+      .filter((place) => place.id === stop.refId && place.recommendation !== 'exteriorOnly')
+      .map((location) => ({ location, isMealAlternative: false }));
   }
   if (stop.kind === 'meal') {
-    // Every option has to be open: the traveller may pick any of the three.
-    return trip.restaurants.filter((restaurant) => stop.mealOptionIds.includes(restaurant.id));
+    return trip.restaurants
+      .filter(
+        (restaurant) => restaurant.id === stop.refId || stop.mealOptionIds.includes(restaurant.id),
+      )
+      .map((location) => ({ location, isMealAlternative: location.id !== stop.refId }));
   }
   return [];
 }
 
 function checkVisits(trip: Trip, timelines: readonly (readonly RowedTimelineEntry[])[]) {
   return timelines.flat().flatMap((entry) =>
-    findVisitedLocations(trip, entry).flatMap((location) => {
-      if (location.openingHours === undefined) {
+    findVisitedLocations(trip, entry).flatMap((visited) => {
+      if (visited.location.openingHours === undefined) {
         return [];
       }
-      const status = getBestOpeningStatus(location, {
+      const margin = entry.stop.stop.kind === 'meal' ? MEAL_CLOSING_MARGIN_MINUTES : 0;
+      const status = getBestOpeningStatus(visited.location, {
         date: entry.stop.stop.date,
         startMinutes: entry.startMinutes,
-        endMinutes: entry.endMinutes,
+        endMinutes: Math.max(entry.startMinutes, entry.endMinutes - margin),
       });
-      const issue = createOpeningIssue({ entry, location, status });
+      const issue = createOpeningIssue({ entry, visited, status });
       return issue === undefined ? [] : [issue];
     }),
   );

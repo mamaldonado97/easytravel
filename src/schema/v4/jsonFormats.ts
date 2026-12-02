@@ -1,6 +1,6 @@
 import type { OpeningHoursByDate } from '../../domain/schedule';
 import { es } from '../../shared/i18n';
-import { fail, type Result } from '../../shared/lib';
+import { fail, succeed, type Result } from '../../shared/lib';
 import type { CsvEnum } from '../enums';
 import {
   booleanFormat,
@@ -244,7 +244,12 @@ export const jsonOpeningHoursFormat: JsonFieldFormat<OpeningHoursByDate> = {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
       return fail('INVALID_OPENING_HOURS');
     }
-    const entries = Object.entries(value).map(([date, hours]) => {
+    // A date left null is a date whose hours are unknown, as if it were not listed.
+    const knownEntries = Object.entries(value).filter(([, hours]) => !isEmptyJsonValue(hours));
+    if (knownEntries.length === 0) {
+      return succeed([]);
+    }
+    const entries = knownEntries.map(([date, hours]) => {
       const hoursText = toScalarText(hours);
       return hoursText === undefined ? undefined : `${date.trim()} ${normalizeWord(hoursText)}`;
     });

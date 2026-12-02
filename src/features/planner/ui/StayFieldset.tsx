@@ -20,7 +20,11 @@ export function StayFieldset({ values, errors, onChange }: TripFormSectionProps)
   return (
     <fieldset className={styles.fieldset}>
       <legend className={styles.legend}>{es.planner.sections.stay}</legend>
-      <FormField label={fields.accommodationAddress} error={errors.accommodationAddress}>
+      <FormField
+        label={fields.accommodationAddress}
+        hint={fields.accommodationAddressHint}
+        error={errors.accommodationAddress}
+      >
         {(control) => (
           <input
             {...control}

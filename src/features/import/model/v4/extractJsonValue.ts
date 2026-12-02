@@ -67,22 +67,89 @@ function findErrorLine(params: {
   return params.linesBefore + countLines(params.jsonText.slice(0, Number(position[1])));
 }
 
+// A line that only opens or closes a code block.
+const CODE_FENCE_LINE_PATTERN = /^[ \t]*```[\w-]*[ \t]*$/;
+
 /**
- * Finds the JSON object in what the AI answered: inside a code block or with
- * sentences around it, from the first `{` to the last `}`.
+ * Keeps only what is inside code blocks, joined, when the answer has any: the
+ * parts of an answer cut and resumed with "continúa" come each in its own
+ * block, with sentences in between. Each line keeps its place, blanked when
+ * dropped, so line numbers still point at the pasted text.
  */
-export function extractJsonValue(text: string): Result<unknown, ValidationIssue> {
+function keepCodeBlocks(text: string): string {
+  const lines = text.split('\n');
+  if (!lines.some((line) => CODE_FENCE_LINE_PATTERN.test(line))) {
+    return text;
+  }
+  let isInBlock = false;
+  return lines
+    .map((line) => {
+      if (CODE_FENCE_LINE_PATTERN.test(line)) {
+        isInBlock = !isInBlock;
+        return '';
+      }
+      return isInBlock ? line : '';
+    })
+    .join('\n');
+}
+
+/** Whether the JSON stops before closing every object, list or string it opened. */
+export function isCutShort(jsonText: string): boolean {
+  let depth = 0;
+  let isInString = false;
+  let isEscaped = false;
+  for (const character of jsonText) {
+    if (isInString) {
+      if (isEscaped) {
+        isEscaped = false;
+      } else if (character === '\\') {
+        isEscaped = true;
+      } else if (character === '"') {
+        isInString = false;
+      }
+    } else if (character === '"') {
+      isInString = true;
+    } else if (character === '{' || character === '[') {
+      depth += 1;
+    } else if (character === '}' || character === ']') {
+      depth -= 1;
+    }
+  }
+  return isInString || depth > 0;
+}
+
+function createTruncatedIssue(): ValidationIssue {
+  return createIssue({
+    code: 'JSON_TRUNCATED',
+    message: es.importValidation.messages.jsonTruncated,
+  });
+}
+
+/**
+ * Finds the JSON object in what the AI answered: inside one or several code
+ * blocks (an answer resumed with "continúa") or with sentences around it,
+ * from the first `{` to the last `}`. An answer that stops halfway is told
+ * apart from one that is badly written.
+ */
+export function extractJsonValue(answerText: string): Result<unknown, ValidationIssue> {
+  const text = keepCodeBlocks(answerText);
   const start = text.indexOf('{');
   const end = text.lastIndexOf('}');
-  if (start === -1 || end < start) {
+  if (start === -1) {
     return fail(
       createIssue({ code: 'JSON_NOT_FOUND', message: es.importValidation.messages.jsonNotFound }),
     );
+  }
+  if (end < start) {
+    return fail(createTruncatedIssue());
   }
   const jsonText = removeTrailingCommas(text.slice(start, end + 1));
   try {
     return succeed(JSON.parse(jsonText) as unknown);
   } catch (parseError) {
+    if (isCutShort(text.slice(start))) {
+      return fail(createTruncatedIssue());
+    }
     const message = parseError instanceof Error ? parseError.message : '';
     const lineNumber = findErrorLine({
       message,

@@ -61,8 +61,8 @@ viaje: un objeto con
   - moneda: un código de moneda ISO 4217 de tres letras, por ejemplo EUR
   - zona_horaria: una zona horaria IANA, por ejemplo Europe/Lisbon
   - idioma: un texto — idioma local
-  - aloj_lat: una latitud en grados decimales con 6 decimales, por ejemplo 38.716677 — coordenadas del alojamiento
-  - aloj_lng: una longitud en grados decimales con 6 decimales, por ejemplo -9.138248
+  - aloj_lat [opcional]: una latitud en grados decimales con 6 decimales, por ejemplo 38.716677 — coordenadas del alojamiento; si la dirección no basta para situarlo, omítelas (no las inventes)
+  - aloj_lng [opcional]: una longitud en grados decimales con 6 decimales, por ejemplo -9.138248
   - llegada_terminal [opcional]: un texto — la terminal habitual para ese vuelo; si no se puede deducir, omítela y añade un aviso
   - llegada_lat: una latitud en grados decimales con 6 decimales, por ejemplo 38.716677 — coordenadas del aeropuerto de llegada
   - llegada_lng: una longitud en grados decimales con 6 decimales, por ejemplo -9.138248
@@ -79,7 +79,7 @@ dias: una lista, en orden de fecha; cada día con
     - tipo: uno de: llegada, actividad, comida, alojamiento, salida
     - ref_id: un id de lugar (L01), de restaurante (R01) o uno de: ALOJAMIENTO, AEROPUERTO_LLEGADA, AEROPUERTO_SALIDA — el id del lugar o restaurante; en las comidas, la opción principal
     - titulo: un texto
-    - hora_inicio [opcional]: una hora HH:MM en 24 h, por ejemplo 09:30 — SOLO en la primera parada de cada día y cuando la hora importa (apertura, evento, atardecer, reserva). En las demás omítela: la app encadena cada parada tras la anterior y su traslado. La llegada toma la hora del vuelo
+    - hora_inicio [opcional]: una hora HH:MM en 24 h, por ejemplo 09:30 — en la primera parada de cada día, en cada desayuno, comida y cena (a la hora local habitual) y cuando la hora importa (apertura, evento, atardecer, reserva). En las demás omítela: la app encadena cada parada tras la anterior y su traslado, y espera a que abra si llega antes. La llegada toma la hora del vuelo
     - duracion_min: un número entero mayor o igual que 0
     - opciones_ids [opcional]: una lista de ids de restaurante, por ejemplo ["R01", "R02", "R03"] — en las comidas, las 3 opciones (incluida la principal)
     - plan_b_ref_id [opcional]: un id de lugar L01, L02… — lugar cubierto alternativo si llueve; omítelo si la parada ya es cubierta
@@ -96,7 +96,7 @@ lugares: una lista; ids L01, L02… sin huecos; cada lugar con
   - direccion [verificable]: un texto
   - lat: una latitud en grados decimales con 6 decimales, por ejemplo 38.716677
   - lng: una longitud en grados decimales con 6 decimales, por ejemplo -9.138248
-  - horario_dias_viaje [verificable]: un objeto con una entrada por fecha del viaje: {"2026-12-12": "10:00-14:00,16:00-19:00", "2026-12-13": "cerrado"} ("24h" si no cierra) — el horario de CADA fecha del viaje
+  - horario_dias_viaje [verificable]: un objeto con una entrada por fecha del viaje: {"2026-12-12": "10:00-14:00,16:00-19:00", "2026-12-13": "cerrado"} ("24h" si no cierra) — el horario de CADA fecha del viaje de lo que se visita: si es un mercadillo, una plaza o una fachada, su propio horario ("24h" si siempre se puede ver), no el del interior; null en una fecha si no se conoce
   - cierre_temporal [opcional]: un texto — obras o cierres parciales que afecten a las fechas
   - cubierto: true o false
   - precio_adulto [verificable]: un número sin moneda, por ejemplo 12.5 — 0 si es gratis
@@ -120,7 +120,7 @@ restaurantes: una lista; ids R01, R02… sin huecos; cada uno con
   - lat: una latitud en grados decimales con 6 decimales, por ejemplo 38.716677
   - lng: una longitud en grados decimales con 6 decimales, por ejemplo -9.138248
   - telefono [verificable]: un teléfono con prefijo internacional y sin espacios (+351213456789)
-  - horario_dias_viaje [verificable]: un objeto con una entrada por fecha del viaje: {"2026-12-12": "10:00-14:00,16:00-19:00", "2026-12-13": "cerrado"} ("24h" si no cierra) — el horario de cocina de CADA fecha del viaje
+  - horario_dias_viaje [verificable]: un objeto con una entrada por fecha del viaje: {"2026-12-12": "10:00-14:00,16:00-19:00", "2026-12-13": "cerrado"} ("24h" si no cierra) — el horario de cocina de CADA fecha del viaje; null en una fecha si no se conoce
   - precio_pp_min [verificable]: un número sin moneda, por ejemplo 12.5 — principal y bebida por persona
   - precio_pp_max [verificable]: un número sin moneda, por ejemplo 12.5
   - reserva [verificable]: uno de: obligatoria, recomendada, no

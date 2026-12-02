@@ -31,6 +31,7 @@ function warning(layer: ValidationLayer): IssueCodeDefinition {
 export const ISSUE_CODE_DEFINITIONS = {
   JSON_NOT_FOUND: error('structure'),
   JSON_SYNTAX_ERROR: error('structure'),
+  JSON_TRUNCATED: error('structure'),
   MISSING_SECTION: error('structure'),
   UNSUPPORTED_SCHEMA_VERSION: error('structure'),
 
@@ -70,6 +71,8 @@ export const ISSUE_CODE_DEFINITIONS = {
   GUIDE_SECTIONS_INCOMPLETE: error('businessRules'),
   // Fewer alternatives than asked is not worth another round with the AI.
   MEAL_OPTIONS_COUNT_INVALID: warning('businessRules'),
+  // Only the planned restaurant has to be open; the traveller just will not pick a closed one.
+  MEAL_OPTION_CLOSED: warning('businessRules'),
   MEAL_PRICE_RANGE_MIX: warning('businessRules'),
   GUIDE_TEXT_LENGTH_OUT_OF_RANGE: warning('businessRules'),
   PLAN_B_MISSING: warning('businessRules'),

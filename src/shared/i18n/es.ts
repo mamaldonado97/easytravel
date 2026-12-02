@@ -228,6 +228,7 @@ export const es = {
       departureTime: 'Hora del vuelo de vuelta',
       departureAirport: 'Aeropuerto de salida',
       accommodationAddress: 'Dirección del alojamiento',
+      accommodationAddressHint: 'Calle, número y ciudad: así la IA puede situarlo en el mapa.',
       travelerCount: 'Viajeros',
       luggage: 'Equipaje',
       pace: 'Ritmo',
@@ -574,6 +575,12 @@ export const es = {
       'una entrada por fecha separadas por "; ": "AAAA-MM-DD HH:MM-HH:MM" (tramos separados por ","), "AAAA-MM-DD cerrado" o "AAAA-MM-DD 24h"',
   },
 
+  /** Notices the app adds to a trip by itself. */
+  tripNotices: {
+    accommodationApproximate:
+      'La IA no pudo situar el alojamiento con la dirección dada: en el mapa y para las distancias se usa el centro de los lugares del viaje.',
+  },
+
   /** What each v4 JSON value must look like, where it differs from the v3 CSV cell. */
   jsonFormats: {
     text: 'un texto',
@@ -602,6 +609,8 @@ export const es = {
         'No hay ningún objeto JSON en el texto pegado. Pega la respuesta completa de la IA, que empieza por { y termina por }.',
       jsonSyntaxError:
         'El JSON no está bien escrito (falta una coma, una comilla o un cierre). Pide a la IA que lo devuelva completo y válido.',
+      jsonTruncated:
+        'La respuesta está cortada: le falta el final. En el mismo chat escribe «continúa» y pega aquí la continuación justo después de lo que ya hay.',
       jsonTypeMismatch: (path: string) => `${quote(path)} no tiene la forma esperada.`,
       dayStartTimeMissing: (date: string) =>
         `La primera parada del ${date} necesita hora_inicio: es la que fija el resto de horas del día.`,
@@ -661,6 +670,8 @@ export const es = {
         `El lugar ${quote(placeId)} necesita 5 apartados de guía (orden 1 a 5) y tiene: ${foundOrders.length > 0 ? foundOrders.join(', ') : 'ninguno'}.`,
       guideTextLength: (wordCount: number, minimumWords: number, maximumWords: number) =>
         `El texto tiene ${String(wordCount)} palabras; lo recomendado es entre ${String(minimumWords)} y ${String(maximumWords)}.`,
+      mealOptionClosed: (name: string, date: string) =>
+        `La alternativa «${name}» no está abierta a esa hora el ${date}.`,
       planBMissing: 'La parada es al aire libre y no tiene plan B cubierto para la lluvia.',
     },
     expected: {
@@ -679,6 +690,8 @@ export const es = {
       expectedLabel: 'esperado',
       closingKeys: (correctionFormat: string, keys: readonly string[]) =>
         `Corrige solo estos errores y responde con un único bloque \`\`\`json que contenga "formato": "${correctionFormat}" y únicamente las claves ${joinWithCommas(keys)}, cada una completa. No incluyas nada más.`,
+      closingTruncated:
+        'Tu respuesta se ha cortado. Continúa exactamente desde el último carácter, sin repetir nada ni volver a empezar.',
       closingWholeAnswer: (planFormat: string) =>
         `Corrige estos errores y vuelve a enviar la respuesta completa: un único bloque \`\`\`json con "formato": "${planFormat}", que sea JSON válido.`,
     },

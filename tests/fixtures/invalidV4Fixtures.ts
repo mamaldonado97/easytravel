@@ -48,12 +48,10 @@ const SUNDAY = 2;
 const SATURDAY_BREAKFAST: Path = ['dias', SATURDAY, 'paradas', 0];
 const SENHORA_DO_MONTE_STOP: Path = ['dias', SATURDAY, 'paradas', 1];
 const GRACA_STOP: Path = ['dias', SATURDAY, 'paradas', 2];
-const CASTELO_STOP: Path = ['dias', SATURDAY, 'paradas', 3];
-const TORRE_DE_BELEM_STOP: Path = ['dias', SUNDAY, 'paradas', 6];
+const JERONIMOS_STOP: Path = ['dias', SUNDAY, 'paradas', 3];
 const DEPARTURE_STOP: Path = ['dias', SUNDAY, 'paradas', 8];
 const FIRST_PLACE: Path = ['lugares', 0];
-const CASTELO_PLACE: Path = ['lugares', 2];
-const TORRE_DE_BELEM_PLACE: Path = ['lugares', 13];
+const JERONIMOS_PLACE: Path = ['lugares', 10];
 const RAIN_PLAN_PLACE: Path = ['lugares', 14];
 const LAST_TRANSPORT_INDEX = 4;
 
@@ -82,6 +80,14 @@ export const INVALID_V4_FIXTURES: Record<ValidationIssueCode, InvalidV4Fixture> 
       text: JSON.stringify(plan, null, 2).replace('"wayze-plan-v4",', '"wayze-plan-v4"'),
     }),
     expectedLineNumber: 3,
+  },
+
+  JSON_TRUNCATED: {
+    description: 'the answer stops halfway',
+    build: ({ plan }) => {
+      const text = JSON.stringify(plan, null, 2);
+      return { text: ['```json', text.slice(0, text.length / 2)].join('\n') };
+    },
   },
 
   REQUIRED_FIELD_EMPTY: {
@@ -236,18 +242,23 @@ export const INVALID_V4_FIXTURES: Record<ValidationIssueCode, InvalidV4Fixture> 
     expectedPath: [...RAIN_PLAN_PLACE, 'horario_dias_viaje'],
   },
   CLOSED_ON_DATE: {
-    description: 'the castle closed on the day of the visit',
-    build: changePlan([...CASTELO_PLACE, 'horario_dias_viaje'], {
-      '2026-12-11': '09:00-18:00',
-      '2026-12-12': 'cerrado',
-      '2026-12-13': '09:00-18:00',
+    description: 'the monastery closed on the day of the visit',
+    build: changePlan([...JERONIMOS_PLACE, 'horario_dias_viaje'], {
+      '2026-12-11': '09:30-17:30',
+      '2026-12-12': '09:30-17:30',
+      '2026-12-13': 'cerrado',
     }),
-    expectedPath: [...CASTELO_STOP, 'ref_id'],
+    expectedPath: [...JERONIMOS_STOP, 'ref_id'],
   },
   OUTSIDE_OPENING_HOURS: {
-    description: 'the tower closes before the visit ends',
-    build: changePlan([...TORRE_DE_BELEM_PLACE, 'horario_dias_viaje'], everyTripDate('09:30-17:00')),
-    expectedPath: [...TORRE_DE_BELEM_STOP, 'ref_id'],
+    description: 'the monastery closes before the visit ends',
+    build: changePlan([...JERONIMOS_PLACE, 'horario_dias_viaje'], everyTripDate('09:30-15:00')),
+    expectedPath: [...JERONIMOS_STOP, 'ref_id'],
+  },
+  MEAL_OPTION_CLOSED: {
+    description: 'an alternative breakfast place closed that day',
+    build: changePlan(['restaurantes', 1, 'horario_dias_viaje'], everyTripDate('cerrado')),
+    expectedPath: [...SATURDAY_BREAKFAST, 'opciones_ids'],
   },
   DEPARTURE_STOP_MISSING: {
     description: 'the last stop is the accommodation instead of the airport',

@@ -49,4 +49,41 @@ describe('scheduleDayStops', () => {
   it('schedules an empty day as no stops', () => {
     expect(scheduleDayStops([])).toEqual({ ok: true, value: [] });
   });
+
+  it('waits for the place to open before a stop without a fixed time', () => {
+    const opensAtTen = [{ startMinutes: 600, endMinutes: 1080 }];
+    const result = scheduleDayStops([
+      stop({ fixedStartTime: 510, durationMinutes: 20, transferMinutes: 10 }),
+      stop({ openingIntervals: opensAtTen }),
+    ]);
+    expect(result).toEqual({ ok: true, value: [510, 600] });
+  });
+
+  it('moves on to the next interval when the visit does not fit before the break', () => {
+    const splitDay = [
+      { startMinutes: 600, endMinutes: 630 },
+      { startMinutes: 900, endMinutes: 1200 },
+    ];
+    expect(
+      scheduleDayStops([
+        stop({ fixedStartTime: 600, transferMinutes: 0 }),
+        stop({ openingIntervals: splitDay }),
+      ]),
+    ).toEqual({ ok: true, value: [600, 900] });
+  });
+
+  it('leaves the stop where it is when nothing fits, for the opening rule to report', () => {
+    const closed = scheduleDayStops([
+      stop({ fixedStartTime: NINE }),
+      stop({ openingIntervals: [] }),
+    ]);
+    expect(closed).toEqual({ ok: true, value: [540, 610] });
+  });
+
+  it('keeps a fixed time even if the place is not open yet', () => {
+    const result = scheduleDayStops([
+      stop({ fixedStartTime: NINE, openingIntervals: [{ startMinutes: 600, endMinutes: 1080 }] }),
+    ]);
+    expect(result).toEqual({ ok: true, value: [540] });
+  });
 });

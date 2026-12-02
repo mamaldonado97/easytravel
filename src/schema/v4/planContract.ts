@@ -63,8 +63,9 @@ export const planTripRecord = defineJsonRecord({
   moneda: requiredField(jsonCurrencyFormat),
   zona_horaria: requiredField(jsonTimeZoneFormat),
   idioma: requiredField(jsonTextFormat),
-  aloj_lat: requiredField(jsonLatitudeFormat),
-  aloj_lng: requiredField(jsonLongitudeFormat),
+  // Optional: with a vague address the AI cannot place it, and it should not guess.
+  aloj_lat: optionalField(jsonLatitudeFormat),
+  aloj_lng: optionalField(jsonLongitudeFormat),
   llegada_terminal: optionalField(jsonTextFormat),
   llegada_lat: requiredField(jsonLatitudeFormat),
   llegada_lng: requiredField(jsonLongitudeFormat),

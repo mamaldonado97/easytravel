@@ -31,6 +31,13 @@ describe('v4 correction for the AI', () => {
     expect(message).toContain('las claves viaje, lugares');
   });
 
+  it('asks to continue an answer that was cut, not to start again', () => {
+    const message = buildPlanCorrectionMessage([
+      { severity: 'error', code: 'JSON_TRUNCATED', message: 'Cortada.' },
+    ]);
+    expect(message).toContain('Continúa exactamente desde el último carácter');
+  });
+
   it('asks for the whole answer again when the JSON itself is broken', () => {
     const message = buildPlanCorrectionMessage([
       { severity: 'error', code: 'JSON_SYNTAX_ERROR', message: 'JSON mal escrito.' },

@@ -1,4 +1,5 @@
 import { fail, succeed, type Result } from '../../shared/lib';
+import type { OpeningInterval } from './openingHours';
 import { MINUTES_PER_DAY, type MinutesOfDay } from './timeOfDay';
 
 /** A stop as the AI plans it: a duration, the transfer after it and, only when it matters, a fixed time. */
@@ -6,6 +7,11 @@ export interface PlannedStopTiming {
   readonly fixedStartTime: MinutesOfDay | undefined;
   readonly durationMinutes: number;
   readonly transferMinutes: number;
+  /**
+   * When what the stop visits is open that day, if that is known. A stop
+   * without a fixed time that would arrive before opening waits for it.
+   */
+  readonly openingIntervals?: readonly OpeningInterval[] | undefined;
 }
 
 // A fixed time more than half a day before the running time is read as after midnight
@@ -21,8 +27,30 @@ function placeOnRunningAxis(fixedStartTime: MinutesOfDay, earliestStart: number)
 }
 
 /**
+ * The first moment from `earliestStart` at which the whole visit fits in an
+ * opening interval. Unknown hours, or no interval that fits, leave the stop
+ * where it is: the opening-hours rule reports it if it is a problem.
+ */
+function waitUntilOpen(earliestStart: number, stop: PlannedStopTiming): number {
+  if (stop.openingIntervals === undefined || earliestStart >= MINUTES_PER_DAY) {
+    return earliestStart;
+  }
+  const fittingInterval = [...stop.openingIntervals]
+    .sort((first, second) => first.startMinutes - second.startMinutes)
+    .find(
+      (interval) =>
+        interval.endMinutes - Math.max(earliestStart, interval.startMinutes) >=
+        stop.durationMinutes,
+    );
+  return fittingInterval === undefined
+    ? earliestStart
+    : Math.max(earliestStart, fittingInterval.startMinutes);
+}
+
+/**
  * Start time of every stop of a day. A stop with a fixed time starts then;
- * any other starts when the previous one ends plus its transfer. A fixed time
+ * any other starts when the previous one ends plus its transfer, or when its
+ * place opens if it would arrive earlier. A fixed time
  * earlier than that is kept as it is, so the chaining rule can report it.
  * The first stop needs a fixed time, since nothing comes before it.
  */
@@ -41,7 +69,7 @@ export function scheduleDayStops(
     } else if (earliestStart === undefined) {
       return fail('firstStopWithoutTime');
     } else {
-      axisStart = earliestStart;
+      axisStart = waitUntilOpen(earliestStart, stop);
     }
     startTimes.push(axisStart % MINUTES_PER_DAY);
     earliestStart = axisStart + stop.durationMinutes + stop.transferMinutes;

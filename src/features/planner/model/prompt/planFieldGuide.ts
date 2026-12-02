@@ -53,7 +53,8 @@ const TRIP = documentRecord({
   hints: {
     pais: 'país del destino',
     idioma: 'idioma local',
-    aloj_lat: 'coordenadas del alojamiento',
+    aloj_lat:
+      'coordenadas del alojamiento; si la dirección no basta para situarlo, omítelas (no las inventes)',
     llegada_terminal:
       'la terminal habitual para ese vuelo; si no se puede deducir, omítela y añade un aviso',
     llegada_lat: 'coordenadas del aeropuerto de llegada',
@@ -76,7 +77,7 @@ const STOP = documentRecord({
   hints: {
     ref_id: 'el id del lugar o restaurante; en las comidas, la opción principal',
     hora_inicio:
-      'SOLO en la primera parada de cada día y cuando la hora importa (apertura, evento, atardecer, reserva). En las demás omítela: la app encadena cada parada tras la anterior y su traslado. La llegada toma la hora del vuelo',
+      'en la primera parada de cada día, en cada desayuno, comida y cena (a la hora local habitual) y cuando la hora importa (apertura, evento, atardecer, reserva). En las demás omítela: la app encadena cada parada tras la anterior y su traslado, y espera a que abra si llega antes. La llegada toma la hora del vuelo',
     opciones_ids: 'en las comidas, las 3 opciones (incluida la principal)',
     plan_b_ref_id: 'lugar cubierto alternativo si llueve; omítelo si la parada ya es cubierta',
     traslado_modo:
@@ -92,7 +93,8 @@ const PLACE = documentRecord({
   record: planPlaceRecord,
   hints: {
     descripcion: '1-2 frases sobre qué es y qué ver',
-    horario_dias_viaje: 'el horario de CADA fecha del viaje',
+    horario_dias_viaje:
+      'el horario de CADA fecha del viaje de lo que se visita: si es un mercadillo, una plaza o una fachada, su propio horario ("24h" si siempre se puede ver), no el del interior; null en una fecha si no se conoce',
     cierre_temporal: 'obras o cierres parciales que afecten a las fechas',
     precio_adulto: '0 si es gratis',
     recomendacion: 'pagar, exterior o gratis, según el criterio de entradas',
@@ -106,7 +108,8 @@ const RESTAURANT = documentRecord({
   record: planRestaurantRecord,
   hints: {
     precio_pp_min: 'principal y bebida por persona',
-    horario_dias_viaje: 'el horario de cocina de CADA fecha del viaje',
+    horario_dias_viaje:
+      'el horario de cocina de CADA fecha del viaje; null en una fecha si no se conoce',
   },
 });
 

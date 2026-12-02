@@ -87,6 +87,49 @@ describe('v4 forgives what can be fixed without asking the AI', () => {
     expect(report.trip?.itinerary[2]?.mealOptionIds).toEqual(['R01']);
   });
 
+  it('reads opening hours left null on some dates as unknown on those dates', () => {
+    const plan = loadV4Plan();
+    getFirstPlace(plan).horario_dias_viaje = {
+      '2026-12-11': null,
+      '2026-12-12': '24h',
+      '2026-12-13': null,
+    };
+    const rainPlan = (plan.lugares as JsonObject[])[14] ?? {};
+    rainPlan.horario_dias_viaje = { '2026-12-11': null, '2026-12-12': null, '2026-12-13': null };
+    const report = validate(plan);
+    expect(report.issues.filter((issue) => issue.severity === 'error')).toEqual([]);
+    expect(report.trip?.places[0]?.openingHours).toHaveLength(1);
+    expect(report.trip?.places[14]?.openingHours).toEqual([]);
+  });
+
+  it('places an accommodation the AI could not locate in the middle of the trip, and says so', () => {
+    const plan = loadV4Plan();
+    const trip = plan.viaje as JsonObject;
+    trip.aloj_lat = null;
+    trip.aloj_lng = null;
+    const report = validate(plan);
+    expect(report.issues).toEqual([]);
+    const coordinates = report.trip?.overview.accommodationCoordinates;
+    expect(coordinates?.latitude).toBeCloseTo(38.71, 1);
+    expect(coordinates?.longitude).toBeCloseTo(-9.16, 1);
+    expect(report.trip?.notices.at(-1)).toMatchObject({ kind: 'unverified', refId: 'ALOJAMIENTO' });
+  });
+
+  it('joins an answer cut and resumed in a second code block', () => {
+    const text = JSON.stringify(loadV4Plan(), null, 2);
+    const cutAt = text.indexOf('"lugares"');
+    const resumed = [
+      '```json',
+      text.slice(0, cutAt),
+      '```',
+      'continúa',
+      '```json',
+      text.slice(cutAt),
+      '```',
+    ].join('\n');
+    expect(validatePlanText({ request: loadV4Request(), text: resumed }).issues).toEqual([]);
+  });
+
   it('drops trailing commas, but only outside strings', () => {
     expect(removeTrailingCommas('{"a": [1, 2,], "b": "x,}",\n}')).toBe(
       '{"a": [1, 2], "b": "x,}"\n}',

@@ -6,6 +6,8 @@ import {
   scheduleDayStops,
   MINUTES_PER_DAY,
   type IsoDate,
+  type OpeningHoursByDate,
+  type OpeningInterval,
 } from '../../domain/schedule';
 import {
   getRequiredAirportBufferMinutes,
@@ -18,6 +20,7 @@ import {
   type TripDay,
   type TripOverview,
 } from '../../domain/trip';
+import { es } from '../../shared/i18n';
 import { fail, succeed, type Result } from '../../shared/lib';
 import { GUIDE_SECTION_TOPICS_IN_ORDER } from '../enums';
 import { ACCOMMODATION_ID, ARRIVAL_AIRPORT_ID, DEPARTURE_AIRPORT_ID } from '../ids';
@@ -65,7 +68,40 @@ function toCoordinates(latitude: number, longitude: number): Coordinates {
   return { latitude, longitude };
 }
 
-function buildOverview({ request, plan }: DerivationInput): TripOverview {
+interface AccommodationLocation {
+  readonly coordinates: Coordinates;
+  /** No coordinates came with the plan; these are the middle of the trip's places. */
+  readonly isApproximate: boolean;
+}
+
+function averageOf(values: readonly number[]): number {
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+/**
+ * Where the accommodation is. Without the AI's coordinates, the middle of the
+ * places to visit (or the arrival airport, with no places) stands in for it:
+ * close enough for sunrise and sunset, and the trip says it is approximate.
+ */
+function locateAccommodation(plan: ParsedPlan): AccommodationLocation {
+  const trip = plan.viaje;
+  if (trip.aloj_lat !== undefined && trip.aloj_lng !== undefined) {
+    return { coordinates: toCoordinates(trip.aloj_lat, trip.aloj_lng), isApproximate: false };
+  }
+  if (plan.lugares.length === 0) {
+    return { coordinates: toCoordinates(trip.llegada_lat, trip.llegada_lng), isApproximate: true };
+  }
+  const coordinates = toCoordinates(
+    averageOf(plan.lugares.map((place) => place.lat)),
+    averageOf(plan.lugares.map((place) => place.lng)),
+  );
+  return { coordinates, isApproximate: true };
+}
+
+function buildOverview(
+  { request, plan }: DerivationInput,
+  accommodation: AccommodationLocation,
+): TripOverview {
   const trip = plan.viaje;
   return {
     destination: request.destino,
@@ -75,7 +111,7 @@ function buildOverview({ request, plan }: DerivationInput): TripOverview {
     travelerCount: request.viajeros,
     luggage: request.equipaje,
     accommodationAddress: request.aloj_direccion,
-    accommodationCoordinates: toCoordinates(trip.aloj_lat, trip.aloj_lng),
+    accommodationCoordinates: accommodation.coordinates,
     arrival: {
       dateTime: request.llegada_fecha_hora,
       airport: request.llegada_aeropuerto,
@@ -203,12 +239,13 @@ function buildGuideRows(guide: readonly ParsedGuidePlace[]): GuideRows {
 /** Coordinates of whatever a `ref_id` points at, to estimate transfer distances. */
 function buildCoordinatesIndex(params: {
   readonly plan: ParsedPlan;
+  readonly accommodation: AccommodationLocation;
   readonly places: readonly Place[];
   readonly restaurants: readonly Restaurant[];
 }): ReadonlyMap<string, Coordinates> {
   const trip = params.plan.viaje;
   return new Map<string, Coordinates>([
-    [ACCOMMODATION_ID, toCoordinates(trip.aloj_lat, trip.aloj_lng)],
+    [ACCOMMODATION_ID, params.accommodation.coordinates],
     [ARRIVAL_AIRPORT_ID, toCoordinates(trip.llegada_lat, trip.llegada_lng)],
     [DEPARTURE_AIRPORT_ID, toCoordinates(trip.salida_lat, trip.salida_lng)],
     ...params.places.map((place): [string, Coordinates] => [place.id, place.coordinates]),
@@ -225,6 +262,34 @@ interface DayStopsContext {
   readonly dayNumber: number;
   readonly request: ParsedTripRequest;
   readonly coordinatesById: ReadonlyMap<string, Coordinates>;
+  readonly openingHoursById: ReadonlyMap<string, OpeningHoursByDate>;
+}
+
+/** Opening hours of what each stop visits; places seen only from outside are left out. */
+function buildOpeningHoursIndex(params: {
+  readonly places: readonly Place[];
+  readonly restaurants: readonly Restaurant[];
+}): ReadonlyMap<string, OpeningHoursByDate> {
+  const visitedInside = params.places.filter((place) => place.recommendation !== 'exteriorOnly');
+  return new Map(
+    [...visitedInside, ...params.restaurants].flatMap((location) =>
+      location.openingHours === undefined ? [] : [[location.id, location.openingHours] as const],
+    ),
+  );
+}
+
+/** When the stop's place (or a meal's planned restaurant) is open that day; `undefined` if unknown. */
+function getOpeningIntervals(
+  stop: ParsedPlanStop,
+  context: DayStopsContext,
+): readonly OpeningInterval[] | undefined {
+  const hours = context.openingHoursById
+    .get(stop.ref_id)
+    ?.find((entry) => entry.date === context.day.fecha)?.hours;
+  if (hours === undefined || hours.kind === 'openAllDay') {
+    return undefined;
+  }
+  return hours.kind === 'closed' ? [] : hours.intervals;
 }
 
 /** The arrival stop takes the flight's time when the AI gives none. */
@@ -254,6 +319,7 @@ function buildDayStops(context: DayStopsContext): Result<ItineraryStop[], DaySta
       fixedStartTime: getFixedStartTime(stop, context),
       durationMinutes: stop.duracion_min,
       transferMinutes: stop.traslado_min,
+      openingIntervals: getOpeningIntervals(stop, context),
     })),
   );
   if (!schedule.ok) {
@@ -314,6 +380,7 @@ function buildItinerary(params: {
   readonly input: DerivationInput;
   readonly sortedDays: readonly IndexedDay[];
   readonly coordinatesById: ReadonlyMap<string, Coordinates>;
+  readonly openingHoursById: ReadonlyMap<string, OpeningHoursByDate>;
 }): Result<{ stops: ItineraryStop[]; paths: JsonPath[] }, DayStartTimeMissing[]> {
   const { request } = params.input;
   const tripDates = listIsoDatesBetween(request.fecha_inicio, request.fecha_fin);
@@ -327,6 +394,7 @@ function buildItinerary(params: {
       dayNumber: getDayNumber(tripDates, day.fecha, sortedIndex),
       request,
       coordinatesById: params.coordinatesById,
+      openingHoursById: params.openingHoursById,
     });
     if (!dayStops.ok) {
       failures.push(dayStops.error);
@@ -360,7 +428,7 @@ function listPaths(key: string, count: number): JsonPath[] {
   return Array.from({ length: count }, (_, index) => [key, index]);
 }
 
-function buildListedEntities(plan: ParsedPlan) {
+function buildListedEntities(plan: ParsedPlan, accommodation: AccommodationLocation) {
   return {
     transportOptions: plan.transporte.map((option) => ({
       id: option.id,
@@ -377,11 +445,22 @@ function buildListedEntities(plan: ParsedPlan) {
       fact: info.dato,
       sourceUrl: info.fuente,
     })),
-    notices: plan.avisos.map((notice) => ({
-      kind: notice.tipo,
-      message: notice.mensaje,
-      refId: notice.ref_id,
-    })),
+    notices: [
+      ...plan.avisos.map((notice) => ({
+        kind: notice.tipo,
+        message: notice.mensaje,
+        refId: notice.ref_id,
+      })),
+      ...(accommodation.isApproximate
+        ? [
+            {
+              kind: 'unverified' as const,
+              message: es.tripNotices.accommodationApproximate,
+              refId: ACCOMMODATION_ID,
+            },
+          ]
+        : []),
+    ],
   };
 }
 
@@ -414,7 +493,8 @@ function buildRowPaths(params: {
  */
 export function deriveTrip(input: DerivationInput): Result<DerivedTrip, DayStartTimeMissing[]> {
   const { request, plan } = input;
-  const overview = buildOverview(input);
+  const accommodation = locateAccommodation(plan);
+  const overview = buildOverview(input, accommodation);
   const places = plan.lugares.map((place) => buildPlace(place, request.creada_en));
   const restaurants = plan.restaurantes.map((restaurant) =>
     buildRestaurant(restaurant, request.creada_en),
@@ -423,7 +503,8 @@ export function deriveTrip(input: DerivationInput): Result<DerivedTrip, DayStart
   const itinerary = buildItinerary({
     input,
     sortedDays,
-    coordinatesById: buildCoordinatesIndex({ plan, places, restaurants }),
+    coordinatesById: buildCoordinatesIndex({ plan, accommodation, places, restaurants }),
+    openingHoursById: buildOpeningHoursIndex({ places, restaurants }),
   });
   if (!itinerary.ok) {
     return itinerary;
@@ -443,7 +524,7 @@ export function deriveTrip(input: DerivationInput): Result<DerivedTrip, DayStart
     guideSections: guideRows.sections,
     restaurants,
     itinerary: itinerary.value.stops,
-    ...buildListedEntities(plan),
+    ...buildListedEntities(plan, accommodation),
   };
   const rowPaths = buildRowPaths({
     trip,
