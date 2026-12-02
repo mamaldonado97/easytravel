@@ -10,6 +10,7 @@ import {
   Button,
   ButtonLink,
   EmptyState,
+  Icon,
   LoadingState,
   ScreenHeader,
   TabLinks,
@@ -46,12 +47,16 @@ export function DayMapScreen() {
           </Suspense>
           <ol className={styles.pointList} aria-label={es.map.stopListLabel}>
             {view.points.map((point) => (
-              <li key={point.stopId} className={styles.pointItem}>
+              <li key={point.pointId} className={styles.pointItem}>
                 <span
                   className={`${styles.pointNumber ?? ''} ${styles[`marker-${point.tone}`] ?? ''}`}
                   aria-hidden="true"
                 >
-                  {point.order}
+                  {point.marker === 'stop' ? (
+                    point.order
+                  ) : (
+                    <Icon name={point.marker === 'airport' ? 'plane' : 'home'} size={15} />
+                  )}
                 </span>
                 <span className={styles.pointTime}>{point.time}</span>
                 <Link to={point.link}>{point.title}</Link>

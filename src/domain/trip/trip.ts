@@ -62,6 +62,8 @@ export interface FlightEndpoint {
   readonly dateTime: LocalDateTime;
   readonly airport: string;
   readonly terminal: string | undefined;
+  /** Where the airport is, to show it on the map; `undefined` if the AI did not say. */
+  readonly coordinates: Coordinates | undefined;
 }
 
 export interface TripOverview {

@@ -3,6 +3,7 @@ import {
   buildGoogleMapsRouteUrl,
   canBuildGoogleMapsRoute,
   MAXIMUM_STOPS_PER_ROUTE_URL,
+  buildAddressQuery,
 } from '../../../domain/routing';
 import {
   findPlace,
@@ -22,13 +23,22 @@ import { routes } from '../../../shared/lib';
 import type { TabLink } from '../../../shared/ui';
 
 /** Marker colour group, matching the tag colours of the Day screen. */
-export type MapPointTone = 'free' | 'exterior' | 'paid' | 'meal' | 'accommodation';
+export type MapPointTone = 'free' | 'exterior' | 'paid' | 'meal' | 'accommodation' | 'airport';
+
+/**
+ * A numbered stop, or one of the day's ends: the accommodation (a house) or
+ * the airport on the arrival and departure days (a plane).
+ */
+export type MapMarker = 'stop' | 'accommodation' | 'airport';
 
 export interface MapPoint {
-  readonly stopId: string;
-  readonly order: number;
+  /** Unique within the day: the stop id, or the end it stands for. */
+  readonly pointId: string;
+  readonly marker: MapMarker;
+  /** Position among the numbered stops; the day's ends are not numbered. */
+  readonly order: number | undefined;
   readonly title: string;
-  readonly time: string;
+  readonly time: string | undefined;
   readonly tone: MapPointTone;
   readonly coordinates: Coordinates;
   /** What Google Maps searches for, so routes go through the places themselves. */
@@ -55,9 +65,19 @@ export interface DayMapView {
 
 const RECOMMENDATION_TONE = { free: 'free', exteriorOnly: 'exterior', pay: 'paid' } as const;
 
+function getMarker(stop: ItineraryStop): MapMarker {
+  if (stop.kind === 'accommodation') {
+    return 'accommodation';
+  }
+  return stop.kind === 'arrival' || stop.kind === 'departure' ? 'airport' : 'stop';
+}
+
 function getTone(trip: Trip, stop: ItineraryStop): MapPointTone {
   if (stop.kind === 'meal') {
     return 'meal';
+  }
+  if (stop.kind === 'arrival' || stop.kind === 'departure') {
+    return 'airport';
   }
   const place = stop.kind === 'activity' ? findPlace(trip, stop.refId) : undefined;
   return place === undefined ? 'accommodation' : RECOMMENDATION_TONE[place.recommendation];
@@ -85,16 +105,20 @@ interface DayMapParams {
   readonly selections: MealSelections;
 }
 
-function buildPoints({ trip, tripId, date, selections }: DayMapParams): MapPoint[] {
+function buildStopPoints({ trip, tripId, date, selections }: DayMapParams): MapPoint[] {
   const points: MapPoint[] = [];
+  let stopCount = 0;
   for (const stop of getStopsOfDate(trip, date)) {
     const coordinates = getStopCoordinates(trip, stop, selections);
     const placeQuery = getStopPlaceQuery(trip, stop, selections);
     if (coordinates !== undefined && placeQuery !== undefined) {
+      const marker = getMarker(stop);
+      stopCount += marker === 'stop' ? 1 : 0;
       points.push({
-        stopId: getStopId(stop),
-        order: points.length + 1,
-        title: stop.title,
+        pointId: getStopId(stop),
+        marker,
+        order: marker === 'stop' ? stopCount : undefined,
+        title: marker === 'accommodation' ? es.map.accommodation : stop.title,
         time: formatTimeOfDay(stop.startTime),
         tone: getTone(trip, stop),
         coordinates,
@@ -105,6 +129,43 @@ function buildPoints({ trip, tripId, date, selections }: DayMapParams): MapPoint
     }
   }
   return points;
+}
+
+function buildAccommodationPoint(params: DayMapParams, end: 'start' | 'end'): MapPoint {
+  const { overview } = params.trip;
+  return {
+    pointId: `accommodation-${end}`,
+    marker: 'accommodation',
+    order: undefined,
+    title: es.map.accommodation,
+    time: undefined,
+    tone: 'accommodation',
+    coordinates: overview.accommodationCoordinates,
+    placeQuery: buildAddressQuery(overview.accommodationAddress, overview.destination),
+    link: routes.summary(params.tripId),
+    isLunch: false,
+  };
+}
+
+/**
+ * The day's stops between its two ends: it leaves from the accommodation
+ * (or the airport on arrival) and goes back to it (or to the airport on
+ * departure), so the map shows how far the day's route is from where one sleeps.
+ */
+function buildPoints(params: DayMapParams): MapPoint[] {
+  const stops = getStopsOfDate(params.trip, params.date);
+  const points = buildStopPoints(params);
+  if (points.length === 0) {
+    return points;
+  }
+  const startsAtAnEnd = stops[0]?.kind === 'arrival' || stops[0]?.kind === 'accommodation';
+  const lastKind = stops.at(-1)?.kind;
+  const endsAtAnEnd = lastKind === 'departure' || lastKind === 'accommodation';
+  return [
+    ...(startsAtAnEnd ? [] : [buildAccommodationPoint(params, 'start')]),
+    ...points,
+    ...(endsAtAnEnd ? [] : [buildAccommodationPoint(params, 'end')]),
+  ];
 }
 
 function buildRoute(kind: DayRouteKind, points: readonly MapPoint[]): DayRoute | undefined {
@@ -129,8 +190,10 @@ function buildRoute(kind: DayRouteKind, points: readonly MapPoint[]): DayRoute |
 /**
  * Morning (start to lunch), afternoon (lunch to the end) and the whole day.
  * Lunch belongs to both halves, so the afternoon starts where the morning ends.
+ * The routes are walked, so the airport legs are left out of them.
  */
-function buildDayRoutes(points: readonly MapPoint[]): DayRoute[] {
+function buildDayRoutes(mapPoints: readonly MapPoint[]): DayRoute[] {
+  const points = mapPoints.filter((point) => point.marker !== 'airport');
   const lunchIndex = points.findIndex((point) => point.isLunch);
   const hasHalves = lunchIndex > 0 && lunchIndex < points.length - 1;
   const candidates = [

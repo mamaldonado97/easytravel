@@ -55,8 +55,9 @@ export function getStopCoordinates(
     case 'accommodation':
       return trip.overview.accommodationCoordinates;
     case 'arrival':
+      return trip.overview.arrival.coordinates;
     case 'departure':
-      return undefined;
+      return trip.overview.departure.coordinates;
   }
 }
 
@@ -79,8 +80,9 @@ export function getStopPlaceQuery(
     case 'accommodation':
       return accommodationAddress;
     case 'arrival':
+      return trip.overview.arrival.airport;
     case 'departure':
-      return undefined;
+      return trip.overview.departure.airport;
   }
 }
 

@@ -126,11 +126,13 @@ function buildOverview(
       dateTime: request.llegada_fecha_hora,
       airport: request.llegada_aeropuerto,
       terminal: trip.llegada_terminal,
+      coordinates: toOptionalCoordinates(trip.llegada_lat, trip.llegada_lng),
     },
     departure: {
       dateTime: request.salida_fecha_hora,
       airport: request.salida_aeropuerto,
       terminal: trip.salida_terminal,
+      coordinates: toOptionalCoordinates(trip.salida_lat, trip.salida_lng),
     },
     airportBufferMinutes: getRequiredAirportBufferMinutes(request.equipaje),
     pace: request.ritmo,

@@ -492,6 +492,7 @@ export const es = {
       'Si el enlace se abre en el navegador en lugar de la app de Google Maps, puede que solo muestre algunas paradas intermedias.',
     noLocations: 'Este día no tiene paradas con ubicación.',
     markerLabel: (order: number, title: string) => `${String(order)}. ${title}`,
+    accommodation: 'Alojamiento',
   },
 
   reservations: {

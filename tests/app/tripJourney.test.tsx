@@ -206,30 +206,39 @@ describe('importing and browsing the Lisbon trip', () => {
     expect(getBottomNav().queryByRole('link', { name: 'Comidas' })).not.toBeInTheDocument();
     fireEvent.click(getBottomNav().getByRole('link', { name: 'Mapa' }));
     expect(await screen.findByRole('heading', { name: 'Mapa del día' })).toBeInTheDocument();
-    // Day 1 only has the accommodation located: one marker, no route.
-    expect(await screen.findAllByTestId('marker')).toHaveLength(1);
+    // Day 1 goes from the airport (a plane) to the accommodation (a house); walking routes
+    // leave the airport out, so there is no route.
+    expect((await screen.findAllByTestId('marker')).map((marker) => marker.textContent)).toEqual([
+      'Llegada al aeropuerto de Lisboa',
+      'Alojamiento',
+    ]);
     expect(screen.queryByRole('region', { name: 'Abrir en Google Maps' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: /Día 2/ }));
+    // The day starts and ends at the accommodation, around its 12 numbered stops.
     await waitFor(() => {
-      expect(screen.getAllByTestId('marker')).toHaveLength(12);
+      expect(screen.getAllByTestId('marker')).toHaveLength(14);
     });
+    const markers = screen.getAllByTestId('marker').map((marker) => marker.textContent);
+    expect([markers.at(0), markers.at(1), markers.at(-1)]).toEqual([
+      'Alojamiento',
+      '1. Desayuno en Martim Moniz',
+      'Alojamiento',
+    ]);
     const routes = within(screen.getByRole('region', { name: 'Abrir en Google Maps' }));
     const morning = routes.getByRole('link', { name: 'Itinerario de mañana' });
-    expect(morning).toHaveAttribute('href', expect.stringContaining('origin=Continental%2C%20Pra'));
+    expect(morning).toHaveAttribute('href', expect.stringContaining('origin=Rua%20Martim%20Vaz'));
     expect(morning).toHaveAttribute(
       'href',
       expect.stringContaining('destination=Taberna%20da%20Baixa'),
     );
-    expect(
-      routes.getByText('Desayuno en Martim Moniz → Comida en la Baixa · 8 paradas'),
-    ).toBeInTheDocument();
+    expect(routes.getByText('Alojamiento → Comida en la Baixa · 9 paradas')).toBeInTheDocument();
     expect(routes.getByRole('link', { name: 'Itinerario de tarde' })).toHaveAttribute(
       'href',
-      expect.stringContaining('destination=Cervejaria%20Ramiro'),
+      expect.stringContaining('destination=Rua%20Martim%20Vaz'),
     );
-    expect(routes.getByText('Comida en la Baixa → Cena · 5 paradas')).toBeInTheDocument();
-    // 12 stops are more than the 11 a Google Maps link accepts.
+    expect(routes.getByText('Comida en la Baixa → Alojamiento · 6 paradas')).toBeInTheDocument();
+    // 14 points are more than the 11 a Google Maps link accepts.
     expect(routes.getByRole('button', { name: 'Itinerario completo' })).toBeDisabled();
     expect(routes.getByText(/Tiene más de 11 paradas/)).toBeInTheDocument();
 
@@ -240,6 +249,10 @@ describe('importing and browsing the Lisbon trip', () => {
     expect(
       await dayThreeRoutes.findByRole('link', { name: 'Itinerario completo' }),
     ).toBeInTheDocument();
+    // The last day ends at the airport (a plane) instead of the accommodation.
+    expect(screen.getAllByTestId('marker').at(-1)?.textContent).toBe(
+      'Aeropuerto y vuelo de vuelta',
+    );
     expect(screen.getByRole('link', { name: 'Desayuno' })).toHaveAttribute(
       'href',
       expect.stringMatching(/\/comida\/3-1$/),

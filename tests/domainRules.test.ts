@@ -233,7 +233,11 @@ describe('meal selections', () => {
 
   it('locates stops on the map, following the chosen option', () => {
     const [arrival, accommodation] = trip.itinerary;
-    expect(arrival && getStopCoordinates(trip, arrival, {})).toBeUndefined();
+    // The airport is placed too, so the map can draw the arrival.
+    expect(arrival && getStopCoordinates(trip, arrival, {})).toEqual({
+      latitude: 38.774167,
+      longitude: -9.134167,
+    });
     expect(accommodation && getStopCoordinates(trip, accommodation, {})).toEqual({
       latitude: 38.716677,
       longitude: -9.138248,
@@ -307,7 +311,9 @@ describe('Google Maps links by place name', () => {
 
   it('gives each kind of stop its place query', () => {
     const [arrival, accommodation, breakfast, viewpoint] = trip.itinerary;
-    expect(arrival && getStopPlaceQuery(trip, arrival, {})).toBeUndefined();
+    expect(arrival && getStopPlaceQuery(trip, arrival, {})).toBe(
+      'Aeropuerto Humberto Delgado (LIS)',
+    );
     expect(accommodation && getStopPlaceQuery(trip, accommodation, {})).toBe(
       'Rua Martim Vaz 80, Lisboa',
     );

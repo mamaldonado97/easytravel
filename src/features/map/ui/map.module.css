@@ -53,7 +53,8 @@
   color: var(--color-on-primary);
 }
 
-.marker-accommodation {
+.marker-accommodation,
+.marker-airport {
   background: var(--card-featured-background);
   color: var(--color-on-primary);
 }

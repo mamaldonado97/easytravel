@@ -2,6 +2,7 @@ import 'leaflet/dist/leaflet.css';
 import { divIcon, latLngBounds } from 'leaflet';
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip } from 'react-leaflet';
 import { es } from '../../../shared/i18n';
+import { renderIconMarkup } from '../../../shared/ui';
 import type { MapPoint } from '../model/dayMapView';
 import styles from './map.module.css';
 
@@ -24,19 +25,32 @@ function readColorToken(token: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 }
 
-function createNumberedIcon(point: MapPoint) {
+const MARKER_ICON_SIZE_PIXELS = 16;
+const END_ICONS = { accommodation: 'home', airport: 'plane' } as const;
+
+/** A numbered circle for a stop; a house or a plane for the day's ends. */
+function createMarkerIcon(point: MapPoint) {
+  const content =
+    point.marker === 'stop'
+      ? String(point.order ?? '')
+      : renderIconMarkup(END_ICONS[point.marker], MARKER_ICON_SIZE_PIXELS);
   return divIcon({
     className: `${styles.marker ?? ''} ${styles[`marker-${point.tone}`] ?? ''}`,
-    html: `<span class="${styles.markerNumber ?? ''}">${String(point.order)}</span>`,
+    html: `<span class="${styles.markerNumber ?? ''}">${content}</span>`,
     iconSize: [MARKER_SIZE_PIXELS, MARKER_SIZE_PIXELS],
   });
+}
+
+/** What the marker says to screen readers and on hover. */
+export function describeMapPoint(point: MapPoint): string {
+  return point.order === undefined ? point.title : es.map.markerLabel(point.order, point.title);
 }
 
 interface DayMapProps {
   readonly points: readonly MapPoint[];
 }
 
-/** Leaflet map with numbered markers coloured by type and the day's route as a line. */
+/** Leaflet map with the day's stops numbered and coloured by type, its ends, and the route as a line. */
 export default function DayMap({ points }: DayMapProps) {
   const positions = points.map(
     (point) => [point.coordinates.latitude, point.coordinates.longitude] as [number, number],
@@ -70,12 +84,12 @@ export default function DayMap({ points }: DayMapProps) {
         const position = positions[index];
         return position === undefined ? null : (
           <Marker
-            key={point.stopId}
+            key={point.pointId}
             position={position}
-            icon={createNumberedIcon(point)}
-            title={es.map.markerLabel(point.order, point.title)}
+            icon={createMarkerIcon(point)}
+            title={describeMapPoint(point)}
           >
-            <Tooltip>{es.map.markerLabel(point.order, point.title)}</Tooltip>
+            <Tooltip>{describeMapPoint(point)}</Tooltip>
           </Marker>
         );
       })}

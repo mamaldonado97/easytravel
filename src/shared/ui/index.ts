@@ -6,7 +6,7 @@ export { ButtonLink } from './ButtonLink';
 export { Card } from './Card';
 export { CopyPromptStep } from './CopyPromptStep';
 export { FactList, type Fact } from './FactList';
-export { Icon, type IconName } from './Icon';
+export { Icon, renderIconMarkup, type IconName } from './Icon';
 export { InstallBanner } from './InstallBanner';
 export { ScreenHeader } from './ScreenHeader';
 export { EmptyState, ErrorState, LoadingState, OfflineBanner } from './StatusViews';

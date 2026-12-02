@@ -36,11 +36,22 @@ const ICON_PATHS = {
   users:
     'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 9a6 6 0 0 1 12 0m1-9a3 3 0 1 0 0-6m2 15a6 6 0 0 0-3-5.2',
   star: 'M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6 7.1 19.2 8 13.7 4 9.8 9.5 9 12 4Z',
+  home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5',
+  plane:
+    'M12 2.5c.8 0 1.5.7 1.5 1.5v5l7 4v2l-7-2v4.5l2 1.5V21l-3.5-1-3.5 1v-2l2-1.5V13l-7 2v-2l7-4V4c0-.8.7-1.5 1.5-1.5Z',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;
 
 const DEFAULT_ICON_SIZE = 20;
+
+/**
+ * The same icon as markup, for places that take an HTML string instead of a
+ * React element (Leaflet's map markers).
+ */
+export function renderIconMarkup(name: IconName, size = DEFAULT_ICON_SIZE): string {
+  return `<svg aria-hidden="true" focusable="false" width="${String(size)}" height="${String(size)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON_PATHS[name]}"/></svg>`;
+}
 
 interface IconProps {
   readonly name: IconName;
