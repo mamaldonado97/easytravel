@@ -3,8 +3,10 @@ import {
   applyPlanCorrection,
   buildPlanCorrectionMessage,
   formatJsonPath,
+  resolvePastedPlanText,
   validatePlanValue,
 } from '../src/features/import';
+import { splitJsonObjects } from '../src/features/import/model/v4/extractJsonValue';
 import { loadV4Plan, loadV4Request, type JsonObject } from './fixtures/v4Fixture';
 
 function getFirstPlace(plan: JsonObject): JsonObject {
@@ -43,6 +45,81 @@ describe('v4 correction for the AI', () => {
       { severity: 'error', code: 'JSON_SYNTAX_ERROR', message: 'JSON mal escrito.' },
     ]);
     expect(message).toContain('vuelve a enviar la respuesta completa');
+  });
+});
+
+describe('resolvePastedPlanText', () => {
+  const brokenPlan = () => {
+    const plan = loadV4Plan();
+    getFirstPlace(plan).categoria = 'atracción';
+    return plan;
+  };
+  const placesCorrection = { formato: 'wayze-correccion-v4', lugares: loadV4Plan().lugares };
+  const asText = (value: unknown) => JSON.stringify(value, null, 2);
+  const readPlan = (text: string) => JSON.parse(text) as JsonObject;
+
+  it('applies a correction pasted below the answer, in code blocks with words around', () => {
+    const text = [
+      '```json',
+      asText(brokenPlan()),
+      '```',
+      'Aquí tienes la corrección:',
+      '```json',
+      asText(placesCorrection),
+      '```',
+    ].join('\n');
+    const resolved = resolvePastedPlanText({ text, savedAnswerText: '' });
+    expect(resolved.replacedKeys).toEqual(['lugares']);
+    expect(getFirstPlace(readPlan(resolved.text)).categoria).toBe('mirador');
+    expect(readPlan(resolved.text).formato).toBe('wayze-plan-v4');
+  });
+
+  it('applies several corrections below the answer in the order they came', () => {
+    const noticesCorrection = { formato: 'wayze-correccion-v4', avisos: [] };
+    const text = [brokenPlan(), placesCorrection, noticesCorrection].map(asText).join('\n');
+    const resolved = resolvePastedPlanText({ text, savedAnswerText: '' });
+    expect(resolved.replacedKeys).toEqual(['lugares', 'avisos']);
+    expect(readPlan(resolved.text).avisos).toEqual([]);
+  });
+
+  it('applies a correction pasted alone to the saved answer', () => {
+    const resolved = resolvePastedPlanText({
+      text: asText(placesCorrection),
+      savedAnswerText: asText(brokenPlan()),
+    });
+    expect(resolved.replacedKeys).toEqual(['lugares']);
+    expect(getFirstPlace(readPlan(resolved.text)).categoria).toBe('mirador');
+  });
+
+  it('leaves the text as pasted when there is nothing to apply', () => {
+    const answer = asText(brokenPlan());
+    const correction = asText(placesCorrection);
+    // A whole answer, a correction with no saved answer, or two whole answers.
+    for (const [text, savedAnswerText] of [
+      [answer, ''],
+      [correction, ''],
+      [`${answer}\n${answer}`, ''],
+      ['', answer],
+    ] as const) {
+      expect(resolvePastedPlanText({ text, savedAnswerText })).toEqual({ text, replacedKeys: [] });
+    }
+  });
+
+  it('keeps braces inside texts and a cut answer resumed with "continúa" as one answer', () => {
+    expect(splitJsonObjects('{"notas": "abre a las {10:00}"}')).toHaveLength(1);
+    const answer = asText(loadV4Plan());
+    const cutAt = answer.indexOf('"lugares"');
+    const resumed = [
+      '```json',
+      answer.slice(0, cutAt),
+      '```',
+      'Sigo:',
+      '```json',
+      answer.slice(cutAt),
+      '```',
+    ];
+    expect(splitJsonObjects(resumed.join('\n'))).toHaveLength(1);
+    expect(splitJsonObjects('[{"lugar_id": "L01"}, {"lugar_id": "L02"}]')).toEqual([]);
   });
 });
 

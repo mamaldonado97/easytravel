@@ -33,7 +33,7 @@ async function openSummary() {
 }
 
 async function pasteGuide(answer: string) {
-  fireEvent.change(await screen.findByLabelText('Respuesta de la IA'), {
+  fireEvent.change(await screen.findByRole('textbox', { name: /^Pega aquí/ }), {
     target: { value: answer },
   });
 }
@@ -74,17 +74,19 @@ describe('adding the guide to a planned trip', () => {
     await pasteGuide(
       JSON.stringify({ formato: 'wayze-guia-v4', guia: loadV4GuideEntries().slice(1) }),
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Generar corrección' }));
-    expect(await screen.findByText(/Corrección copiada/)).toBeInTheDocument();
-    expect(writeText.mock.calls[0]?.[0]).toContain('vuelve a enviar la guía completa');
-    expect(screen.getByRole('button', { name: 'Guardar guía' })).toBeDisabled();
-
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(await screen.findByRole('button', { name: 'Copiar prompt' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Introducir la respuesta' }));
-    expect(await screen.findByLabelText('Respuesta de la IA')).toHaveValue(
+    expect(await screen.findByLabelText('Pega aquí la respuesta')).toHaveValue(
       JSON.stringify({ formato: 'wayze-guia-v4', guia: loadV4GuideEntries().slice(1) }),
     );
+
+    // Generating the correction empties the box, which then asks for the corrected guide.
+    fireEvent.click(await screen.findByRole('button', { name: 'Generar prompt para corrección' }));
+    const box = await screen.findByLabelText('Pega aquí la guía corregida');
+    expect(writeText.mock.calls[0]?.[0]).toContain('vuelve a enviar la guía completa');
+    expect(box).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Guardar guía' })).toBeDisabled();
   });
 
   it('points to the guide from a place that has none yet', async () => {

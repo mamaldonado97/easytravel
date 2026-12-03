@@ -3,6 +3,7 @@ export {
   GUIDE_SECTION_TOPICS_IN_ORDER,
   guideSectionTopicEnum,
   luggageEnum,
+  travelModeEnum,
   mealMomentEnum,
   priceRangeEnum,
   stopKindEnum,

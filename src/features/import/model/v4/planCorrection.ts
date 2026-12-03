@@ -9,7 +9,8 @@ import { es } from '../../../../shared/i18n';
 import { fail, succeed, type Result } from '../../../../shared/lib';
 import { sortIssues } from '../sortIssues';
 import { isError, type ValidationIssue } from '../validationIssue';
-import { extractJsonValue } from './extractJsonValue';
+import { extractJsonValue, splitJsonObjects } from './extractJsonValue';
+import { getPlanKind } from './validatePlan';
 
 const labels = es.importValidation.planCorrectionRequest;
 const JSON_INDENT_SPACES = 2;
@@ -75,7 +76,7 @@ export function buildPlanCorrectionMessage(issues: readonly ValidationIssue[]): 
 }
 
 /**
- * Text for "Generar corrección" on the guide: its errors, and the request to
+ * Text for "Generar prompt para corrección" on the guide: its errors, and the request to
  * send the whole guide again (it is one list), or to continue it if it was cut.
  */
 export function buildGuideCorrectionMessage(issues: readonly ValidationIssue[]): string {
@@ -125,4 +126,52 @@ export function applyPlanCorrection(
     formato: PLAN_FORMAT,
   };
   return succeed({ text: JSON.stringify(merged, null, JSON_INDENT_SPACES), replacedKeys });
+}
+
+function isCorrectionText(text: string): boolean {
+  const value = extractJsonValue(text);
+  return value.ok && isJsonObject(value.value) && getPlanKind(value.value) === 'correction';
+}
+
+/** Applies each correction in turn, as the AI sent them; `undefined` if one cannot be read. */
+function applyCorrectionsInOrder(
+  answerText: string,
+  correctionTexts: readonly string[],
+): PlanCorrectionResult | undefined {
+  let text = answerText;
+  const replacedKeys = new Set<PlanKey>();
+  for (const correctionText of correctionTexts) {
+    const result = applyPlanCorrection(text, correctionText);
+    if (!result.ok) {
+      return undefined;
+    }
+    text = result.value.text;
+    result.value.replacedKeys.forEach((key) => replacedKeys.add(key));
+  }
+  return { text, replacedKeys: PLAN_KEYS.filter((key) => replacedKeys.has(key)) };
+}
+
+/**
+ * What the answer box should hold after a paste, so a correction works
+ * wherever it is pasted: pasted below the answer (one or more), the answer
+ * with them applied; pasted alone, the saved answer with it applied.
+ * Anything else stays as pasted. `replacedKeys` is empty when nothing was applied.
+ */
+export function resolvePastedPlanText(params: {
+  readonly text: string;
+  readonly savedAnswerText: string;
+}): PlanCorrectionResult {
+  const unchanged = { text: params.text, replacedKeys: [] };
+  const [answerText, ...correctionTexts] = splitJsonObjects(params.text);
+  if (answerText === undefined || isCorrectionText(answerText)) {
+    const canApplyToSavedAnswer = answerText !== undefined && params.savedAnswerText.trim() !== '';
+    return canApplyToSavedAnswer
+      ? (applyCorrectionsInOrder(params.savedAnswerText, [answerText, ...correctionTexts]) ??
+          unchanged)
+      : unchanged;
+  }
+  if (correctionTexts.length === 0 || !correctionTexts.every(isCorrectionText)) {
+    return unchanged;
+  }
+  return applyCorrectionsInOrder(answerText, correctionTexts) ?? unchanged;
 }

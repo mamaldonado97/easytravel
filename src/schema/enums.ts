@@ -13,6 +13,7 @@ import type {
   TicketRecommendation,
   TransferMode,
   TransportKind,
+  TravelMode,
   TripPace,
 } from '../domain/trip';
 import { es } from '../shared/i18n';
@@ -47,6 +48,11 @@ export function defineCsvEnum<DomainValue extends string>(
     },
   };
 }
+
+export const travelModeEnum = defineCsvEnum<TravelMode>({
+  flight: 'avión',
+  car: 'coche',
+});
 
 export const luggageEnum = defineCsvEnum<LuggageKind>({
   carryOnOnly: 'solo mano',

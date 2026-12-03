@@ -13,6 +13,7 @@ import {
   getStopId,
   getStopPlaceQuery,
   getStopsOfDate,
+  isAirportStop,
   type Coordinates,
   type ItineraryStop,
   type MealSelections,
@@ -26,8 +27,8 @@ import type { TabLink } from '../../../shared/ui';
 export type MapPointTone = 'free' | 'exterior' | 'paid' | 'meal' | 'accommodation' | 'airport';
 
 /**
- * A numbered stop, or one of the day's ends: the accommodation (a house) or
- * the airport on the arrival and departure days (a plane).
+ * A numbered stop, or one of the day's ends: the accommodation (a house) or,
+ * when flying, the airport on the arrival and departure days (a plane).
  */
 export type MapMarker = 'stop' | 'accommodation' | 'airport';
 
@@ -65,18 +66,19 @@ export interface DayMapView {
 
 const RECOMMENDATION_TONE = { free: 'free', exteriorOnly: 'exterior', pay: 'paid' } as const;
 
-function getMarker(stop: ItineraryStop): MapMarker {
-  if (stop.kind === 'accommodation') {
-    return 'accommodation';
+/** By car, arriving and leaving happen at the accommodation, so they show its house. */
+function getMarker(trip: Trip, stop: ItineraryStop): MapMarker {
+  if (isAirportStop(trip, stop)) {
+    return 'airport';
   }
-  return stop.kind === 'arrival' || stop.kind === 'departure' ? 'airport' : 'stop';
+  return stop.kind === 'activity' || stop.kind === 'meal' ? 'stop' : 'accommodation';
 }
 
 function getTone(trip: Trip, stop: ItineraryStop): MapPointTone {
   if (stop.kind === 'meal') {
     return 'meal';
   }
-  if (stop.kind === 'arrival' || stop.kind === 'departure') {
+  if (isAirportStop(trip, stop)) {
     return 'airport';
   }
   const place = stop.kind === 'activity' ? findPlace(trip, stop.refId) : undefined;
@@ -112,7 +114,7 @@ function buildStopPoints({ trip, tripId, date, selections }: DayMapParams): MapP
     const coordinates = getStopCoordinates(trip, stop, selections);
     const placeQuery = getStopPlaceQuery(trip, stop, selections);
     if (coordinates !== undefined && placeQuery !== undefined) {
-      const marker = getMarker(stop);
+      const marker = getMarker(trip, stop);
       stopCount += marker === 'stop' ? 1 : 0;
       points.push({
         pointId: getStopId(stop),
@@ -149,8 +151,9 @@ function buildAccommodationPoint(params: DayMapParams, end: 'start' | 'end'): Ma
 
 /**
  * The day's stops between its two ends: it leaves from the accommodation
- * (or the airport on arrival) and goes back to it (or to the airport on
- * departure), so the map shows how far the day's route is from where one sleeps.
+ * (or, when flying, the airport on arrival) and goes back to it (or to the
+ * airport on departure), so the map shows how far the day's route is from
+ * where one sleeps. Arriving or leaving by car is already at the accommodation.
  */
 function buildPoints(params: DayMapParams): MapPoint[] {
   const stops = getStopsOfDate(params.trip, params.date);

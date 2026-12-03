@@ -1,15 +1,13 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { PlannerDraftRecord } from '../../../infrastructure/storage';
 import { es } from '../../../shared/i18n';
 import { routes } from '../../../shared/lib';
-import { CopyPromptStep, LoadingState, ScreenHeader } from '../../../shared/ui';
+import { Button, CopyPromptStep, LoadingState, ScreenHeader } from '../../../shared/ui';
 import { PlanImportPanel, useImportDraftStore } from '../../import';
-import {
-  PLANNER_STEPS,
-  usePlannerDraft,
-  usePlannerScreen,
-  type PlannerStep,
-} from '../model/usePlannerScreen';
+import { usePlannerDraft, usePlannerScreen, type PlannerStep } from '../model/usePlannerScreen';
+import { PlannerSteps } from './PlannerSteps';
+import { StartOverConfirmation } from './StartOverConfirmation';
 import { TripForm } from './TripForm';
 import styles from './planner.module.css';
 
@@ -24,20 +22,20 @@ export function PlannerScreen() {
 }
 
 function StepHeading({ step }: { readonly step: PlannerStep }) {
-  return (
-    <>
-      <p className={styles.stepLabel}>
-        {es.planner.stepLabel(PLANNER_STEPS.indexOf(step) + 1, PLANNER_STEPS.length)}
-      </p>
-      <h2 className={styles.stepTitle}>{es.planner.steps[step]}</h2>
-    </>
-  );
+  return <h2 className={styles.stepTitle}>{es.planner.steps[step]}</h2>;
 }
 
 function Planner({ initialDraft }: { readonly initialDraft: PlannerDraftRecord | undefined }) {
   const planner = usePlannerScreen(initialDraft);
   const store = useImportDraftStore();
   const navigate = useNavigate();
+  const [isConfirmingStartOver, setIsConfirmingStartOver] = useState(false);
+
+  // Cancelling leaves the planner like going back: only the filled-in form is kept.
+  function leave() {
+    planner.keepOnlyForm();
+    void navigate(routes.home());
+  }
 
   async function finish(tripId: string) {
     await store.deletePlannerDraft();
@@ -46,7 +44,40 @@ function Planner({ initialDraft }: { readonly initialDraft: PlannerDraftRecord |
 
   return (
     <main className={styles.page}>
-      <ScreenHeader title={es.planner.title} backTo={routes.home()} />
+      <ScreenHeader
+        title={es.planner.title}
+        backTo={routes.home()}
+        onBack={planner.keepOnlyForm}
+        actions={
+          planner.hasProgress && (
+            <Button
+              variant="ghost"
+              aria-expanded={isConfirmingStartOver}
+              onClick={() => {
+                setIsConfirmingStartOver(true);
+              }}
+            >
+              {es.planner.startOver}
+            </Button>
+          )
+        }
+      />
+      {isConfirmingStartOver && planner.hasProgress && (
+        <StartOverConfirmation
+          onConfirm={() => {
+            planner.startOver();
+            setIsConfirmingStartOver(false);
+          }}
+          onCancel={() => {
+            setIsConfirmingStartOver(false);
+          }}
+        />
+      )}
+      <PlannerSteps
+        currentStep={planner.step}
+        canOpenStep={planner.canOpenStep}
+        onOpenStep={planner.goToStep}
+      />
       <StepHeading step={planner.step} />
       {planner.step === 'form' && (
         <TripForm
@@ -64,22 +95,17 @@ function Planner({ initialDraft }: { readonly initialDraft: PlannerDraftRecord |
           onEnterAnswer={() => {
             planner.goToStep('answer');
           }}
-          onCancel={() => {
-            planner.goToStep('form');
-          }}
+          onCancel={leave}
         />
       )}
       {planner.step === 'answer' && (
         <>
-          <p className={styles.intro}>{es.planner.answerIntro}</p>
           <PlanImportPanel
             requestValue={planner.requestValue}
             savedAnswerText={planner.answerText}
             onCompleteAnswer={planner.keepAnswer}
             onSaved={(tripId) => void finish(tripId)}
-            onCancel={() => {
-              planner.goToStep('prompt');
-            }}
+            onCancel={leave}
           />
         </>
       )}

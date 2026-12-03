@@ -24,7 +24,7 @@ export async function importLisbonTrip(page: Page): Promise<void> {
   await page.getByLabel('Ritmo').selectOption('active');
   await page.getByRole('button', { name: 'Preparar el prompt' }).click();
   await page.getByRole('button', { name: 'Introducir la respuesta' }).click();
-  await page.getByLabel('Respuesta de la IA').fill(lisbonPlan);
+  await page.getByLabel('Pega aquí la respuesta').fill(lisbonPlan);
   await expect(page.getByText('Todo correcto: el viaje está listo.')).toBeVisible();
   await page.getByRole('button', { name: 'Guardar viaje' }).click();
   await expect(page.getByRole('heading', { name: 'Lisboa', level: 1 })).toBeVisible();

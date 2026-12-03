@@ -2,23 +2,37 @@ import type { TripFormErrors, TripFormValues } from '../model/tripForm';
 import { FormField } from './FormField';
 import styles from './planner.module.css';
 
-/** The arrival or the departure flight: which form fields it uses. */
-export interface FlightFieldNames {
+/** The arrival or the departure: which form fields it uses. */
+export interface JourneyEndFieldNames {
   readonly date: 'arrivalDate' | 'departureDate';
   readonly time: 'arrivalTime' | 'departureTime';
   readonly airport: 'arrivalAirport' | 'departureAirport';
 }
 
-interface FlightFieldsProps {
-  readonly fieldNames: FlightFieldNames;
-  readonly labels: Readonly<Record<keyof FlightFieldNames, string>>;
+export interface JourneyEndLabels {
+  readonly date: string;
+  readonly time: string;
+  readonly timeHint?: string | undefined;
+  /** Left out when travelling by car, which has no airport. */
+  readonly airport?: string | undefined;
+}
+
+interface JourneyEndFieldsProps {
+  readonly fieldNames: JourneyEndFieldNames;
+  readonly labels: JourneyEndLabels;
   readonly values: TripFormValues;
   readonly errors: TripFormErrors;
   readonly onChange: (changes: Partial<TripFormValues>) => void;
 }
 
-/** Date, time and airport of one flight. */
-export function FlightFields({ fieldNames, labels, values, errors, onChange }: FlightFieldsProps) {
+/** Date and time of the arrival or the departure, and its airport when flying. */
+export function JourneyEndFields({
+  fieldNames,
+  labels,
+  values,
+  errors,
+  onChange,
+}: JourneyEndFieldsProps) {
   return (
     <>
       <div className={styles.pair}>
@@ -34,7 +48,7 @@ export function FlightFields({ fieldNames, labels, values, errors, onChange }: F
             />
           )}
         </FormField>
-        <FormField label={labels.time} error={errors[fieldNames.time]}>
+        <FormField label={labels.time} hint={labels.timeHint} error={errors[fieldNames.time]}>
           {(control) => (
             <input
               {...control}
@@ -47,18 +61,20 @@ export function FlightFields({ fieldNames, labels, values, errors, onChange }: F
           )}
         </FormField>
       </div>
-      <FormField label={labels.airport} error={errors[fieldNames.airport]}>
-        {(control) => (
-          <input
-            {...control}
-            type="text"
-            value={values[fieldNames.airport]}
-            onChange={(event) => {
-              onChange({ [fieldNames.airport]: event.target.value });
-            }}
-          />
-        )}
-      </FormField>
+      {labels.airport !== undefined && (
+        <FormField label={labels.airport} error={errors[fieldNames.airport]}>
+          {(control) => (
+            <input
+              {...control}
+              type="text"
+              value={values[fieldNames.airport]}
+              onChange={(event) => {
+                onChange({ [fieldNames.airport]: event.target.value });
+              }}
+            />
+          )}
+        </FormField>
+      )}
     </>
   );
 }

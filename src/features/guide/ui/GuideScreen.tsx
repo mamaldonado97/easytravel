@@ -65,7 +65,6 @@ function GuideSteps({
         />
       ) : (
         <>
-          <p className={styles.intro}>{es.guide.answerIntro}</p>
           <GuideImportPanel
             tripId={tripId}
             tripSourceText={sourceText}

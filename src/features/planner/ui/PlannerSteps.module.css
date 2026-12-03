@@ -1,0 +1,96 @@
+.steps {
+  display: flex;
+  align-items: center;
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Growing from their own width shares the spare room equally, so the lines match. */
+.step {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+}
+
+/* A line joins each step to the previous one. */
+.step + .step::before {
+  content: '';
+  flex: 1;
+  min-width: 8px;
+  height: 2px;
+  margin: 0 6px;
+  border-radius: 1px;
+  background: var(--color-border);
+}
+
+/* The first step has no line before it, so it only takes its own width. */
+.step:first-child {
+  flex: 0 0 auto;
+}
+
+.target {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch-target);
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-medium);
+  background: transparent;
+  color: var(--color-primary-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+button.target {
+  cursor: pointer;
+}
+
+button.target:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+button.target:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.number {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+
+.current {
+  color: var(--color-text);
+}
+
+.current .number {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

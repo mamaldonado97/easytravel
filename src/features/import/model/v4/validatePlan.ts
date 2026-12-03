@@ -54,7 +54,7 @@ function createState(): PipelineState {
  * `formato` says whether the answer is a whole plan or a correction. Without
  * it, an answer with only some of the required keys is taken as a correction.
  */
-function getPlanKind(plan: Readonly<Record<string, unknown>>): ImportTextKind {
+export function getPlanKind(plan: Readonly<Record<string, unknown>>): ImportTextKind {
   if (plan.formato === PLAN_FORMAT) {
     return 'fullOutput';
   }

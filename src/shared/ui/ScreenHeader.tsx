@@ -7,6 +7,8 @@ interface ScreenHeaderProps {
   readonly title: string;
   readonly subtitle?: string;
   readonly backTo?: string;
+  /** Runs when the back button is used, before going back. */
+  readonly onBack?: () => void;
   readonly actions?: ReactNode;
   /** `compact` for detail screens whose titles are long (a place, a meal), so they do not wrap. */
   readonly titleSize?: 'large' | 'compact';
@@ -16,6 +18,7 @@ export function ScreenHeader({
   title,
   subtitle,
   backTo,
+  onBack,
   actions,
   titleSize = 'large',
 }: ScreenHeaderProps) {
@@ -33,6 +36,7 @@ export function ScreenHeader({
           iconName="arrowLeft"
           aria-label={es.common.back}
           className={styles.backButton}
+          onClick={onBack}
         />
       )}
       <div className={styles.screenHeaderText}>

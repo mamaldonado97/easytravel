@@ -7,7 +7,13 @@ import {
   type IsoDate,
   type LocalDateTime,
 } from '../../../domain/schedule';
-import type { LuggageKind, TripPace, TripRequest } from '../../../domain/trip';
+import type {
+  LuggageKind,
+  PlannedTravel,
+  TravelMode,
+  TripPace,
+  TripRequest,
+} from '../../../domain/trip';
 import { es } from '../../../shared/i18n';
 import { fail, succeed, type Result } from '../../../shared/lib';
 
@@ -26,6 +32,8 @@ export const tripFormValuesSchema = z.object({
   travelerCount: z.string().catch('2'),
   luggage: z.enum(['carryOnOnly', 'checkedBag']).catch('carryOnOnly'),
   pace: z.enum(['relaxed', 'normal', 'active']).catch('normal'),
+  // Drafts saved before travelling by car existed were all by plane.
+  travelMode: z.enum(['flight', 'car']).catch('flight'),
   arrivalDate: z.string().catch(''),
   arrivalTime: z.string().catch(''),
   arrivalAirport: z.string().catch(''),
@@ -53,14 +61,15 @@ export function createEmptyTripForm(): TripFormValues {
     ...tripFormValuesSchema.parse({}),
     luggage: 'carryOnOnly' satisfies LuggageKind,
     pace: 'normal' satisfies TripPace,
+    travelMode: 'flight' satisfies TravelMode,
     ticketPolicy: es.planner.defaults.ticketPolicy,
   };
 }
 
 /**
- * Applies a change to the form. The flight dates follow the trip's first and
+ * Applies a change to the form. The arrival and departure dates follow the trip's first and
  * last day while they are empty or still equal to them, so they only need
- * typing when the flights fall on other days.
+ * typing when they fall on other days.
  */
 export function applyTripFormChanges(
   values: TripFormValues,
@@ -124,13 +133,14 @@ export function listFormTripDates(values: TripFormValues): IsoDate[] {
   return dayCount > MAXIMUM_PLANNED_DAYS ? [] : listIsoDatesBetween(startDate, endDate);
 }
 
+const ALWAYS_REQUIRED_FIELDS = ['destination', 'accommodationAddress'] as const;
+const AIRPORT_FIELDS = ['arrivalAirport', 'departureAirport'] as const;
+
 function checkRequiredTexts(values: TripFormValues, formErrors: TripFormErrors): void {
   const requiredFields = [
-    'destination',
-    'arrivalAirport',
-    'departureAirport',
-    'accommodationAddress',
-  ] as const;
+    ...ALWAYS_REQUIRED_FIELDS,
+    ...(values.travelMode === 'flight' ? AIRPORT_FIELDS : []),
+  ];
   for (const field of requiredFields) {
     if (values[field].trim() === '') {
       formErrors[field] = errors.required;
@@ -161,7 +171,7 @@ function checkTripDates(values: TripFormValues, formErrors: TripFormErrors): voi
   }
 }
 
-function checkFlights(values: TripFormValues, formErrors: TripFormErrors): void {
+function checkArrivalAndDeparture(values: TripFormValues, formErrors: TripFormErrors): void {
   const arrival = readDateTime(values.arrivalDate, values.arrivalTime);
   const departure = readDateTime(values.departureDate, values.departureTime);
   if (arrival === undefined) {
@@ -178,6 +188,24 @@ function checkFlights(values: TripFormValues, formErrors: TripFormErrors): void 
   }
 }
 
+/** Arrival and departure, already checked; airports only when flying. */
+function toPlannedTravel(values: TripFormValues): PlannedTravel {
+  const arrival = {
+    dateTime: readDateTime(values.arrivalDate, values.arrivalTime) as LocalDateTime,
+  };
+  const departure = {
+    dateTime: readDateTime(values.departureDate, values.departureTime) as LocalDateTime,
+  };
+  if (values.travelMode === 'car') {
+    return { mode: 'car', arrival, departure };
+  }
+  return {
+    mode: 'flight',
+    arrival: { ...arrival, airport: values.arrivalAirport.trim() },
+    departure: { ...departure, airport: values.departureAirport.trim() },
+  };
+}
+
 function toTripRequest(values: TripFormValues, today: IsoDate): TripRequest {
   const tripDates = listFormTripDates(values);
   return {
@@ -186,14 +214,7 @@ function toTripRequest(values: TripFormValues, today: IsoDate): TripRequest {
     endDate: values.endDate as IsoDate,
     travelerCount: Number(values.travelerCount),
     luggage: values.luggage,
-    arrival: {
-      dateTime: readDateTime(values.arrivalDate, values.arrivalTime) as LocalDateTime,
-      airport: values.arrivalAirport.trim(),
-    },
-    departure: {
-      dateTime: readDateTime(values.departureDate, values.departureTime) as LocalDateTime,
-      airport: values.departureAirport.trim(),
-    },
+    travel: toPlannedTravel(values),
     accommodationAddress: values.accommodationAddress.trim(),
     pace: values.pace,
     // Rest days left over from other dates are dropped rather than reported.
@@ -220,7 +241,7 @@ export function validateTripForm(
   checkRequiredTexts(values, formErrors);
   checkTripDates(values, formErrors);
   if (formErrors.startDate === undefined && formErrors.endDate === undefined) {
-    checkFlights(values, formErrors);
+    checkArrivalAndDeparture(values, formErrors);
   }
   return Object.keys(formErrors).length > 0
     ? fail(formErrors)

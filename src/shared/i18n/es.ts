@@ -202,6 +202,11 @@ export const es = {
 
   planner: {
     title: 'Nuevo viaje',
+    stepsLabel: 'Pasos',
+    stepShortLabels: { form: 'Datos', prompt: 'Prompt', answer: 'Respuesta' },
+    startOver: 'Reiniciar',
+    startOverQuestion: '¿Descartar este viaje y empezar de nuevo?',
+    startOverConfirm: 'Descartar',
     stepLabel: (step: number, stepCount: number) => `Paso ${String(step)} de ${String(stepCount)}`,
     steps: {
       form: 'Datos del viaje',
@@ -212,7 +217,7 @@ export const es = {
       'Rellena los datos del viaje. Con ellos, la app prepara un prompt para que tu asistente de IA investigue y planifique el itinerario.',
     sections: {
       trip: 'Destino y fechas',
-      flights: 'Vuelos',
+      travel: 'Llegada y salida',
       stay: 'Alojamiento y viajeros',
       preferences: 'Preferencias',
     },
@@ -221,12 +226,17 @@ export const es = {
       destinationHint: 'Ciudad y país, por ejemplo «Lisboa, Portugal».',
       startDate: 'Primer día',
       endDate: 'Último día',
+      travelMode: 'Cómo viajas',
       arrivalDate: 'Fecha de llegada',
       arrivalTime: 'Hora de llegada',
       arrivalAirport: 'Aeropuerto de llegada',
       departureDate: 'Fecha del vuelo de vuelta',
       departureTime: 'Hora del vuelo de vuelta',
       departureAirport: 'Aeropuerto de salida',
+      carArrivalTimeHint: 'Cuando llegas al alojamiento.',
+      carDepartureDate: 'Fecha de salida',
+      carDepartureTime: 'Hora de salida',
+      carDepartureTimeHint: 'Cuando te vas del alojamiento.',
       accommodationAddress: 'Dirección del alojamiento',
       accommodationAddressHint: 'Calle, número y ciudad: así la IA puede situarlo en el mapa.',
       travelerCount: 'Viajeros',
@@ -243,6 +253,7 @@ export const es = {
       diet: 'Dieta o alergias (opcional)',
       ticketPolicy: 'Cuándo merece la pena pagar una entrada',
     },
+    travelModeOptions: { flight: 'En avión', car: 'En coche' },
     luggageOptions: { carryOnOnly: 'Solo equipaje de mano', checkedBag: 'Maleta facturada' },
     paceOptions: { relaxed: 'Relajado', normal: 'Normal', active: 'Activo' },
     defaults: {
@@ -257,7 +268,7 @@ export const es = {
       tooManyDays: (maximumDays: number) =>
         `Planifica como mucho ${String(maximumDays)} días de una vez: un viaje más largo no cabe en una respuesta de la IA.`,
       outsideTrip: 'Tiene que estar entre el primer y el último día del viaje.',
-      departureBeforeArrival: 'El vuelo de vuelta tiene que ser posterior a la llegada.',
+      departureBeforeArrival: 'La salida tiene que ser posterior a la llegada.',
       travelerCount: (maximum: number) => `Entre 1 y ${String(maximum)} viajeros.`,
       formHasErrors: 'Revisa los datos marcados.',
     },
@@ -274,8 +285,6 @@ export const es = {
     promptCopyFailed: 'No se ha podido copiar. Selecciona el texto del prompt y cópialo a mano.',
     enterAnswer: 'Introducir la respuesta',
     cancel: 'Cancelar',
-    answerIntro:
-      'Pega aquí la respuesta completa de la IA. La app la comprueba al momento y te dice qué corregir.',
   },
 
   guide: {
@@ -295,8 +304,6 @@ export const es = {
       'La respuesta es larga: si se corta, escribe «continúa» y pega aquí todas las partes seguidas.',
       'No cierres la conversación: si hay errores, la app te dará un mensaje para pedir la corrección en ese mismo chat.',
     ],
-    answerIntro:
-      'Pega aquí la respuesta completa de la IA. La app la comprueba con los lugares del viaje.',
     placeholder: '{\n  "formato": "wayze-guia-v4",\n  "guia": [ … ]\n}',
     save: 'Guardar guía',
     saveFailed: 'No se ha podido guardar la guía.',
@@ -304,10 +311,9 @@ export const es = {
   },
 
   importScreen: {
-    textareaLabel: 'Respuesta de la IA',
-    emptyState: 'Cuando pegues la respuesta, la validación aparecerá aquí.',
-    validating: 'Validando…',
-    layersTitle: 'Validación por capas',
+    textareaLabel: 'Pega aquí la respuesta',
+    validating: 'Comprobando…',
+    layersTitle: 'Comprobaciones',
     layerStatus: {
       passed: 'Correcto',
       passedWithWarnings: 'Con avisos',
@@ -329,8 +335,13 @@ export const es = {
     received: 'Recibido',
     expected: 'Esperado',
     emptyValue: '(vacío)',
-    copyCorrection: 'Generar corrección',
-    correctionCopied: 'Corrección copiada. Pégala en el mismo chat donde ejecutaste el prompt.',
+    copyCorrection: 'Generar prompt para corrección',
+    planCorrectionLabel: 'Pega aquí la corrección',
+    planCorrectionHint:
+      'Ya está copiada: pégala en el chat de la IA y pega aquí lo que te conteste. Se aplicará sobre el viaje.',
+    guideCorrectionLabel: 'Pega aquí la guía corregida',
+    guideCorrectionHint:
+      'Ya está copiada: pégala en el chat de la IA y pega aquí la guía que te devuelva.',
     copyFailed: 'No se ha podido copiar. Selecciona el texto y cópialo a mano:',
     saveTrip: 'Guardar viaje',
     saveTripHint: 'Se guarda solo en este dispositivo.',
@@ -340,9 +351,7 @@ export const es = {
     correctionApplied: (sectionNames: readonly string[]) =>
       `Corrección aplicada: ${joinWithCommas(sectionNames)}.`,
     planPlaceholder: '{\n  "formato": "wayze-plan-v4",\n  "viaje": { … },\n  …\n}',
-    planCorrectionDetected:
-      'Has pegado una corrección: solo trae algunas partes del plan. Aplícala a la respuesta anterior para validar el viaje completo.',
-    planCorrectionApplied: 'Aplicar corrección',
+    planCorrectionPlaceholder: '{\n  "formato": "wayze-correccion-v4",\n  "lugares": [ … ]\n}',
     noAnswerForCorrection:
       'No hay una respuesta anterior a la que aplicar la corrección. Pega primero la respuesta completa.',
     invalidRequest:
@@ -689,9 +698,14 @@ export const es = {
         `${quote(name)} está cerrado el ${date} según su horario.`,
       outsideOpeningHours: (name: string, date: string, visitTimes: string) =>
         `La visita a ${quote(name)} el ${date} (${visitTimes}) cae fuera de su horario.`,
-      departureStopMissing: 'Falta la parada de tipo «salida» hacia el aeropuerto.',
+      departureStopMissing: {
+        flight: 'Falta la parada de tipo «salida» hacia el aeropuerto.',
+        car: 'Falta la parada de tipo «salida» desde el alojamiento.',
+      },
       airportArrivalTooLate: (latestArrivalTime: string, bufferMinutes: number) =>
         `Se llega tarde al aeropuerto: con ${String(bufferMinutes)} min de antelación hay que estar como tarde a las ${latestArrivalTime}.`,
+      carDepartureTooLate: (departureTime: string) =>
+        `La parada «salida» empieza tarde: hay que salir del alojamiento como tarde a las ${departureTime}.`,
       mealOptionsCountInvalid: (optionCount: number) =>
         `Cada comida necesita 3 opciones distintas y esta tiene ${String(optionCount)}.`,
       mealPriceRangeMix:

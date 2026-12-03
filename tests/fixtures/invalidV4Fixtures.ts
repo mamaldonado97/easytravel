@@ -277,7 +277,7 @@ export const INVALID_V4_FIXTURES: Record<ValidationIssueCode, InvalidV4Fixture> 
     },
     expectedPath: ['dias'],
   },
-  AIRPORT_ARRIVAL_TOO_LATE: {
+  DEPARTURE_TOO_LATE: {
     description: 'reaching the airport 75 minutes before the flight',
     build: changePlan([...DEPARTURE_STOP, 'hora_inicio'], '20:30'),
     expectedPath: [...DEPARTURE_STOP, 'hora_inicio'],

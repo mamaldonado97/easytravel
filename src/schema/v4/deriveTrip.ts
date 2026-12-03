@@ -19,6 +19,8 @@ import {
   type Trip,
   type TripDay,
   type TripOverview,
+  type TravelMode,
+  type TripTravel,
 } from '../../domain/trip';
 import { es } from '../../shared/i18n';
 import { fail, succeed, type Result } from '../../shared/lib';
@@ -36,7 +38,7 @@ import {
   type ParsedPlanRestaurant,
   type ParsedPlanStop,
 } from './planContract';
-import type { ParsedTripRequest } from './requestContract';
+import { toPlannedTravel, type ParsedTripRequest } from './requestContract';
 
 export const V4_SCHEMA_VERSION = '4';
 
@@ -108,10 +110,31 @@ function locateAccommodation(plan: ParsedPlan): AccommodationLocation {
   return { coordinates, isApproximate: true };
 }
 
-function buildOverview(
-  { request, plan }: DerivationInput,
-  accommodation: AccommodationLocation,
-): TripOverview {
+/** The form's travel, with what the AI found out about the airports when flying. */
+function buildTravel({ request, plan }: DerivationInput): TripTravel {
+  const planned = toPlannedTravel(request);
+  if (planned.mode === 'car') {
+    return planned;
+  }
+  const trip = plan.viaje;
+  return {
+    mode: 'flight',
+    arrival: {
+      ...planned.arrival,
+      terminal: trip.llegada_terminal,
+      coordinates: toOptionalCoordinates(trip.llegada_lat, trip.llegada_lng),
+    },
+    departure: {
+      ...planned.departure,
+      terminal: trip.salida_terminal,
+      coordinates: toOptionalCoordinates(trip.salida_lat, trip.salida_lng),
+    },
+    airportBufferMinutes: getRequiredAirportBufferMinutes(request.equipaje),
+  };
+}
+
+function buildOverview(input: DerivationInput, accommodation: AccommodationLocation): TripOverview {
+  const { request, plan } = input;
   const trip = plan.viaje;
   return {
     destination: request.destino,
@@ -122,19 +145,7 @@ function buildOverview(
     luggage: request.equipaje,
     accommodationAddress: request.aloj_direccion,
     accommodationCoordinates: accommodation.coordinates,
-    arrival: {
-      dateTime: request.llegada_fecha_hora,
-      airport: request.llegada_aeropuerto,
-      terminal: trip.llegada_terminal,
-      coordinates: toOptionalCoordinates(trip.llegada_lat, trip.llegada_lng),
-    },
-    departure: {
-      dateTime: request.salida_fecha_hora,
-      airport: request.salida_aeropuerto,
-      terminal: trip.salida_terminal,
-      coordinates: toOptionalCoordinates(trip.salida_lat, trip.salida_lng),
-    },
-    airportBufferMinutes: getRequiredAirportBufferMinutes(request.equipaje),
+    travel: buildTravel(input),
     pace: request.ritmo,
     currency: trip.moneda,
     timeZone: trip.zona_horaria,
@@ -273,6 +284,7 @@ function buildCoordinatesIndex(params: {
 }
 
 interface DayStopsContext {
+  readonly travelMode: TravelMode;
   readonly day: ParsedPlanDay;
   readonly dayIndex: number;
   readonly dayNumber: number;
@@ -315,6 +327,16 @@ function getFixedStartTime(stop: ParsedPlanStop, context: DayStopsContext) {
   return stop.hora_inicio ?? (isArrivalOnItsDay ? arrival.minutesOfDay : undefined);
 }
 
+const AIRPORT_IDS: readonly string[] = [ARRIVAL_AIRPORT_ID, DEPARTURE_AIRPORT_ID];
+
+/**
+ * What a stop points at. By car there is no airport: arriving and leaving
+ * happen at the accommodation, even if the AI wrote an airport out of habit.
+ */
+function resolveReferenceId(referenceId: string, travelMode: TravelMode): string {
+  return travelMode === 'car' && AIRPORT_IDS.includes(referenceId) ? ACCOMMODATION_ID : referenceId;
+}
+
 /** The transfer after the last stop of a day goes back to the accommodation (v3 rule). */
 function estimateDistanceAfter(stopIndex: number, context: DayStopsContext): number {
   const stops = context.day.paradas;
@@ -323,8 +345,8 @@ function estimateDistanceAfter(stopIndex: number, context: DayStopsContext): num
     return 0;
   }
   const nextReferenceId = stops[stopIndex + 1]?.ref_id ?? ACCOMMODATION_ID;
-  const from = context.coordinatesById.get(stop.ref_id);
-  const to = context.coordinatesById.get(nextReferenceId);
+  const from = context.coordinatesById.get(resolveReferenceId(stop.ref_id, context.travelMode));
+  const to = context.coordinatesById.get(resolveReferenceId(nextReferenceId, context.travelMode));
   return from === undefined || to === undefined ? 0 : estimateTransferDistanceMeters(from, to);
 }
 
@@ -357,7 +379,7 @@ function buildDayStops(context: DayStopsContext): Result<ItineraryStop[], DaySta
         endTime: (startTime + stop.duracion_min) % MINUTES_PER_DAY,
         durationMinutes: stop.duracion_min,
         kind: stop.tipo,
-        refId: stop.ref_id,
+        refId: resolveReferenceId(stop.ref_id, context.travelMode),
         title: stop.titulo,
         // A meal with no alternatives (a snack, say) still offers its own restaurant.
         mealOptionIds: stop.opciones_ids ?? (stop.tipo === 'meal' ? [stop.ref_id] : []),
@@ -395,6 +417,7 @@ function getDayNumber(tripDates: readonly IsoDate[], date: IsoDate, fallbackInde
 
 function buildItinerary(params: {
   readonly input: DerivationInput;
+  readonly travelMode: TravelMode;
   readonly sortedDays: readonly IndexedDay[];
   readonly coordinatesById: ReadonlyMap<string, Coordinates>;
   readonly openingHoursById: ReadonlyMap<string, OpeningHoursByDate>;
@@ -406,6 +429,7 @@ function buildItinerary(params: {
   const failures: DayStartTimeMissing[] = [];
   params.sortedDays.forEach(({ day, dayIndex }, sortedIndex) => {
     const dayStops = buildDayStops({
+      travelMode: params.travelMode,
       day,
       dayIndex,
       dayNumber: getDayNumber(tripDates, day.fecha, sortedIndex),
@@ -519,6 +543,7 @@ export function deriveTrip(input: DerivationInput): Result<DerivedTrip, DayStart
   const sortedDays = sortDaysByDate(plan.dias);
   const itinerary = buildItinerary({
     input,
+    travelMode: overview.travel.mode,
     sortedDays,
     coordinatesById: buildCoordinatesIndex({ plan, accommodation, places, restaurants }),
     openingHoursById: buildOpeningHoursIndex({ places, restaurants }),

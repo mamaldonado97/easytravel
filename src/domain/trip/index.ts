@@ -1,6 +1,7 @@
 export {
   AIRPORT_BUFFER_MINUTES_CARRY_ON,
   AIRPORT_BUFFER_MINUTES_CHECKED_BAG,
+  getDepartureBufferMinutes,
   getRequiredAirportBufferMinutes,
 } from './airportBuffer';
 export {
@@ -18,11 +19,13 @@ export {
   getStopId,
   getStopPlaceQuery,
   getStopsOfDate,
+  isAirportStop,
   type MealSelections,
 } from './itineraryQueries';
 export type {
   BestTimeOfDay,
   Coordinates,
+  DriveEndpoint,
   FlightEndpoint,
   GuideSection,
   GuideSectionTopic,
@@ -43,6 +46,7 @@ export type {
   TransferMode,
   TransportKind,
   TransportOption,
+  TravelMode,
   Trip,
   TripAnchorId,
   TripDay,
@@ -50,9 +54,10 @@ export type {
   TripNotice,
   TripOverview,
   TripPace,
+  TripTravel,
   VerifiedLocation,
 } from './trip';
-export type { PlannedFlight, TripRequest } from './tripRequest';
+export type { PlannedDrive, PlannedFlight, PlannedTravel, TripRequest } from './tripRequest';
 export { isValidEmailAddress, normalizeEmailAddress } from './emailAddress';
 export { canEditTrip, canReplaceTripContent } from './tripRepository';
 export type {

@@ -1,4 +1,4 @@
-import type { ItineraryStop, StopKind, Trip } from '../../../domain/trip';
+import type { ItineraryStop, StopKind, TravelMode, Trip } from '../../../domain/trip';
 import {
   ACCOMMODATION_ID,
   ARRIVAL_AIRPORT_ID,
@@ -127,36 +127,54 @@ function checkReferenceExists(index: ReferenceIndex, reference: ReferenceToCheck
   ];
 }
 
-const EXPECTED_REFERENCE_BY_STOP_KIND: Readonly<Record<StopKind, (id: string) => boolean>> = {
-  activity: (id) => getTargetSection(id) === 'lugares',
-  meal: (id) => getTargetSection(id) === 'restaurantes',
-  arrival: (id) => id === ARRIVAL_AIRPORT_ID,
-  departure: (id) => id === DEPARTURE_AIRPORT_ID,
-  accommodation: (id) => id === ACCOMMODATION_ID,
+/** The id an anchored stop points at; by car one arrives at and leaves from the accommodation. */
+const ANCHOR_ID_BY_STOP_KIND: Readonly<
+  Record<TravelMode, Readonly<Record<'arrival' | 'departure' | 'accommodation', string>>>
+> = {
+  flight: {
+    arrival: ARRIVAL_AIRPORT_ID,
+    departure: DEPARTURE_AIRPORT_ID,
+    accommodation: ACCOMMODATION_ID,
+  },
+  car: { arrival: ACCOMMODATION_ID, departure: ACCOMMODATION_ID, accommodation: ACCOMMODATION_ID },
 };
 
-const EXPECTED_REFERENCE_DESCRIPTION: Readonly<Record<StopKind, string>> = {
-  activity: es.formats.placeId,
-  meal: es.formats.restaurantId,
-  arrival: ARRIVAL_AIRPORT_ID,
-  departure: DEPARTURE_AIRPORT_ID,
-  accommodation: ACCOMMODATION_ID,
-};
+function getExpectedReferenceDescription(kind: StopKind, travelMode: TravelMode): string {
+  if (kind === 'activity') {
+    return es.formats.placeId;
+  }
+  return kind === 'meal' ? es.formats.restaurantId : ANCHOR_ID_BY_STOP_KIND[travelMode][kind];
+}
 
-function checkStopReferenceKind(stop: ItineraryStop, rowNumber: number): ValidationIssue[] {
+function isExpectedReference(stop: ItineraryStop, travelMode: TravelMode): boolean {
+  if (stop.kind === 'activity') {
+    return getTargetSection(stop.refId) === 'lugares';
+  }
+  if (stop.kind === 'meal') {
+    return getTargetSection(stop.refId) === 'restaurantes';
+  }
+  return stop.refId === ANCHOR_ID_BY_STOP_KIND[travelMode][stop.kind];
+}
+
+function checkStopReferenceKind(
+  stop: ItineraryStop,
+  rowNumber: number,
+  travelMode: TravelMode,
+): ValidationIssue[] {
   const location = { section: 'itinerario' as const, rowNumber };
   const issues: ValidationIssue[] = [];
-  if (!EXPECTED_REFERENCE_BY_STOP_KIND[stop.kind](stop.refId)) {
+  const expectedDescription = getExpectedReferenceDescription(stop.kind, travelMode);
+  if (!isExpectedReference(stop, travelMode)) {
     issues.push(
       createIssue({
         ...location,
         code: 'REFERENCE_TYPE_MISMATCH',
         column: 'ref_id',
         receivedValue: stop.refId,
-        expectedDescription: EXPECTED_REFERENCE_DESCRIPTION[stop.kind],
+        expectedDescription,
         message: messages.stopReferenceKindMismatch(
           stopKindEnum.format.serialize(stop.kind),
-          EXPECTED_REFERENCE_DESCRIPTION[stop.kind],
+          expectedDescription,
         ),
       }),
     );
@@ -229,7 +247,9 @@ function checkItineraryReferences(index: ReferenceIndex, trip: Trip): Validation
     });
     return [
       ...mainReferenceIssues,
-      ...(mainReferenceIssues.length === 0 ? checkStopReferenceKind(stop, rowNumber) : []),
+      ...(mainReferenceIssues.length === 0
+        ? checkStopReferenceKind(stop, rowNumber, trip.overview.travel.mode)
+        : []),
       ...optionIssues,
       ...checkRainPlan(index, stop, rowNumber),
     ];

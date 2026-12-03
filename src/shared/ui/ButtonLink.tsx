@@ -13,6 +13,8 @@ type ButtonLinkProps = ButtonLook &
     readonly 'aria-label'?: string;
     /** Extra styling from the caller (e.g. the back button's colour). */
     readonly className?: string | undefined;
+    /** Runs before an app route is followed, e.g. to tidy up the screen being left. */
+    readonly onClick?: (() => void) | undefined;
   };
 
 /** A real `<a>` that looks like a button: `to` for app routes, `href` for external sites. */
@@ -26,6 +28,7 @@ export function ButtonLink({
   href,
   'aria-label': ariaLabel,
   className: extraClassName,
+  onClick,
 }: ButtonLinkProps) {
   const className = `${getButtonClassName({ variant, isFullWidth, isIconOnly })} ${extraClassName ?? ''}`;
   const content = (
@@ -36,7 +39,7 @@ export function ButtonLink({
   );
   if (to !== undefined) {
     return (
-      <Link to={to} className={className} aria-label={ariaLabel}>
+      <Link to={to} className={className} aria-label={ariaLabel} onClick={onClick}>
         {content}
       </Link>
     );

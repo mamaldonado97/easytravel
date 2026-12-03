@@ -7,6 +7,24 @@ export interface PlannedFlight {
   readonly airport: string;
 }
 
+/** Arriving at or leaving the accommodation by car, as entered in the trip form. */
+export interface PlannedDrive {
+  readonly dateTime: LocalDateTime;
+}
+
+/** How the traveller gets there and back. */
+export type PlannedTravel =
+  | {
+      readonly mode: 'flight';
+      readonly arrival: PlannedFlight;
+      readonly departure: PlannedFlight;
+    }
+  | {
+      readonly mode: 'car';
+      readonly arrival: PlannedDrive;
+      readonly departure: PlannedDrive;
+    };
+
 /**
  * What the traveller asks for in the trip form. It becomes the variables of
  * the prompt and the part of the trip the AI no longer has to repeat.
@@ -17,8 +35,7 @@ export interface TripRequest {
   readonly endDate: IsoDate;
   readonly travelerCount: number;
   readonly luggage: LuggageKind;
-  readonly arrival: PlannedFlight;
-  readonly departure: PlannedFlight;
+  readonly travel: PlannedTravel;
   readonly accommodationAddress: string;
   readonly pace: TripPace;
   /** Dates with nothing planned but arriving, leaving or resting. */

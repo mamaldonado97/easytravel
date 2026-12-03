@@ -1,9 +1,9 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentProps } from 'react';
 import { getButtonClassName, type ButtonLook } from './buttonClassName';
 import { Icon, type IconName } from './Icon';
 
 type ButtonProps = ButtonLook &
-  Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> & {
+  Omit<ComponentProps<'button'>, 'className'> & {
     readonly iconName?: IconName | undefined;
   };
 

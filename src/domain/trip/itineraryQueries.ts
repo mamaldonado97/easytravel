@@ -41,6 +41,16 @@ export function getSelectedMealOptionId(stop: ItineraryStop, selections: MealSel
     : stop.refId;
 }
 
+/** Whether a stop is at an airport: arriving or leaving by plane; by car they are at the accommodation. */
+export function isAirportStop(trip: Trip, stop: Pick<ItineraryStop, 'kind'>): boolean {
+  return trip.overview.travel.mode === 'flight' && isTravelStop(stop);
+}
+
+/** Whether a stop is the trip's arrival or departure, whatever the means of travel. */
+function isTravelStop(stop: Pick<ItineraryStop, 'kind'>): boolean {
+  return stop.kind === 'arrival' || stop.kind === 'departure';
+}
+
 /** Where a stop happens on the map, if it has a known position. */
 export function getStopCoordinates(
   trip: Trip,
@@ -55,9 +65,12 @@ export function getStopCoordinates(
     case 'accommodation':
       return trip.overview.accommodationCoordinates;
     case 'arrival':
-      return trip.overview.arrival.coordinates;
-    case 'departure':
-      return trip.overview.departure.coordinates;
+    case 'departure': {
+      const { travel } = trip.overview;
+      return travel.mode === 'flight'
+        ? travel[stop.kind].coordinates
+        : trip.overview.accommodationCoordinates;
+    }
   }
 }
 
@@ -80,9 +93,10 @@ export function getStopPlaceQuery(
     case 'accommodation':
       return accommodationAddress;
     case 'arrival':
-      return trip.overview.arrival.airport;
-    case 'departure':
-      return trip.overview.departure.airport;
+    case 'departure': {
+      const { travel } = trip.overview;
+      return travel.mode === 'flight' ? travel[stop.kind].airport : accommodationAddress;
+    }
   }
 }
 

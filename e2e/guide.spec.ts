@@ -16,7 +16,7 @@ test('adds the guide to a planned trip and reads it on a place', async ({ page }
     .click();
   await page.getByRole('link', { name: 'Añadir guía' }).click();
   await page.getByRole('button', { name: 'Introducir la respuesta' }).click();
-  await page.getByLabel('Respuesta de la IA').fill(lisbonGuide);
+  await page.getByLabel('Pega aquí la respuesta').fill(lisbonGuide);
   await expect(page.getByText('Todo correcto: el viaje está listo.')).toBeVisible();
   await page.getByRole('button', { name: 'Guardar guía' }).click();
   await expect(page.getByText('14 lugares tienen guía.')).toBeVisible();

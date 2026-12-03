@@ -1,7 +1,7 @@
 import type { z } from 'zod';
-import type { TripRequest } from '../../domain/trip';
+import type { PlannedTravel, TripRequest } from '../../domain/trip';
 import { es } from '../../shared/i18n';
-import { luggageEnum, tripPaceEnum } from '../enums';
+import { luggageEnum, travelModeEnum, tripPaceEnum } from '../enums';
 import { createListFormat, isoDateFormat, localDateTimeFormat } from '../formats';
 import {
   createJsonEnumFormat,
@@ -27,10 +27,13 @@ export const tripRequestRecord = defineJsonRecord({
   fecha_fin: requiredField(jsonIsoDateFormat),
   viajeros: requiredField(createJsonIntegerFormat(1, MAXIMUM_TRAVELERS)),
   equipaje: requiredField(createJsonEnumFormat(luggageEnum)),
+  // Optional: trips saved before travelling by car existed were all by plane.
+  medio_transporte: optionalField(createJsonEnumFormat(travelModeEnum)),
   llegada_fecha_hora: requiredField(jsonLocalDateTimeFormat),
-  llegada_aeropuerto: requiredField(jsonTextFormat),
+  // Required by plane only, which `tripRequestSchema` checks.
+  llegada_aeropuerto: optionalField(jsonTextFormat),
   salida_fecha_hora: requiredField(jsonLocalDateTimeFormat),
-  salida_aeropuerto: requiredField(jsonTextFormat),
+  salida_aeropuerto: optionalField(jsonTextFormat),
   aloj_direccion: requiredField(jsonTextFormat),
   ritmo: requiredField(createJsonEnumFormat(tripPaceEnum)),
   dias_sin_actividades: optionalField(
@@ -48,8 +51,35 @@ export const tripRequestRecord = defineJsonRecord({
   creada_en: requiredField(jsonIsoDateFormat),
 });
 
-export const tripRequestSchema = tripRequestRecord.schema;
+const DEFAULT_TRAVEL_MODE = 'flight';
+
+/** The form's JSON; a trip by plane also needs both airports. */
+export const tripRequestSchema = tripRequestRecord.schema.refine(
+  (request) =>
+    (request.medio_transporte ?? DEFAULT_TRAVEL_MODE) !== 'flight' ||
+    (request.llegada_aeropuerto !== undefined && request.salida_aeropuerto !== undefined),
+  { path: ['llegada_aeropuerto'] },
+);
 export type ParsedTripRequest = z.output<typeof tripRequestSchema>;
+
+/** How the traveller gets there and back, from the form's JSON. */
+export function toPlannedTravel(parsed: ParsedTripRequest): PlannedTravel {
+  const arrivalDateTime = parsed.llegada_fecha_hora;
+  const departureDateTime = parsed.salida_fecha_hora;
+  if ((parsed.medio_transporte ?? DEFAULT_TRAVEL_MODE) === 'car') {
+    return {
+      mode: 'car',
+      arrival: { dateTime: arrivalDateTime },
+      departure: { dateTime: departureDateTime },
+    };
+  }
+  // `tripRequestSchema` makes sure a trip by plane has both airports.
+  return {
+    mode: 'flight',
+    arrival: { dateTime: arrivalDateTime, airport: parsed.llegada_aeropuerto ?? '' },
+    departure: { dateTime: departureDateTime, airport: parsed.salida_aeropuerto ?? '' },
+  };
+}
 
 /** The form as the domain sees it, from its validated JSON. */
 export function toTripRequest(parsed: ParsedTripRequest): TripRequest {
@@ -59,14 +89,7 @@ export function toTripRequest(parsed: ParsedTripRequest): TripRequest {
     endDate: parsed.fecha_fin,
     travelerCount: parsed.viajeros,
     luggage: parsed.equipaje,
-    arrival: {
-      dateTime: parsed.llegada_fecha_hora,
-      airport: parsed.llegada_aeropuerto,
-    },
-    departure: {
-      dateTime: parsed.salida_fecha_hora,
-      airport: parsed.salida_aeropuerto,
-    },
+    travel: toPlannedTravel(parsed),
     accommodationAddress: parsed.aloj_direccion,
     pace: parsed.ritmo,
     restDates: parsed.dias_sin_actividades ?? [],
@@ -80,6 +103,17 @@ export function toTripRequest(parsed: ParsedTripRequest): TripRequest {
   };
 }
 
+function serializeTravel(travel: PlannedTravel): Readonly<Record<string, unknown>> {
+  const { arrival, departure } = travel;
+  return {
+    medio_transporte: travelModeEnum.format.serialize(travel.mode),
+    llegada_fecha_hora: localDateTimeFormat.serialize(arrival.dateTime),
+    llegada_aeropuerto: travel.mode === 'flight' ? travel.arrival.airport : null,
+    salida_fecha_hora: localDateTimeFormat.serialize(departure.dateTime),
+    salida_aeropuerto: travel.mode === 'flight' ? travel.departure.airport : null,
+  };
+}
+
 /** The `solicitud` saved with a v4 trip: the form, in the contract's Spanish keys. */
 export function serializeTripRequest(request: TripRequest): Readonly<Record<string, unknown>> {
   return {
@@ -88,10 +122,7 @@ export function serializeTripRequest(request: TripRequest): Readonly<Record<stri
     fecha_fin: request.endDate,
     viajeros: request.travelerCount,
     equipaje: luggageEnum.format.serialize(request.luggage),
-    llegada_fecha_hora: localDateTimeFormat.serialize(request.arrival.dateTime),
-    llegada_aeropuerto: request.arrival.airport,
-    salida_fecha_hora: localDateTimeFormat.serialize(request.departure.dateTime),
-    salida_aeropuerto: request.departure.airport,
+    ...serializeTravel(request.travel),
     aloj_direccion: request.accommodationAddress,
     ritmo: tripPaceEnum.format.serialize(request.pace),
     dias_sin_actividades: request.restDates,

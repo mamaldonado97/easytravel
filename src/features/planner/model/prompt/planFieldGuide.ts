@@ -1,5 +1,6 @@
 // The prompt is the contract with the AI, not interface copy: it lives here in Spanish, next to
 // the code that generates it, instead of in es.ts (ADR 0012).
+import type { TravelMode } from '../../../../domain/trip';
 import {
   planDayRecord,
   planNoticeRecord,
@@ -38,8 +39,15 @@ const PRESENCE_MARKS = {
 export const PLAN_STRUCTURE_LEGEND =
   'Campos: sin marca, obligatorio; [opcional], omítelo si no aplica; [verificable], si no lo puedes contrastar escribe null (no lo inventes).';
 
-function describeFields(documented: DocumentedRecord<JsonFieldMap>, indent: string): string[] {
-  return documented.record.fieldNames.map((fieldName) => {
+function describeFields(
+  documented: DocumentedRecord<JsonFieldMap>,
+  indent: string,
+  omittedFieldNames: readonly string[] = [],
+): string[] {
+  const fieldNames = documented.record.fieldNames.filter(
+    (fieldName) => !omittedFieldNames.includes(fieldName),
+  );
+  return fieldNames.map((fieldName) => {
     const field = documented.record.fields[fieldName];
     const presence = field === undefined ? '' : PRESENCE_MARKS[field.presence];
     const hint = documented.hints[fieldName];
@@ -63,6 +71,21 @@ const TRIP = documentRecord({
   },
 });
 
+/** What only matters when flying: by car there is no airport to research. */
+const AIRPORT_FIELD_NAMES: readonly (keyof typeof planTripRecord.fields)[] = [
+  'llegada_terminal',
+  'llegada_lat',
+  'llegada_lng',
+  'salida_terminal',
+  'salida_lat',
+  'salida_lng',
+];
+
+const OMITTED_TRIP_FIELD_NAMES: Readonly<Record<TravelMode, readonly string[]>> = {
+  flight: [],
+  car: AIRPORT_FIELD_NAMES,
+};
+
 const DAY = documentRecord({
   record: planDayRecord,
   hints: {
@@ -72,22 +95,27 @@ const DAY = documentRecord({
   },
 });
 
-const STOP = documentRecord({
-  record: planStopRecord,
-  hints: {
-    ref_id: 'el id del lugar o restaurante; en las comidas, la opción principal',
-    hora_inicio:
-      'en la primera parada de cada día, en cada desayuno, comida y cena (a la hora local habitual; si la parada anterior se alarga, la app la retrasa) y cuando la hora importa (apertura, evento, atardecer, reserva). En las demás omítela: la app encadena cada parada tras la anterior y su traslado, y espera a que abra si llega antes. La llegada toma la hora del vuelo',
-    opciones_ids: 'en las comidas, las 3 opciones (incluida la principal)',
-    plan_b_ref_id: 'lugar cubierto alternativo si llueve; omítelo si la parada ya es cubierta',
-    traslado_modo:
-      'cómo se va a la SIGUIENTE parada; en la última de cada día, al alojamiento; en la última del viaje, "ninguno"',
-    traslado_min: 'minutos totales del traslado, con esperas, transbordos y tramos a pie',
-    traslado_coste_pp:
-      'coste por persona: el billete más barato válido; en taxi/VTC, el total entre los viajeros; a pie, 0',
-    traslado_detalle: 'líneas, paradas o indicaciones',
-  },
-});
+const ARRIVAL_TIME_SOURCE: Readonly<Record<TravelMode, string>> = {
+  flight: 'la hora del vuelo',
+  car: 'la hora de llegada',
+};
+
+const documentStop = (travelMode: TravelMode) =>
+  documentRecord({
+    record: planStopRecord,
+    hints: {
+      ref_id: 'el id del lugar o restaurante; en las comidas, la opción principal',
+      hora_inicio: `en la primera parada de cada día, en cada desayuno, comida y cena (a la hora local habitual; si la parada anterior se alarga, la app la retrasa) y cuando la hora importa (apertura, evento, atardecer, reserva). En las demás omítela: la app encadena cada parada tras la anterior y su traslado, y espera a que abra si llega antes. La llegada toma ${ARRIVAL_TIME_SOURCE[travelMode]}`,
+      opciones_ids: 'en las comidas, las 3 opciones (incluida la principal)',
+      plan_b_ref_id: 'lugar cubierto alternativo si llueve; omítelo si la parada ya es cubierta',
+      traslado_modo:
+        'cómo se va a la SIGUIENTE parada; en la última de cada día, al alojamiento; en la última del viaje, "ninguno"',
+      traslado_min: 'minutos totales del traslado, con esperas, transbordos y tramos a pie',
+      traslado_coste_pp:
+        'coste por persona: el billete más barato válido; en taxi/VTC, el total entre los viajeros; a pie, 0',
+      traslado_detalle: 'líneas, paradas o indicaciones',
+    },
+  });
 
 const PLACE = documentRecord({
   record: planPlaceRecord,
@@ -129,15 +157,15 @@ const NOTICE = documentRecord({
 });
 
 /** The structure of the answer, field by field, generated from the v4 contracts. */
-export function describePlanStructure(): string {
+export function describePlanStructure(travelMode: TravelMode): string {
   return [
     PLAN_STRUCTURE_LEGEND,
     'viaje: un objeto con',
-    ...describeFields(TRIP, '  '),
+    ...describeFields(TRIP, '  ', OMITTED_TRIP_FIELD_NAMES[travelMode]),
     'dias: una lista, en orden de fecha; cada día con',
     ...describeFields(DAY, '  '),
     '  - paradas: lista en orden cronológico; cada parada con',
-    ...describeFields(STOP, '    '),
+    ...describeFields(documentStop(travelMode), '    '),
     'lugares: una lista; ids L01, L02… sin huecos; cada lugar con',
     ...describeFields(PLACE, '  '),
     'restaurantes: una lista; ids R01, R02… sin huecos; cada uno con',

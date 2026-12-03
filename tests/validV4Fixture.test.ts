@@ -70,7 +70,7 @@ describe('valid Lisbon fixture', () => {
       'https://www.google.com/maps/search/?api=1&query=38.719209,-9.132777',
     );
     expect(trip?.places[0]?.verifiedOn).toBe('2026-11-28');
-    expect(trip?.overview.airportBufferMinutes).toBe(90);
+    expect(trip?.overview.travel).toMatchObject({ mode: 'flight', airportBufferMinutes: 90 });
     const [firstDay] = trip?.days ?? [];
     // Published times for Lisbon that day: 07:42 and 17:13.
     expect(firstDay?.sunrise).toBeGreaterThanOrEqual(7 * 60 + 40);

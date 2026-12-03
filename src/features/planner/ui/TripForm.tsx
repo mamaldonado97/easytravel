@@ -1,7 +1,7 @@
 import type { SubmitEvent } from 'react';
 import { es } from '../../../shared/i18n';
 import { Button } from '../../../shared/ui';
-import { FlightsFieldset } from './FlightsFieldset';
+import { TravelFieldset } from './TravelFieldset';
 import { PreferencesFieldset } from './PreferencesFieldset';
 import { StayFieldset } from './StayFieldset';
 import { TripDatesFieldset } from './TripDatesFieldset';
@@ -25,7 +25,7 @@ export function TripForm({ onSubmit, ...sectionProps }: TripFormProps) {
     <form className={styles.form} onSubmit={submit} noValidate>
       <p className={styles.intro}>{es.planner.formIntro}</p>
       <TripDatesFieldset {...sectionProps} />
-      <FlightsFieldset {...sectionProps} />
+      <TravelFieldset {...sectionProps} />
       <StayFieldset {...sectionProps} />
       <PreferencesFieldset {...sectionProps} />
       <div className={styles.actions}>

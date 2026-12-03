@@ -11,6 +11,7 @@ export interface Coordinates {
   readonly longitude: number;
 }
 
+export type TravelMode = 'flight' | 'car';
 export type LuggageKind = 'carryOnOnly' | 'checkedBag';
 export type TripPace = 'relaxed' | 'normal' | 'active';
 export type PlaceCategory =
@@ -66,6 +67,28 @@ export interface FlightEndpoint {
   readonly coordinates: Coordinates | undefined;
 }
 
+/** Arriving or leaving by car: it happens at the accommodation. */
+export interface DriveEndpoint {
+  readonly dateTime: LocalDateTime;
+}
+
+/**
+ * How travellers get there and back. By plane the `llegada` and `salida`
+ * stops are at the airports; by car they are at the accommodation.
+ */
+export type TripTravel =
+  | {
+      readonly mode: 'flight';
+      readonly arrival: FlightEndpoint;
+      readonly departure: FlightEndpoint;
+      readonly airportBufferMinutes: number;
+    }
+  | {
+      readonly mode: 'car';
+      readonly arrival: DriveEndpoint;
+      readonly departure: DriveEndpoint;
+    };
+
 export interface TripOverview {
   readonly destination: string;
   readonly country: string;
@@ -75,9 +98,7 @@ export interface TripOverview {
   readonly luggage: LuggageKind;
   readonly accommodationAddress: string;
   readonly accommodationCoordinates: Coordinates;
-  readonly arrival: FlightEndpoint;
-  readonly departure: FlightEndpoint;
-  readonly airportBufferMinutes: number;
+  readonly travel: TripTravel;
   readonly pace: TripPace;
   readonly currency: string;
   readonly timeZone: string;

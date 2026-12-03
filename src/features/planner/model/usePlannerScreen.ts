@@ -17,7 +17,7 @@ import {
 export const PLANNER_STEPS = ['form', 'prompt', 'answer'] as const;
 export type PlannerStep = (typeof PLANNER_STEPS)[number];
 
-interface PlannerState {
+export interface PlannerState {
   readonly step: PlannerStep;
   readonly form: TripFormValues;
   /** The form as saved with the trip, fixed when the prompt was prepared. */
@@ -31,9 +31,13 @@ function isPlannerStep(step: string): step is PlannerStep {
   return PLANNER_STEPS.some((plannerStep) => plannerStep === step);
 }
 
+function createEmptyPlannerState(): PlannerState {
+  return { step: 'form', form: createEmptyTripForm(), requestValue: undefined, answerText: '' };
+}
+
 function readPlannerState(draft: PlannerDraftRecord | undefined): PlannerState {
   if (draft === undefined) {
-    return { step: 'form', form: createEmptyTripForm(), requestValue: undefined, answerText: '' };
+    return createEmptyPlannerState();
   }
   const hasRequest = tripRequestSchema.safeParse(draft.request).success;
   const step = isPlannerStep(draft.step) && hasRequest ? draft.step : 'form';
@@ -43,6 +47,27 @@ function readPlannerState(draft: PlannerDraftRecord | undefined): PlannerState {
     requestValue: hasRequest ? draft.request : undefined,
     answerText: draft.answerText,
   };
+}
+
+/**
+ * Whether the planner holds a trip already under way: past the form, or with
+ * something typed in it. Opening the planner saves a draft even when empty.
+ */
+export function hasPlannerProgress(state: PlannerState): boolean {
+  const emptyForm = createEmptyTripForm();
+  const fields = Object.keys(emptyForm) as (keyof TripFormValues)[];
+  const isFormEmpty = fields.every(
+    (field) => JSON.stringify(state.form[field]) === JSON.stringify(emptyForm[field]),
+  );
+  return state.step !== 'form' || !isFormEmpty;
+}
+
+/**
+ * Whether a step can be opened: the form always; the prompt and the answer
+ * once a prompt was prepared, so an answer can be pasted from any step.
+ */
+export function canOpenPlannerStep(state: PlannerState, step: PlannerStep): boolean {
+  return step === 'form' || state.requestValue !== undefined;
 }
 
 /** Today in the traveller's own calendar: the trip's verification date. */
@@ -64,6 +89,9 @@ export function usePlannerDraft() {
     queryFn: async () => (await store.loadPlannerDraft()) ?? null,
     // The planner keeps its own state once started; a refetch must not reset it.
     staleTime: Number.POSITIVE_INFINITY,
+    // Dropped as soon as the planner closes: the next visit must read the draft as it was
+    // last saved (or reset, or deleted with the saved trip), not the one loaded on this visit.
+    gcTime: 0,
   });
 }
 
@@ -110,16 +138,47 @@ export function usePlannerScreen(initialDraft: PlannerDraftRecord | undefined) {
   }, []);
 
   function goToStep(step: PlannerStep) {
-    setState((current) => ({ ...current, step }));
+    setState((current) => (canOpenPlannerStep(current, step) ? { ...current, step } : current));
+  }
+
+  /**
+   * Leaving with "back" or "Cancelar": the prompt and the answer are dropped,
+   * the form stays filled in to prepare the prompt again. Saved right away,
+   * since the planner closes before its effects run.
+   */
+  function keepOnlyForm() {
+    const formOnly: PlannerState = {
+      step: 'form',
+      form: state.form,
+      requestValue: undefined,
+      answerText: '',
+    };
+    setState(formOnly);
+    void store.savePlannerDraft({
+      step: formOnly.step,
+      form: formOnly.form,
+      request: formOnly.requestValue,
+      answerText: formOnly.answerText,
+    });
+  }
+
+  /** Drops the trip left half planned and starts with an empty form. */
+  function startOver() {
+    setState(createEmptyPlannerState());
+    setFormErrors({});
   }
 
   return {
     ...state,
+    hasProgress: hasPlannerProgress(state),
+    canOpenStep: (step: PlannerStep) => canOpenPlannerStep(state, step),
     formErrors,
     prompt,
     changeForm,
     submitForm,
     keepAnswer,
     goToStep,
+    keepOnlyForm,
+    startOver,
   };
 }

@@ -20,7 +20,10 @@ describe('planning a new trip', () => {
     renderApp('/');
     fireEvent.click(await screen.findByRole('link', { name: 'Planificar un viaje nuevo' }));
     expect(await screen.findByRole('heading', { name: 'Nuevo viaje' })).toBeInTheDocument();
-    expect(screen.getByText('Paso 1 de 3')).toBeInTheDocument();
+    const steps = within(screen.getByRole('navigation', { name: 'Pasos' }));
+    expect(steps.getByText(/Paso 1 de 3/).parentElement).toHaveAttribute('aria-current', 'step');
+    // With no prompt prepared yet, there is no answer to paste.
+    expect(steps.getByRole('button', { name: /Paso 3 de 3/ })).toBeDisabled();
   });
 
   it('points out what is missing in the form', async () => {
@@ -53,6 +56,23 @@ describe('planning a new trip', () => {
     expect(prompt).toContain('"formato": "wayze-plan-v4"');
   });
 
+  it('plans a trip by car, with no airports or luggage to fill in', async () => {
+    renderApp('/nuevo-viaje');
+    await fillLisbonForm();
+    fireEvent.change(screen.getByLabelText('Cómo viajas'), { target: { value: 'car' } });
+    expect(screen.queryByLabelText('Aeropuerto de llegada')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Equipaje')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Hora de salida')).toHaveAccessibleDescription(
+      'Cuando te vas del alojamiento.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Preparar el prompt' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Copiar prompt' }));
+    await screen.findByText(/Prompt copiado/);
+    const [prompt] = writeText.mock.calls[0] ?? [];
+    expect(prompt).toContain('- Medio de transporte: coche');
+    expect(prompt).not.toContain('Aeropuerto Humberto Delgado');
+  });
+
   it('shows the prompt by hand when copying fails', async () => {
     writeText.mockRejectedValue(new Error('denied'));
     renderApp('/nuevo-viaje');
@@ -65,12 +85,51 @@ describe('planning a new trip', () => {
     );
   });
 
-  it('cancels each step back to the previous one, keeping what was entered', async () => {
+  it('leaves on cancel keeping only the form, ready to prepare the prompt again', async () => {
     renderApp('/nuevo-viaje');
     await reachAnswerStep();
+    await pasteAnswer(loadV4Plan());
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(await screen.findByRole('heading', { name: 'Mis viajes' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Planificar un viaje nuevo' }));
+    expect(await screen.findByLabelText('Destino')).toHaveValue('Lisboa');
+    expect(screen.getByRole('button', { name: /Paso 3 de 3/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Preparar el prompt' }));
     expect(await screen.findByRole('heading', { name: 'Prompt para tu IA' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+  });
+
+  it('drops the prompt when going back from it too, keeping the form', async () => {
+    renderApp('/');
+    fireEvent.click(await screen.findByRole('link', { name: 'Planificar un viaje nuevo' }));
+    await fillLisbonForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Preparar el prompt' }));
+    await screen.findByRole('heading', { name: 'Prompt para tu IA' });
+    fireEvent.click(screen.getByRole('link', { name: 'Volver' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Planificar un viaje nuevo' }));
+    expect(await screen.findByLabelText('Destino')).toHaveValue('Lisboa');
+    expect(screen.getByRole('button', { name: /Paso 2 de 3/ })).toBeDisabled();
+  });
+
+  it('starts with an empty form after a reset, also when coming back later', async () => {
+    renderApp('/nuevo-viaje');
+    await fillLisbonForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Reiniciar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    expect(screen.getByLabelText('Destino')).toHaveValue('');
+
+    fireEvent.click(screen.getByRole('link', { name: 'Volver' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Planificar un viaje nuevo' }));
+    expect(await screen.findByLabelText('Destino')).toHaveValue('');
+    expect(screen.queryByRole('button', { name: 'Reiniciar' })).not.toBeInTheDocument();
+  });
+
+  it('keeps what was typed when leaving and coming back without reloading', async () => {
+    renderApp('/');
+    fireEvent.click(await screen.findByRole('link', { name: 'Planificar un viaje nuevo' }));
+    await fillLisbonForm();
+    fireEvent.click(screen.getByRole('link', { name: 'Volver' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Planificar un viaje nuevo' }));
     expect(await screen.findByLabelText('Destino')).toHaveValue('Lisboa');
   });
 
@@ -84,7 +143,9 @@ describe('planning a new trip', () => {
     await reachAnswerStep();
     await pasteAnswer(loadV4Plan());
     await screen.findByText('Todo correcto: el viaje está listo.');
-    expect(screen.queryByRole('button', { name: 'Generar corrección' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Generar prompt para corrección' }),
+    ).not.toBeInTheDocument();
 
     const brokenPlan = loadV4Plan();
     ((brokenPlan.lugares as JsonObject[])[0] ?? {}).categoria = 'atracción';
@@ -93,12 +154,40 @@ describe('planning a new trip', () => {
     expect(within(card).getByText('Dónde: lugares[0].categoria')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Guardar viaje' })).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Generar corrección' }));
-    expect(await screen.findByText(/Corrección copiada/)).toBeInTheDocument();
-    expect(writeText.mock.calls[0]?.[0]).toContain('[lugares[0].categoria]');
+    // The correction comes before the checks, so it is seen without scrolling past them.
+    const correctionButton = screen.getByRole('button', { name: 'Generar prompt para corrección' });
+    const checksHeading = screen.getByRole('heading', { name: 'Comprobaciones' });
+    expect(
+      correctionButton.compareDocumentPosition(checksHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
+    // Generating it empties the box, which then asks for the AI's correction.
+    fireEvent.click(correctionButton);
+    const box = await screen.findByLabelText('Pega aquí la corrección');
+    expect(writeText.mock.calls[0]?.[0]).toContain('[lugares[0].categoria]');
+    expect(box).toHaveValue('');
+    expect(box).toHaveFocus();
+    expect(box).toHaveAccessibleDescription(/Se aplicará sobre el viaje/);
+
+    // Pasted, it is applied at once to the answer, with no extra step.
     await pasteAnswer({ formato: 'wayze-correccion-v4', lugares: loadV4Plan().lugares });
-    fireEvent.click(await screen.findByRole('button', { name: 'Aplicar corrección' }));
+    expect(await screen.findByText('Corrección aplicada: lugares.')).toBeInTheDocument();
+    expect(await screen.findByText('Todo correcto: el viaje está listo.')).toBeInTheDocument();
+    // The box now holds the whole corrected answer, not the correction.
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Pega aquí la respuesta').value).toContain(
+      '"formato": "wayze-plan-v4"',
+    );
+  });
+
+  it('applies a correction pasted below the answer instead of calling it broken JSON', async () => {
+    renderApp('/nuevo-viaje');
+    await reachAnswerStep();
+    const brokenPlan = loadV4Plan();
+    ((brokenPlan.lugares as JsonObject[])[0] ?? {}).categoria = 'atracción';
+    const correction = { formato: 'wayze-correccion-v4', lugares: loadV4Plan().lugares };
+    await pasteAnswer(
+      [JSON.stringify(brokenPlan, null, 2), JSON.stringify(correction, null, 2)].join('\n\n'),
+    );
     expect(await screen.findByText('Corrección aplicada: lugares.')).toBeInTheDocument();
     expect(await screen.findByText('Todo correcto: el viaje está listo.')).toBeInTheDocument();
   });
@@ -114,6 +203,57 @@ describe('planning a new trip', () => {
     renderApp('/nuevo-viaje', { database });
     expect(await screen.findByRole('heading', { name: 'Respuesta de la IA' })).toBeInTheDocument();
     expect(await screen.findByText('Todo correcto: el viaje está listo.')).toBeInTheDocument();
+  });
+
+  it('opens the answer step straight from the form once a prompt was prepared', async () => {
+    const database = createTestDatabase();
+    renderApp('/nuevo-viaje', { database });
+    await reachAnswerStep();
+    fireEvent.click(screen.getByRole('button', { name: /Paso 1 de 3/ }));
+    await screen.findByRole('heading', { name: 'Datos del viaje' });
+    cleanup();
+
+    renderApp('/nuevo-viaje', { database });
+    await screen.findByRole('heading', { name: 'Datos del viaje' });
+    fireEvent.click(screen.getByRole('button', { name: /Paso 3 de 3/ }));
+    expect(await screen.findByRole('heading', { name: 'Respuesta de la IA' })).toBeInTheDocument();
+    await pasteAnswer(loadV4Plan());
+    expect(await screen.findByText('Todo correcto: el viaje está listo.')).toBeInTheDocument();
+  });
+
+  it('starts over from an empty form, dropping the trip left half planned', async () => {
+    const database = createTestDatabase();
+    renderApp('/nuevo-viaje', { database });
+    await reachAnswerStep();
+    cleanup();
+
+    renderApp('/nuevo-viaje', { database });
+    fireEvent.click(await screen.findByRole('button', { name: 'Reiniciar' }));
+    // It asks first, with the harmless choice focused.
+    const question = screen.getByRole('alertdialog', {
+      name: '¿Descartar este viaje y empezar de nuevo?',
+    });
+    expect(within(question).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+    fireEvent.click(within(question).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('heading', { name: 'Respuesta de la IA' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reiniciar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    expect(await screen.findByRole('heading', { name: 'Datos del viaje' })).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Destino')).toHaveValue('');
+    expect(screen.queryByRole('button', { name: 'Reiniciar' })).not.toBeInTheDocument();
+    cleanup();
+
+    renderApp('/nuevo-viaje', { database });
+    expect(await screen.findByRole('heading', { name: 'Datos del viaje' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reiniciar' })).not.toBeInTheDocument();
+  });
+
+  it('offers no start over while there is nothing to drop', async () => {
+    renderApp('/nuevo-viaje');
+    expect(await screen.findByRole('heading', { name: 'Datos del viaje' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reiniciar' })).not.toBeInTheDocument();
   });
 
   it('forgets the draft once the trip is saved', async () => {
@@ -142,7 +282,6 @@ describe('planning a new trip', () => {
     await reachAnswerStep();
     await pasteAnswer({ formato: 'wayze-correccion-v4', avisos: [] });
     expect(await screen.findByText(/No hay una respuesta anterior/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Aplicar corrección' })).not.toBeInTheDocument();
   });
 
   it('shows no warnings, only a reminder to review the trip', async () => {

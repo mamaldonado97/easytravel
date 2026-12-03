@@ -41,7 +41,13 @@ describe('validateTripForm', () => {
       destination: 'Lisboa',
       travelerCount: 2,
       luggage: 'carryOnOnly',
-      arrival: { dateTime: { date: '2026-12-11', minutesOfDay: 23 * 60 + 55 } },
+      travel: {
+        mode: 'flight',
+        arrival: {
+          dateTime: { date: '2026-12-11', minutesOfDay: 23 * 60 + 55 },
+          airport: 'Aeropuerto Humberto Delgado (LIS)',
+        },
+      },
       restDates: ['2026-12-11'],
       mustSee: undefined,
       createdOn: TODAY,
@@ -78,6 +84,23 @@ describe('validateTripForm', () => {
     expect(result.ok ? undefined : result.error[field]).toContain(message);
   });
 
+  it('asks for no airport when travelling by car', () => {
+    const result = validateTripForm(
+      lisbonForm({ travelMode: 'car', arrivalAirport: '', departureAirport: ' ' }),
+      TODAY,
+    );
+    expect(result.ok ? result.value.travel : undefined).toEqual({
+      mode: 'car',
+      arrival: { dateTime: { date: '2026-12-11', minutesOfDay: 23 * 60 + 55 } },
+      departure: { dateTime: { date: '2026-12-13', minutesOfDay: 21 * 60 + 45 } },
+    });
+  });
+
+  it('still asks for both times when travelling by car', () => {
+    const result = validateTripForm(lisbonForm({ travelMode: 'car', departureTime: '' }), TODAY);
+    expect(result.ok ? undefined : result.error.departureDate).toContain('la fecha y la hora');
+  });
+
   it('drops rest days left over from other dates', () => {
     const result = validateTripForm(lisbonForm({ restDates: ['2026-12-01', '2026-12-12'] }), TODAY);
     expect(result.ok ? result.value.restDates : []).toEqual(['2026-12-12']);
@@ -97,6 +120,7 @@ describe('trip form helpers', () => {
     expect(readTripFormValues({ destination: 'Oporto', pace: 'muy rápido' })).toMatchObject({
       destination: 'Oporto',
       pace: 'normal',
+      travelMode: 'flight',
     });
   });
 

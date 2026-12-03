@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { hideWarnings } from '../validationReport';
+import { splitJsonObjects } from './extractJsonValue';
 import { buildGuideCorrectionMessage } from './planCorrection';
 import { validateGuideText } from './validateGuide';
 
@@ -34,10 +35,19 @@ export function useGuideImport(options: GuideImportOptions) {
     }
   }, [text, deferredText, savedAnswerText, onAnswerChange]);
 
+  // A corrected guide comes whole: pasted below the old one, only the newest counts.
+  function changeText(newText: string) {
+    const objects = splitJsonObjects(newText);
+    setText(objects.length > 1 ? (objects.at(-1) ?? newText) : newText);
+  }
+
   const report = validation === undefined ? undefined : hideWarnings(validation.report);
   return {
     text,
-    changeText: setText,
+    changeText,
+    clearText: () => {
+      setText('');
+    },
     isValidating: text !== deferredText,
     report,
     correctionMessage: report === undefined ? '' : buildGuideCorrectionMessage(report.issues),

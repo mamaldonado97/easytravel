@@ -52,25 +52,28 @@ export function StayFieldset({ values, errors, onChange }: TripFormSectionProps)
             />
           )}
         </FormField>
-        <FormField label={fields.luggage}>
-          {(control) => (
-            <select
-              {...control}
-              value={values.luggage}
-              onChange={(event) => {
-                if (isLuggageKind(event.target.value)) {
-                  onChange({ luggage: event.target.value });
-                }
-              }}
-            >
-              {LUGGAGE_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {luggageOptions[kind]}
-                </option>
-              ))}
-            </select>
-          )}
-        </FormField>
+        {/* Luggage only changes the airport rules: by car it stays in the boot. */}
+        {values.travelMode === 'flight' && (
+          <FormField label={fields.luggage}>
+            {(control) => (
+              <select
+                {...control}
+                value={values.luggage}
+                onChange={(event) => {
+                  if (isLuggageKind(event.target.value)) {
+                    onChange({ luggage: event.target.value });
+                  }
+                }}
+              >
+                {LUGGAGE_KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {luggageOptions[kind]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
+        )}
       </div>
       <FormField label={fields.pace}>
         {(control) => (

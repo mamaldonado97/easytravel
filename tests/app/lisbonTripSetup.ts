@@ -37,7 +37,8 @@ export async function reachAnswerStep(): Promise<void> {
 }
 
 export async function pasteAnswer(answer: unknown): Promise<void> {
-  fireEvent.change(await screen.findByLabelText('Respuesta de la IA'), {
+  // The box asks for the answer, or for the correction once one was generated.
+  fireEvent.change(await screen.findByRole('textbox', { name: /^Pega aquí/ }), {
     target: { value: typeof answer === 'string' ? answer : JSON.stringify(answer, null, 2) },
   });
 }

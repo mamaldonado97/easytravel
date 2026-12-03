@@ -68,7 +68,7 @@ export const ISSUE_CODE_DEFINITIONS = {
   CLOSED_ON_DATE: error('businessRules'),
   OUTSIDE_OPENING_HOURS: error('businessRules'),
   DEPARTURE_STOP_MISSING: error('businessRules'),
-  AIRPORT_ARRIVAL_TOO_LATE: error('businessRules'),
+  DEPARTURE_TOO_LATE: error('businessRules'),
   GUIDE_SECTIONS_INCOMPLETE: error('businessRules'),
   // Fewer alternatives than asked is not worth another round with the AI.
   MEAL_OPTIONS_COUNT_INVALID: warning('businessRules'),

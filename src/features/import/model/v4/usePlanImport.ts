@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { tripRequestSchema, type PlanKey } from '../../../../schema';
 import { hideWarnings, type ImportValidationReport } from '../validationReport';
 import { extractJsonValue } from './extractJsonValue';
-import { applyPlanCorrection, buildPlanCorrectionMessage } from './planCorrection';
+import { buildPlanCorrectionMessage, resolvePastedPlanText } from './planCorrection';
 import { buildTripDocumentText } from './tripDocument';
 import { validatePlanText } from './validatePlan';
 
@@ -55,17 +55,17 @@ export function usePlanImport(options: PlanImportOptions) {
     }
   }, [shouldKeepAnswer, deferredText, onCompleteAnswer]);
 
+  // A correction is applied as soon as it is pasted, below the answer or on its own.
   function changeText(newText: string) {
-    setAppliedKeys([]);
-    setText(newText);
+    const resolved = resolvePastedPlanText({ text: newText, savedAnswerText });
+    setAppliedKeys(resolved.replacedKeys);
+    setText(resolved.text);
   }
 
-  function applyCorrection() {
-    const result = applyPlanCorrection(savedAnswerText, text);
-    if (result.ok) {
-      setText(result.value.text);
-      setAppliedKeys(result.value.replacedKeys);
-    }
+  /** Empties the box to paste the AI's correction; the saved answer is kept to apply it to. */
+  function clearText() {
+    setAppliedKeys([]);
+    setText('');
   }
 
   return {
@@ -75,7 +75,7 @@ export function usePlanImport(options: PlanImportOptions) {
     report,
     hasSavedAnswer: savedAnswerText.trim() !== '',
     appliedKeys,
-    applyCorrection,
+    clearText,
     correctionMessage: report === undefined ? '' : buildPlanCorrectionMessage(report.issues),
     sourceText: buildSourceText(requestValue, report, deferredText),
   };

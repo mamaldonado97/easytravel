@@ -1,7 +1,7 @@
 import type { Trip } from '../../../../domain/trip';
 import { es } from '../../../../shared/i18n';
 import { createIssue, type ValidationIssue } from '../validationIssue';
-import { validateAirportDeparture } from './airportRules';
+import { validateDeparture } from './departureRules';
 import { validateGuide } from './guideRules';
 import { buildItineraryTimelines } from './itineraryTimeline';
 import { validateItineraryTimes } from './itineraryTimeRules';
@@ -15,7 +15,7 @@ export interface BusinessRuleOptions {
   readonly isGuideExpected: boolean;
 }
 
-/** Layer 5. Rules of a feasible trip: dates, times, opening hours, airport, meals and guide. */
+/** Layer 5. Rules of a feasible trip: dates, times, opening hours, departure, meals and guide. */
 export function validateBusinessRules(
   trip: Trip,
   options: BusinessRuleOptions = { isGuideExpected: true },
@@ -34,7 +34,7 @@ export function validateBusinessRules(
     ...validateTripCalendar(trip),
     ...validateItineraryTimes(timelines),
     ...validateOpeningHours(trip, timelines),
-    ...validateAirportDeparture(trip, timelines),
+    ...validateDeparture(trip, timelines),
     ...validateMeals(trip),
     ...(options.isGuideExpected ? validateGuide(trip) : []),
     ...validateLocations(trip),

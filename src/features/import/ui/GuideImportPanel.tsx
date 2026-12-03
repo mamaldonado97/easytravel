@@ -3,7 +3,13 @@ import { useReplaceTripSource } from '../../trips';
 import { es } from '../../../shared/i18n';
 import { Button } from '../../../shared/ui';
 import { useGuideImport, type GuideImportOptions } from '../model/v4/useGuideImport';
-import { AnswerCheckPanel } from './AnswerCheckPanel';
+import { AnswerCheckPanel, type CorrectionGuidance } from './AnswerCheckPanel';
+
+const GUIDE_CORRECTION_GUIDANCE: CorrectionGuidance = {
+  label: es.importScreen.guideCorrectionLabel,
+  hint: es.importScreen.guideCorrectionHint,
+  placeholder: es.guide.placeholder,
+};
 
 interface GuideImportPanelProps extends GuideImportOptions {
   readonly tripId: string;
@@ -35,6 +41,8 @@ export function GuideImportPanel({ tripId, onSaved, onCancel, ...options }: Guid
     <AnswerCheckPanel
       text={guideImport.text}
       onTextChange={guideImport.changeText}
+      onClear={guideImport.clearText}
+      correctionGuidance={GUIDE_CORRECTION_GUIDANCE}
       placeholder={es.guide.placeholder}
       statusMessage={guideImport.isValidating ? es.importScreen.validating : undefined}
       report={guideImport.report}

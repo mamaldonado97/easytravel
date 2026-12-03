@@ -177,3 +177,41 @@ export function extractJsonValue(answerText: string): Result<unknown, Validation
     );
   }
 }
+
+/**
+ * The top-level JSON objects of a text, in order, as text: an answer with a
+ * correction pasted below it holds two. An answer cut and resumed with
+ * "continúa" is still one, since its parts only close together.
+ */
+export function splitJsonObjects(answerText: string): string[] {
+  const text = keepCodeBlocks(answerText);
+  const objects: string[] = [];
+  let depth = 0;
+  let start = -1;
+  let isInString = false;
+  let isEscaped = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text.charAt(index);
+    if (isInString) {
+      if (isEscaped) {
+        isEscaped = false;
+      } else if (character === '\\') {
+        isEscaped = true;
+      } else if (character === '"') {
+        isInString = false;
+      }
+    } else if (character === '"') {
+      isInString = depth > 0;
+    } else if (character === '{' || character === '[') {
+      start = depth === 0 ? index : start;
+      depth += 1;
+    } else if ((character === '}' || character === ']') && depth > 0) {
+      depth -= 1;
+      // A top-level list (a guide sent as the bare list of places) is not split into its items.
+      if (depth === 0 && text.charAt(start) === '{') {
+        objects.push(text.slice(start, index + 1));
+      }
+    }
+  }
+  return objects;
+}

@@ -19,6 +19,7 @@ export { GuideImportPanel } from './ui/GuideImportPanel';
 export { PlanImportPanel } from './ui/PlanImportPanel';
 export {
   applyPlanCorrection,
+  resolvePastedPlanText,
   buildGuideCorrectionMessage,
   buildPlanCorrectionMessage,
   formatJsonPath,
