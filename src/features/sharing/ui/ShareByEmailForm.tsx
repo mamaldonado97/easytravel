@@ -52,7 +52,7 @@ export function ShareByEmailForm({ tripId }: { readonly tripId: string }) {
           }}
         />
         <ShareRolePicker name="email-share-role" role={role} onChange={setRole} />
-        <Button type="submit" iconName="share" isFullWidth disabled={addMember.isPending}>
+        <Button type="submit" isFullWidth disabled={addMember.isPending}>
           {addMember.isPending ? es.sharing.byEmail.sharing : es.sharing.byEmail.submit}
         </Button>
         {sharedWith !== undefined && <p role="status">{es.sharing.byEmail.shared(sharedWith)}</p>}
